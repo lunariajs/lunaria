@@ -1,5 +1,4 @@
 import { resolve } from 'node:path';
-import type { GetTextTranslations } from 'gettext-parser';
 import { createJiti } from 'jiti';
 import type { DictionaryFormat, OptionalKeys } from '../config/types.ts';
 import { InvalidDictionaryStructure, UnsupportedDictionaryFileFormat } from '../errors/errors.ts';
@@ -168,12 +167,6 @@ const formats: DictionaryFormat[] = [
 			return dictionary;
 		},
 	},
-	{
-		name: 'gettext',
-		extensions: ['.po', '.pot'],
-		parse: async (contents, path) =>
-			parsePoFile((await import('gettext-parser')).po.parse(contents), path),
-	},
 ];
 
 export async function loadDictionary(
@@ -189,31 +182,4 @@ export async function loadDictionary(
 
 	if (!format) throw new Error(UnsupportedDictionaryFileFormat.message(path));
 	return format.parse(contents, path);
-}
-
-function parsePoFile(parsed: GetTextTranslations, path: string): Dictionary {
-	const isTemplate = path.endsWith('.pot');
-	const dict: Dictionary = {};
-
-	for (const [context, entries] of Object.entries(parsed.translations)) {
-		for (const [msgid, entry] of Object.entries(entries)) {
-			if (msgid === '') continue;
-
-			const isFuzzy = entry.comments?.flag?.includes('fuzzy') ?? false;
-			const allFormsTranslated = entry.msgstr.length > 0 && entry.msgstr.every((s) => s !== '');
-
-			if (!isTemplate && (isFuzzy || !allFormsTranslated)) continue;
-
-			const value = isTemplate ? msgid : (entry.msgstr[0] as string);
-
-			if (context === '') {
-				dict[msgid] = value;
-			} else {
-				if (!dict[context]) dict[context] = {};
-				(dict[context] as Dictionary)[msgid] = value;
-			}
-		}
-	}
-
-	return dict;
 }

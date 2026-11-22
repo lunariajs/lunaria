@@ -33,7 +33,7 @@ jobs:
           cache: false
 
       - name: Build packages
-        run: pnpm turbo build --filter="./packages/*"
+        run: pnpm turbo build --filter="./packages/*" --filter="./packages/formats/*"
 
       - name: Create release pull request
         uses: changesets/action@ae32849d5ba541f9ae29e40e22a623bc13562f51 # v2.1.2

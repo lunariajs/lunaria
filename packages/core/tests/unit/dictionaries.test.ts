@@ -237,78 +237,12 @@ describe('loadDictionary', () => {
 		assert.deepEqual(dict, { hello: 'Hello', nested: { bye: 'Bye' } });
 	});
 
-	it('should load gettext PO and POT dictionaries', async () => {
-		const pot = [
-			'msgid ""',
-			'msgstr ""',
-			'',
-			'msgid "Hello"',
-			'msgstr ""',
-			'',
-			'msgid "Untranslated"',
-			'msgstr ""',
-			'',
-			'#, fuzzy',
-			'msgid "Maybe"',
-			'msgstr ""',
-			'',
-			'msgctxt "menu"',
-			'msgid "File"',
-			'msgstr ""',
-			'',
-			'msgid "One file"',
-			'msgid_plural "%d files"',
-			'msgstr[0] ""',
-			'msgstr[1] ""',
-		].join('\n');
-
-		const po = [
-			'msgid ""',
-			'msgstr "Content-Type: text/plain; charset=UTF-8\\n"',
-			'',
-			'msgid "Hello"',
-			'msgstr "Hola"',
-			'',
-			'msgid "Untranslated"',
-			'msgstr ""',
-			'',
-			'#, fuzzy',
-			'msgid "Maybe"',
-			'msgstr "Quiza"',
-			'',
-			'msgctxt "menu"',
-			'msgid "File"',
-			'msgstr "Archivo"',
-			'',
-			'msgid "One file"',
-			'msgid_plural "%d files"',
-			'msgstr[0] "Un archivo"',
-			'msgstr[1] "%d archivos"',
-			'',
-			'msgid "One item"',
-			'msgid_plural "%d items"',
-			'msgstr[0] "Un elemento"',
-			'msgstr[1] ""',
-		].join('\n');
-
-		const sourceDict = await loadTempDictionary('messages.pot', pot);
-		const localeDict = await loadTempDictionary('es.po', po);
-
-		assert.deepEqual(sourceDict, {
-			Hello: 'Hello',
-			Untranslated: 'Untranslated',
-			Maybe: 'Maybe',
-			menu: { File: 'File' },
-			'One file': 'One file',
-		});
-		assert.deepEqual(localeDict, {
-			Hello: 'Hola',
-			menu: { File: 'Archivo' },
-			'One file': 'Un archivo',
-		});
-
-		const missing = findMissingKeys(undefined, sourceDict, localeDict);
-		assert.deepEqual(missing, [['Untranslated'], ['Maybe']]);
+	it('should point to the package of gettext for PO and POT dictionaries', async () => {
+		for (const name of ['es.po', 'messages.pot']) {
+			await assert.rejects(() => loadTempDictionary(name, 'msgid "Hello"\nmsgstr "Hola"\n'), {
+				message: /unsupported file format.*`@lunariajs\/gettext`/,
+			});
+		}
 	});
 
 	it('should throw for unsupported dictionary formats', async () => {

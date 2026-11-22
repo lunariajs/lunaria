@@ -138,13 +138,11 @@ describe('CLI', () => {
 				assert.ok(!help.stderr.includes(`loaded ${library}\n`), library);
 			}
 
-			// A build without dictionaries of those formats does not load their parsers.
+			// A build without YAML dictionaries does not load their parser.
 			const build = runCli(repo.getRepoPath(), ['build'], record);
 			assert.equal(build.status, 0, build.stderr);
 			assert.ok(build.stderr.includes('loaded zod\n'), build.stderr);
-			for (const library of ['yaml', 'gettext-parser']) {
-				assert.ok(!build.stderr.includes(`loaded ${library}\n`), library);
-			}
+			assert.ok(!build.stderr.includes('loaded yaml\n'), build.stderr);
 		});
 	});
 

@@ -8,6 +8,10 @@ core:
   - changed-files:
       - any-glob-to-any-file: packages/core/**
 
+formats:
+  - changed-files:
+      - any-glob-to-any-file: packages/formats/**
+
 starlight:
   - changed-files:
       - any-glob-to-any-file: packages/starlight/**

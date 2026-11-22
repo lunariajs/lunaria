@@ -34,6 +34,6 @@ jobs:
           cache: false
 
       - name: Build packages
-        run: pnpm run build:core
+        run: pnpm turbo build --filter="./packages/*" --filter="./packages/formats/*"
 
-      - run: pnpm exec pkg-pr-new publish --compact --packageManager=pnpm ./packages/core
+      - run: pnpm exec pkg-pr-new publish --compact --packageManager=pnpm './packages/*' './packages/formats/*'

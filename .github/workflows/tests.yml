@@ -30,10 +30,10 @@ jobs:
         uses: ./.github/actions/setup
 
       - name: Build packages
-        run: pnpm turbo build --filter="./packages/*"
+        run: pnpm turbo build --filter="./packages/*" --filter="./packages/formats/*"
 
       - name: Type check
-        run: pnpm turbo typecheck --filter="./packages/*"
+        run: pnpm turbo typecheck --filter="./packages/*" --filter="./packages/formats/*"
 
       - name: Run tests
-        run: pnpm turbo test --filter="./packages/*"
+        run: pnpm turbo test --filter="./packages/*" --filter="./packages/formats/*"
