@@ -100,30 +100,14 @@ export function findMissingKeys(
 	sourceDict: Dictionary,
 	localeDict: Dictionary,
 ) {
-	// In case there's no optional keys, we make it so that the traversed object is empty instead of undefined.
-	const optionalKeysDict = optionalKeys ?? {};
-
-	const hasOptionalParent = (path: KeyPath) => {
-		// is upmost parent
-		if (path.length === 1) return traverse.get(optionalKeysDict, path) === true;
-
-		// not upmost parent
-		if (traverse.get(optionalKeysDict, path) === true) return true;
-
-		// check if parent of parent is optional
-		return hasOptionalParent([...path].slice(0, -1));
-	};
-
 	const missingKeys = (traverse.paths(sourceDict) as KeyPath[])
 		.map((path) => {
 			// Ignore non-leafs
 			if (typeof traverse.get(sourceDict, path) === 'object') return undefined;
 			// Key is missing
 			if (!traverse.has(localeDict, path)) {
-				// but parent is optional
-				if (path.length > 1 && hasOptionalParent(path)) return undefined;
-				// but leaf is optional
-				if (traverse.get(optionalKeysDict, path) === true) return undefined;
+				// but is optional
+				if (isOptionalKey(optionalKeys, path)) return undefined;
 				// and is NOT optional
 				return path;
 			}
@@ -135,13 +119,23 @@ export function findMissingKeys(
 	return missingKeys;
 }
 
+function isOptionalKey(optionalKeys: OptionalKeys | undefined, path: KeyPath) {
+	return path.some(
+		(_, index) => traverse.get(optionalKeys ?? {}, path.slice(0, index + 1)) === true,
+	);
+}
+
 export async function loadDictionary(path: string, contents: string) {
 	/** Regex to match ESM and CJS JavaScript/TypeScript files. */
 	if (/\.(c|m)?(ts|js)$/.test(path)) {
-		const resolvedPath = resolve(path);
 		const jiti = createJiti(import.meta.url);
+		// The module is evaluated from its contents, which are not always the ones in the file,
+		// e.g. when they come from an earlier commit.
+		const module = (await jiti.evalModule(contents, { filename: resolve(path) })) as {
+			default?: unknown;
+		};
 
-		return await jiti.import(resolvedPath, { default: true });
+		return module?.default ?? module;
 	}
 
 	/** Regex to match YAML files. */
