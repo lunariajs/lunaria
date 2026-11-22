@@ -12,7 +12,7 @@ const cli: CLI = {
 			options: [
 				{
 					name: '--force',
-					description: 'Ignore the cached git data and build the status from scratch.',
+					description: 'Deprecated: the status is always built from scratch.',
 				},
 			],
 		},

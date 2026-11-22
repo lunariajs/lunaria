@@ -159,13 +159,6 @@ export const LunariaConfigSchema = BaseLunariaConfigSchema.superRefine((config, 
 		}
 	}
 
-	if (config.cacheDir === config.cloneDir) {
-		ctx.addIssue({
-			code: 'custom',
-			message: '`cacheDir` and `cloneDir` should not be in the same directory',
-		});
-	}
-
 	for (const file of config.files) {
 		if (file.type !== 'dictionary' || !file.merge) continue;
 

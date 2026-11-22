@@ -36,7 +36,7 @@ describe('Shallow repositories', () => {
 			repo.writeFile('shallow-clone/lunaria.config.mjs', createConfigFile(sampleValidConfig));
 
 			process.chdir(clonePath);
-			const git = new LunariaGitInstance(validateFinalConfig(sampleValidConfig), consola, {});
+			const git = new LunariaGitInstance(validateFinalConfig(sampleValidConfig), consola);
 			assert.equal(await git.isShallowRepository(), true);
 
 			const shallowRun = runCli(clonePath, ['build', '--force']);

@@ -181,8 +181,8 @@ describe('Configuration validation', () => {
 		);
 	});
 
-	it('should throw when cacheDir and cloneDir are the same', () => {
-		assert.throws(() =>
+	it('should accept the same cacheDir and cloneDir, as nothing is cached anymore', () => {
+		assert.doesNotThrow(() =>
 			validateFinalConfig({
 				...sampleValidConfig,
 				cacheDir: './node_modules/.cache/lunaria',

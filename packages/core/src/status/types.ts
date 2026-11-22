@@ -11,16 +11,17 @@ export type Dictionary = {
 
 export type KeyPath = string[];
 
+/** Frozen, since histories share it. */
 export type Commit = {
-	author: {
-		name: string;
-		email: string;
+	readonly author: {
+		readonly name: string;
+		readonly email: string;
 	};
-	message: string;
-	body: string;
-	date: Date;
-	hash: string;
-	refs: string;
+	readonly message: string;
+	readonly body: string;
+	readonly date: Date;
+	readonly hash: string;
+	readonly refs: string;
 };
 
 export type FileGitData = {

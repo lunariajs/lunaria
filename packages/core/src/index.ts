@@ -16,7 +16,7 @@ import { LunariaGitInstance } from './status/git.ts';
 import { getMissingDictionaryKeys } from './status/status.ts';
 import type { LunariaStatus, StatusLocalizationEntry } from './status/types.ts';
 import type { LunariaOpts } from './types.ts';
-import { createCache, createGitHostingLinks, exists, md5 } from './utils/utils.ts';
+import { createGitHostingLinks, exists } from './utils/utils.ts';
 
 export type * from './config/types.ts';
 export { defineRendererConfig, generateDashboard } from './dashboard/dashboard.ts';
@@ -31,10 +31,7 @@ export class Lunaria {
 	readonly config: LunariaConfig;
 	git: LunariaGitInstance;
 	#logger: ConsolaInstance;
-	#force: boolean;
-	#hash: string;
 	#cwd: string;
-	#cache: Record<string, string>;
 	/** Path resolvers by pattern, so each pattern is only parsed once. */
 	#pathResolvers = new Map<string, PathResolver>();
 
@@ -42,20 +39,12 @@ export class Lunaria {
 		config: LunariaConfig,
 		git: LunariaGitInstance,
 		logger: ConsolaInstance,
-		hash: string,
 		cwd: string,
-		cache: Record<string, string>,
-		force = false,
 	) {
 		this.config = config;
 		this.git = git;
 		this.#logger = logger;
-		this.#force = force;
-		// Hash used to revalidate the cache -- the tracking properties manipulate how the changes are tracked,
-		// therefore we have to account for them so that the cache is fresh.
-		this.#hash = hash;
 		this.#cwd = cwd;
-		this.#cache = cache;
 	}
 
 	/** Returns an array of the source path of all tracked files. */
@@ -112,33 +101,25 @@ export class Lunaria {
 		return sourcePaths;
 	}
 
-	async getFullStatus() {
+	async getFullStatus(): Promise<LunariaStatus> {
 		const sourcePaths = await this.getSourcePaths();
+
+		// Checked once for all the files, since each check starts a process.
+		await this.git.refreshHistory();
 
 		// The entries keep the order of the source paths, so the status is stable between builds.
 		const entries = await pAll(
-			sourcePaths.map((path) => () => this.#getFileStatus(path, false)),
+			sourcePaths.map((path) => () => this.#getFileStatus(path)),
 			{ concurrency: 10 },
 		);
-		const status: LunariaStatus = entries.filter((entry) => entry !== undefined);
 
-		// Save the existing git data into the cache for next builds.
-		if (!this.#force) {
-			const cache = await createCache(this.config.cacheDir, 'git', this.#hash);
-			await cache.write(this.#cache);
-		}
-
-		return status;
+		return entries.filter((entry) => entry !== undefined);
 	}
 
-	// The existence of both a public and private `getFileStatus()` is to hide
-	// the cache parameter from the public API. We do that so when we invoke
-	// it from `getFullStatus()` we only write to the cache once, considerably
-	// increasing performance (1 cache write instead of one for each file).
-	// Otherwise, when users invoke this method, they will also want to enjoy
-	// caching normally, unless they explicitly want to force a fresh status.
 	async getFileStatus(path: string) {
-		return this.#getFileStatus(path, !this.#force);
+		await this.git.refreshHistory();
+
+		return this.#getFileStatus(path);
 	}
 
 	/** Returns a path resolver for the specified pattern. */
@@ -234,7 +215,7 @@ export class Lunaria {
 		return { path, contents, lang, git };
 	}
 
-	async #getFileStatus(path: string, cache: boolean) {
+	async #getFileStatus(path: string) {
 		const entry = this.findFilesEntry(path);
 
 		if (!entry) {
@@ -249,12 +230,6 @@ export class Lunaria {
 
 		const sourceFileData = await this.#getFileData(sourcePath, this.config.sourceLocale.lang);
 		if (!sourceFileData) return undefined;
-
-		// Save the existing git data into the cache for next builds.
-		if (cache) {
-			const cache = await createCache(this.config.cacheDir, 'git', this.#hash);
-			await cache.write(this.#cache);
-		}
 
 		const localizations: StatusLocalizationEntry[] = [];
 
@@ -358,17 +333,7 @@ export async function createLunaria(opts?: LunariaOpts) {
 		const initialConfig = opts?.config ? validateInitialConfig(opts.config) : await loadConfig();
 		const config = await runSetupHook(initialConfig, logger);
 
-		const hash = md5(
-			`ignoredKeywords::${config.tracking.ignoredKeywords.join(
-				'|',
-			)}:localizableProperty::${config.tracking.localizableProperty}`,
-		);
-
-		const cache = opts?.force
-			? {}
-			: await (await createCache(config.cacheDir, 'git', hash)).contents();
-
-		const lunariaGit = new LunariaGitInstance(config, logger, cache, opts?.force);
+		const lunariaGit = new LunariaGitInstance(config, logger);
 
 		// Shallow clones don't contain the commit history needed to compare source and localized files.
 		// Lunaria intentionally does not unshallow given some hosting platforms disallow it, and instead
@@ -393,7 +358,7 @@ export async function createLunaria(opts?: LunariaOpts) {
 			? await handleExternalRepository(config, logger, lunariaGit)
 			: process.cwd();
 
-		return new Lunaria(config, lunariaGit, logger, hash, cwd, cache, opts?.force);
+		return new Lunaria(config, lunariaGit, logger, cwd);
 	} catch (e) {
 		if (e instanceof Error) logger.error(e.message);
 		process.exit(1);

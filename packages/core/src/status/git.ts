@@ -1,4 +1,7 @@
-import { cpus } from 'node:os';
+import { randomUUID } from 'node:crypto';
+import { availableParallelism, cpus } from 'node:os';
+import { sep } from 'node:path';
+import { normalize, relative } from 'node:path/posix';
 import type { ConsolaInstance } from 'consola';
 import picomatch from 'picomatch';
 import { simpleGit } from 'simple-git';
@@ -13,19 +16,14 @@ export class LunariaGitInstance {
 	});
 	#config: LunariaConfig;
 	#logger: ConsolaInstance;
-	#force: boolean;
-	#cache: Record<string, string>;
+	/** Histories read so far, by commit range. The whole history's range is empty. */
+	#histories = new Map<string, Promise<Map<string, Commit[]>>>();
+	/** The commit the history was last checked at. */
+	#head: string | undefined;
 
-	constructor(
-		config: LunariaConfig,
-		logger: ConsolaInstance,
-		cache: Record<string, string>,
-		force = false,
-	) {
+	constructor(config: LunariaConfig, logger: ConsolaInstance) {
 		this.#logger = logger;
 		this.#config = config;
-		this.#force = force;
-		this.#cache = cache;
 	}
 
 	async isShallowRepository() {
@@ -36,39 +34,160 @@ export class LunariaGitInstance {
 		return findLatestTrackedCommit(this.#config.tracking, path, [commit]) !== undefined;
 	}
 
-	async getFileCommits(path: string, from?: string, to?: string): Promise<Commit[]> {
-		const commits = await this.simpleGit.log({
-			file: path,
-			strictDate: true,
-			from,
-			to,
-		});
+	/**
+	 * Forgets histories read at another `HEAD`, so they are read again.
+	 * @internal
+	 */
+	async refreshHistory() {
+		// A repository without commits has no `HEAD` yet, and no history to forget either.
+		const head = await this.simpleGit.revparse(['HEAD']).catch(() => undefined);
 
-		return commits.all.map((commit) => ({
-			author: {
-				name: commit.author_name,
-				email: commit.author_email,
-			},
-			message: commit.message,
-			body: commit.body,
-			date: new Date(commit.date),
-			hash: commit.hash,
-			refs: commit.refs,
-		}));
+		if (head !== this.#head) this.#histories.clear();
+		this.#head = head;
+	}
+
+	/**
+	 * Reads every file's commits from a single `git log`, since a process per file is slow with
+	 * thousands of files. Unlike `--follow`, it follows a file to where its contents came from, and
+	 * keeps a branch's commits even when a merge left their change out.
+	 */
+	async #readLog(range: string) {
+		// The whole history is read as of one commit: `HEAD` could be another one by the time the
+		// last part is read.
+		const revision = [range || this.#head || (await this.simpleGit.revparse(['HEAD']))];
+		// Counted on its own, so a range that Git doesn't know fails here, with nothing else running.
+		const count = await this.simpleGit.raw(['rev-list', '--count', ...revision]);
+		// Long histories are split across processes, one per 500 commits up to the processor count,
+		// since comparing each commit's files is what's slow.
+		const parts = Math.max(1, Math.min(8, availableParallelism(), Math.ceil(Number(count) / 500)));
+		const size = Math.ceil(Number(count) / parts);
+		// Goes before each commit, and is random since names and messages can have any other text.
+		const separator = randomUUID();
+
+		const [prefix, ...logs] = await Promise.all([
+			// The log names the files from the root of the repository.
+			this.simpleGit.revparse(['--show-prefix']),
+			...Array.from({ length: parts }, (_, part) =>
+				this.simpleGit.raw([
+					// Settings that leave the first commit without files, and that name files from the
+					// current directory. Set back here, since older versions of Git lack `--no-relative`.
+					'-c',
+					'log.showRoot=true',
+					'-c',
+					'diff.relative=false',
+					'log',
+					'-z',
+					'--name-status',
+					// Without `-B`, which also follows files renumbered or replaced in place, but is far
+					// slower for large files that change often, like dictionaries.
+					'-M',
+					// The limit Git has for merges. Without one, a commit that adds and removes
+					// thousands of unrelated files takes minutes to compare.
+					'-l7000',
+					// Git can be set to check the signature of every commit, which is slow.
+					'--no-show-signature',
+					// A null character ends each field, since no name, message or path can have one.
+					`--format=${separator}%H%x00%aI%x00%an%x00%ae%x00%D%x00%s%x00%b`,
+					`--skip=${part * size}`,
+					`--max-count=${size}`,
+					...revision,
+				]),
+			),
+		]);
+
+		const history = new Map<string, Commit[]>();
+		// The paths a path was renamed to later on, whose history its older commits belong to.
+		const renamedTo = new Map<string, string[]>();
+
+		// The history names the files from where Git runs.
+		const fromCwd = (path: string | undefined) =>
+			path === undefined || path.startsWith(prefix)
+				? path?.slice(prefix.length)
+				: relative(prefix, path);
+
+		// A record is a commit, then the status and paths of each file it changed. Logs are split
+		// one by one, since joined they can exceed the max string length.
+		for (const record of logs.flatMap((log) => log.split(separator).slice(1))) {
+			const [
+				hash = '',
+				date = '',
+				name = '',
+				email = '',
+				refs = '',
+				message = '',
+				body = '',
+				...files
+			] = record.split('\0');
+
+			// Frozen, since every file's history shares it.
+			const commit = Object.freeze({
+				author: Object.freeze({ name, email }),
+				message,
+				body,
+				date: new Date(date),
+				hash,
+				refs,
+			});
+
+			const fields = files.filter(Boolean);
+			const followers = new Set<string>();
+			// The paths files were renamed from in this commit, and the paths they were renamed to.
+			const renames = new Map<string, string[]>();
+			const taken: string[] = [];
+
+			let index = 0;
+			while (index < fields.length) {
+				// A copy continues the file like a rename, and the original goes on too.
+				const isRename = /^\s*[RC]\d*$/.test(fields[index++] ?? '');
+				const from = isRename ? fromCwd(fields[index++]) : undefined;
+				const path = fromCwd(fields[index++]) ?? '';
+				const pathFollowers = renamedTo.get(path) ?? [path];
+
+				for (const follower of pathFollowers) followers.add(follower);
+
+				if (from !== undefined) {
+					for (const follower of renamedTo.get(from) ?? [from]) followers.add(follower);
+					renames.set(from, [...(renames.get(from) ?? []), ...pathFollowers]);
+					taken.push(path);
+				}
+			}
+
+			for (const follower of followers) {
+				const commits = history.get(follower);
+
+				if (commits) commits.push(commit);
+				else history.set(follower, [commit]);
+			}
+
+			// Renames only apply to older commits, and what was at a path before a file was renamed to it
+			// is another file.
+			for (const path of taken) renamedTo.set(path, []);
+			for (const [from, to] of renames) {
+				renamedTo.set(from, [...new Set([...(renamedTo.get(from) ?? [from]), ...to])]);
+			}
+		}
+
+		for (const commits of history.values()) Object.freeze(commits);
+		return history;
+	}
+
+	/** The commits of a file, the latest first, following it through its renames. */
+	async getFileCommits(path: string, from?: string, to?: string): Promise<readonly Commit[]> {
+		const range = from || to ? `${from ?? ''}...${to ?? ''}` : '';
+		const history =
+			this.#histories.get(range) ??
+			this.#readLog(range).catch((error) => {
+				this.#histories.delete(range);
+				throw error;
+			});
+
+		this.#histories.set(range, history);
+		// The path is looked up the way Git writes it.
+		return (await history).get(normalize(path.split(sep).join('/'))) ?? [];
 	}
 
 	async getFileLatestCommits(path: string) {
-		// The cache will keep the latest tracked commit hash, which means it will be able
-		// to completely skip looking into older commits, considerably increasing performance.
-		const fromCommit = this.#cache[path] ? `${this.#cache[path]}^` : undefined;
-		const commits = fromCommit
-			? await this.getFileCommits(path, fromCommit).catch(() =>
-					// The cached commit might be the repository's root commit, or it might no longer
-					// exist locally after a history rewrite. In those cases, fall back to a full history.
-					this.getFileCommits(path),
-				)
-			: await this.getFileCommits(path);
-
+		const commits = await this.getFileCommits(path);
 		const latestCommit = commits[0];
 
 		// Edge case: sometimes all the changes for a file (or the only one)
@@ -81,7 +200,6 @@ export class LunariaGitInstance {
 			this.#logger.error(UncommittedFileFound.message(path));
 			process.exit(1);
 		}
-		if (!this.#force) this.#cache[path] = latestTrackedCommit.hash;
 
 		return { latestCommit, latestTrackedCommit };
 	}
@@ -96,7 +214,7 @@ export class LunariaGitInstance {
 export function findLatestTrackedCommit(
 	tracking: LunariaConfig['tracking'],
 	path: string,
-	commits: Commit[],
+	commits: readonly Commit[],
 ) {
 	/** Regex that matches a `'@lunaria-track'` or `'@lunaria-ignore'` group
 	 * and a sequence of paths separated by semicolons till a line break.

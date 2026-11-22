@@ -1,6 +1,4 @@
-import { createHash } from 'node:crypto';
-import { mkdir, readFile, stat, writeFile } from 'node:fs/promises';
-import { join, resolve } from 'node:path';
+import { stat } from 'node:fs/promises';
 import { join as joinPOSIX } from 'node:path/posix';
 import type { z } from 'zod';
 import type { LunariaConfig } from '../config/types.ts';
@@ -12,10 +10,6 @@ export function isRelative(path: string) {
 
 export function stripTrailingSlash(path: string) {
 	return path.replace(/\/+$/, '');
-}
-
-export function md5(content: string) {
-	return createHash('md5').update(content).digest('hex').slice(0, 8);
 }
 
 export function stringFromFormat(format: string, placeholders: Record<string, string>) {
@@ -48,41 +42,6 @@ export async function exists(path: string) {
 	} catch {
 		return false;
 	}
-}
-
-export async function createCache(dir: string, entry: string, hash: string) {
-	const file = `${entry}.json`;
-	const path = resolve(join(dir, file));
-
-	const write = async (contents: Record<string, string>) => {
-		await writeFile(
-			path,
-			JSON.stringify({
-				__validation: hash,
-				...contents,
-			}),
-		);
-	};
-
-	const contents = async () => {
-		const file = await readFile(path, 'utf-8');
-		return JSON.parse(file);
-	};
-
-	const revalidate = async (hash: string) => {
-		if ((await contents())?.__validation !== hash) {
-			await write({});
-		}
-	};
-
-	if (!(await exists(path))) {
-		await mkdir(resolve(dir), { recursive: true });
-		await write({ __validation: hash });
-	} else {
-		await revalidate(hash);
-	}
-
-	return { contents, write };
 }
 
 export function createGitHostingLinks(repository: LunariaConfig['repository']) {

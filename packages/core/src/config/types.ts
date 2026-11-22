@@ -53,6 +53,7 @@ export interface LunariaConfig {
 	};
 	external: boolean;
 	integrations: LunariaIntegration[];
+	/** @deprecated Nothing is cached between builds anymore, so this option does nothing. */
 	cacheDir: string;
 	cloneDir: string;
 	dashboard: Dashboard;
@@ -76,6 +77,7 @@ export interface LunariaUserConfig {
 	};
 	external?: boolean;
 	integrations?: LunariaIntegration[];
+	/** @deprecated Nothing is cached between builds anymore, so this option does nothing. */
 	cacheDir?: string;
 	cloneDir?: string;
 	dashboard?: DashboardUserConfig;
