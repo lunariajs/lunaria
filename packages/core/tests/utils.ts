@@ -1,5 +1,6 @@
 import { strict as assert } from 'node:assert';
-import { spawnSync } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
+import { once } from 'node:events';
 import { mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
@@ -140,6 +141,29 @@ export async function withTestRepo<T>(
 		process.chdir(previousCwd);
 		repo.cleanup();
 	}
+}
+
+export async function startPreview(cwd: string, port: string) {
+	const server = spawn(process.execPath, [cliPath, 'preview', '--port', port], { cwd });
+	// Listened for right away, since the server can exit before `stop()` is called.
+	const exited = once(server, 'exit');
+	let output = '';
+
+	return {
+		port: await new Promise<string>((resolve, reject) => {
+			// Read for as long as it runs, since the server stops once it can't write its next line.
+			server.stdout.on('data', (chunk) => {
+				output += chunk;
+				const [, openPort] = output.match(/localhost:(\d+)/) ?? [];
+				if (openPort) resolve(openPort);
+			});
+			exited.then(() => reject(new Error(`The preview stopped before it was open: ${output}`)));
+		}),
+		stop: async () => {
+			server.kill();
+			await exited;
+		},
+	};
 }
 
 export function getLocalization(status: LunariaStatus[number], lang: string) {

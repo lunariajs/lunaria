@@ -6,7 +6,7 @@ import { type AddressInfo, createServer } from 'node:net';
 import { networkInterfaces } from 'node:os';
 import { join } from 'node:path';
 import { describe, it } from 'node:test';
-import { cliPath, createConfigFile, runCli, sampleValidConfig, withTestRepo } from '../utils.ts';
+import { createConfigFile, runCli, sampleValidConfig, startPreview, withTestRepo } from '../utils.ts';
 
 describe('CLI', () => {
 	it('should build the status and dashboard to disk', async () => {
@@ -180,19 +180,9 @@ describe('CLI', () => {
 				dist: { lunaria: { 'index.html': '<title>Dashboard</title>' } },
 			});
 
-			const server = spawn(process.execPath, [cliPath, 'preview', '--port', '0'], {
-				cwd: repo.getRepoPath(),
-			});
+			const { port, stop } = await startPreview(repo.getRepoPath(), '0');
 
 			try {
-				let output = '';
-				for await (const chunk of server.stdout) {
-					output += chunk;
-					if (/localhost:\d+/.test(output)) break;
-				}
-				const [, port] = output.match(/localhost:(\d+)/) ?? [];
-				assert.ok(port, output);
-
 				const response = await fetch(`http://localhost:${port}/`);
 				assert.equal(await response.text(), '<title>Dashboard</title>');
 
@@ -202,8 +192,7 @@ describe('CLI', () => {
 						.find((network) => network?.family === 'IPv4' && !network.internal) ?? {};
 				if (address) await assert.rejects(fetch(`http://${address}:${port}/`));
 			} finally {
-				server.kill();
-				await once(server, 'exit');
+				await stop();
 			}
 		});
 	});
@@ -221,24 +210,14 @@ describe('CLI', () => {
 			const other = createServer().listen(0, '127.0.0.1');
 			await once(other, 'listening');
 			const taken = (other.address() as AddressInfo).port;
-			const server = spawn(process.execPath, [cliPath, 'preview', '--port', String(taken)], {
-				cwd: repo.getRepoPath(),
-			});
 
 			try {
-				let output = '';
-				for await (const chunk of server.stdout) {
-					output += chunk;
-					if (/localhost:\d+/.test(output)) break;
-				}
-				const [, port] = output.match(/localhost:(\d+)/) ?? [];
+				const { port, stop } = await startPreview(repo.getRepoPath(), String(taken));
 
-				assert.ok(port, output);
+				await stop();
 				assert.notEqual(Number(port), taken);
 			} finally {
-				server.kill();
 				other.close();
-				await once(server, 'exit');
 			}
 		});
 	});
