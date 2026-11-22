@@ -110,6 +110,40 @@ describe('CLI', () => {
 		});
 	});
 
+	it('should only load what a command uses', async () => {
+		await withTestRepo(async (repo) => {
+			repo.writeFileTree({
+				'lunaria.config.mjs': createConfigFile(sampleValidConfig),
+				src: { content: { en: { 'guide.mdx': '# Guide\n' }, es: { 'guide.mdx': '# Guía\n' } } },
+			});
+			repo.commitAllChanges('add docs', '2024-01-01');
+
+			// Records every module loaded while the command runs.
+			const record = [
+				'--import',
+				`data:text/javascript,${encodeURIComponent(
+					'import { registerHooks } from "node:module"; registerHooks({ resolve(specifier, context, next) { process.stderr.write("loaded " + specifier + "\\n"); return next(specifier, context); } });',
+				)}`,
+			];
+
+			// The help loads only the CLI's own code, not the libraries that build the status.
+			const help = runCli(repo.getRepoPath(), ['--help'], record);
+			assert.equal(help.status, 0, help.stderr);
+			assert.ok(help.stderr.includes('loaded consola\n'), help.stderr);
+			for (const library of ['zod', 'simple-git', 'jiti', 'yaml']) {
+				assert.ok(!help.stderr.includes(`loaded ${library}\n`), library);
+			}
+
+			// A build without dictionaries of those formats does not load their parsers.
+			const build = runCli(repo.getRepoPath(), ['build'], record);
+			assert.equal(build.status, 0, build.stderr);
+			assert.ok(build.stderr.includes('loaded zod\n'), build.stderr);
+			for (const library of ['yaml', 'gettext-parser']) {
+				assert.ok(!build.stderr.includes(`loaded ${library}\n`), library);
+			}
+		});
+	});
+
 	it('should show the help message', async () => {
 		await withTestRepo(async (repo) => {
 			const result = runCli(repo.getRepoPath(), ['--help']);

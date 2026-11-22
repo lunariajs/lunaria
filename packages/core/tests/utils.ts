@@ -41,8 +41,8 @@ export function createConfigFile(config: LunariaUserConfig) {
 	return `export default ${JSON.stringify(config, null, '\t')};\n`;
 }
 
-export function runCli(cwd: string, args: string[]) {
-	return spawnSync(process.execPath, [cliPath, ...args], { cwd, encoding: 'utf8' });
+export function runCli(cwd: string, args: string[], nodeArgs: string[] = []) {
+	return spawnSync(process.execPath, [...nodeArgs, cliPath, ...args], { cwd, encoding: 'utf8' });
 }
 
 export function makeTestRepo(onPath?: string) {

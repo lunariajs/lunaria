@@ -1,8 +1,7 @@
 import { resolve } from 'node:path';
-import { po } from 'gettext-parser';
+import type { GetTextTranslations } from 'gettext-parser';
 import { createJiti } from 'jiti';
 import * as traverse from 'neotraverse';
-import { parse as parseYaml } from 'yaml';
 import type { OptionalKeys } from '../config/types.ts';
 import { InvalidDictionaryStructure, UnsupportedDictionaryFileFormat } from '../errors/errors.ts';
 import { DictionarySchema } from './schema.ts';
@@ -138,9 +137,10 @@ export async function loadDictionary(path: string, contents: string) {
 		return module?.default ?? module;
 	}
 
+	// The parsers of the formats below are loaded when a dictionary first needs them.
 	/** Regex to match YAML files. */
 	if (/\.(yml|yaml)$/.test(path)) {
-		return parseYaml(contents);
+		return (await import('yaml')).parse(contents);
 	}
 
 	/** Regex to match JSON files. */
@@ -149,14 +149,13 @@ export async function loadDictionary(path: string, contents: string) {
 	}
 
 	if (/\.pot?$/.test(path)) {
-		return parsePoFile(contents, path);
+		return parsePoFile((await import('gettext-parser')).po.parse(contents), path);
 	}
 
 	throw new Error(UnsupportedDictionaryFileFormat.message(path));
 }
 
-function parsePoFile(contents: string, path: string): Dictionary {
-	const parsed = po.parse(contents);
+function parsePoFile(parsed: GetTextTranslations, path: string): Dictionary {
 	const isTemplate = path.endsWith('.pot');
 	const dict: Dictionary = {};
 

@@ -1,6 +1,4 @@
 import { parseArgs } from 'node:util';
-import { loadConfig } from '../config/config.ts';
-import { createLunaria } from '../index.ts';
 import type { GlobalOptions } from './types.ts';
 
 /** The configuration file created by `lunaria init` when no `--config` path is specified. */
@@ -45,6 +43,9 @@ export function getFormattedTime(start: number, end: number) {
 export async function createLunariaFromOptions(
 	options: GlobalOptions & { force?: boolean | undefined },
 ) {
+	// Loaded here, since the commands that ask for no instance start faster without all of core.
+	const { loadConfig } = await import('../config/config.ts');
+	const { createLunaria } = await import('../index.ts');
 	const config = options.config ? await loadConfig(options.config) : undefined;
 
 	return createLunaria({ config, force: options.force });
