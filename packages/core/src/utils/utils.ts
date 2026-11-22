@@ -98,6 +98,7 @@ export function createGitHostingLinks(repository: LunariaConfig['repository']) {
 					`https://${joinPOSIX(github, name, 'new', `${branch}?filename=${joinPOSIX(rootDir, path)}`)}`,
 				source: (path: string) =>
 					`https://${joinPOSIX(github, name, 'blob', branch, rootDir, path)}`,
+				edit: (path: string) => `https://${joinPOSIX(github, name, 'edit', branch, rootDir, path)}`,
 				history: (path: string, since?: string) =>
 					`https://${joinPOSIX(github, name, 'commits', branch, rootDir, `${path}${since ? `?since=${since}` : ''}`)}`,
 				clone: () => `https://${joinPOSIX(github, name)}.git`,
@@ -109,6 +110,8 @@ export function createGitHostingLinks(repository: LunariaConfig['repository']) {
 					`https://${joinPOSIX(gitlab, name, '-', 'new', `${branch}?file_name=${joinPOSIX(rootDir, path)}`)}`,
 				source: (path: string) =>
 					`https://${joinPOSIX(gitlab, name, '-', 'blob', branch, rootDir, path)}`,
+				edit: (path: string) =>
+					`https://${joinPOSIX(gitlab, name, '-', 'edit', branch, rootDir, path)}`,
 				history: (path: string, since?: string) =>
 					`https://${joinPOSIX(gitlab, name, '-', 'commits', branch, rootDir, `${path}${since ? `?since=${since}` : ''}`)}`,
 				clone: () => `https://${joinPOSIX(gitlab, name)}.git`,

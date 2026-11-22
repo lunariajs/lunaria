@@ -12,6 +12,7 @@ describe('Git hosting links', () => {
 		});
 
 		assert.equal(githubWithRootDir.clone(), 'https://github.com/yanthomasdev/lunaria.git');
+		assert.equal('commit' in githubWithRootDir, false);
 		assert.equal(
 			githubWithRootDir.create('src/i18n/ui.ts'),
 			'https://github.com/yanthomasdev/lunaria/new/main?filename=examples/starlight/src/i18n/ui.ts',
@@ -19,6 +20,10 @@ describe('Git hosting links', () => {
 		assert.equal(
 			githubWithRootDir.source('src/content/docs/path.md'),
 			'https://github.com/yanthomasdev/lunaria/blob/main/examples/starlight/src/content/docs/path.md',
+		);
+		assert.equal(
+			githubWithRootDir.edit('src/content/docs/path.md'),
+			'https://github.com/yanthomasdev/lunaria/edit/main/examples/starlight/src/content/docs/path.md',
 		);
 		assert.equal(
 			githubWithRootDir.history('src/content/path.md'),
@@ -46,6 +51,10 @@ describe('Git hosting links', () => {
 			'https://github.com/yanthomasdev/lunaria/blob/main/src/content/docs/path.md',
 		);
 		assert.equal(
+			githubWithoutRootDir.edit('src/content/docs/path.md'),
+			'https://github.com/yanthomasdev/lunaria/edit/main/src/content/docs/path.md',
+		);
+		assert.equal(
 			githubWithoutRootDir.history('src/content/path.md'),
 			'https://github.com/yanthomasdev/lunaria/commits/main/src/content/path.md',
 		);
@@ -64,6 +73,7 @@ describe('Git hosting links', () => {
 		});
 
 		assert.equal(gitlabWithRootDir.clone(), 'https://gitlab.com/yanthomasdev/lunaria.git');
+		assert.equal('commit' in gitlabWithRootDir, false);
 		assert.equal(
 			gitlabWithRootDir.create('src/i18n/ui.ts'),
 			'https://gitlab.com/yanthomasdev/lunaria/-/new/main?file_name=examples/starlight/src/i18n/ui.ts',
@@ -71,6 +81,10 @@ describe('Git hosting links', () => {
 		assert.equal(
 			gitlabWithRootDir.source('src/content/docs/path.md'),
 			'https://gitlab.com/yanthomasdev/lunaria/-/blob/main/examples/starlight/src/content/docs/path.md',
+		);
+		assert.equal(
+			gitlabWithRootDir.edit('src/content/docs/path.md'),
+			'https://gitlab.com/yanthomasdev/lunaria/-/edit/main/examples/starlight/src/content/docs/path.md',
 		);
 		assert.equal(
 			gitlabWithRootDir.history('src/content/path.md'),
@@ -96,6 +110,10 @@ describe('Git hosting links', () => {
 		assert.equal(
 			gitlabWithoutRootDir.source('src/content/docs/path.md'),
 			'https://gitlab.com/yanthomasdev/lunaria/-/blob/main/src/content/docs/path.md',
+		);
+		assert.equal(
+			gitlabWithoutRootDir.edit('src/content/docs/path.md'),
+			'https://gitlab.com/yanthomasdev/lunaria/-/edit/main/src/content/docs/path.md',
 		);
 		assert.equal(
 			gitlabWithoutRootDir.history('src/content/path.md'),
