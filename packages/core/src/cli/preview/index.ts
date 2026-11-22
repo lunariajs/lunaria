@@ -44,7 +44,9 @@ function listen(server: http.Server, port: number) {
 			reject(error);
 		});
 
-		server.listen(port, () => {
+		// On this machine only: without a host, the server would answer the whole network. By its
+		// address, since `localhost` can also mean one that another server is not listening on.
+		server.listen(port, '127.0.0.1', () => {
 			resolvePort((server.address() as AddressInfo).port);
 		});
 	});

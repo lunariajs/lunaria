@@ -8,7 +8,7 @@ import type { LunariaUserConfig } from '../src/config/types.ts';
 import type { CompleteLunariaUserConfig } from '../src/integrations/types.ts';
 import type { LunariaStatus } from '../src/status/types.ts';
 
-const cliPath = fileURLToPath(new URL('../src/cli/index.ts', import.meta.url));
+export const cliPath = fileURLToPath(new URL('../src/cli/index.ts', import.meta.url));
 
 interface FileTree {
 	[name: string]: string | FileTree;

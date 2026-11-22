@@ -1,8 +1,12 @@
 import { strict as assert } from 'node:assert';
+import { spawn } from 'node:child_process';
+import { once } from 'node:events';
 import { existsSync, readFileSync } from 'node:fs';
+import { type AddressInfo, createServer } from 'node:net';
+import { networkInterfaces } from 'node:os';
 import { join } from 'node:path';
 import { describe, it } from 'node:test';
-import { createConfigFile, runCli, sampleValidConfig, withTestRepo } from '../utils.ts';
+import { cliPath, createConfigFile, runCli, sampleValidConfig, withTestRepo } from '../utils.ts';
 
 describe('CLI', () => {
 	it('should build the status and dashboard to disk', async () => {
@@ -169,6 +173,74 @@ describe('CLI', () => {
 			assert.ok(unknownOption.stdout.includes('lunaria build'), unknownOption.stdout);
 		});
 	});
+	it('should only serve the preview to the machine it runs on', async () => {
+		await withTestRepo(async (repo) => {
+			repo.writeFileTree({
+				'lunaria.config.mjs': createConfigFile(sampleValidConfig),
+				dist: { lunaria: { 'index.html': '<title>Dashboard</title>' } },
+			});
+
+			const server = spawn(process.execPath, [cliPath, 'preview', '--port', '0'], {
+				cwd: repo.getRepoPath(),
+			});
+
+			try {
+				let output = '';
+				for await (const chunk of server.stdout) {
+					output += chunk;
+					if (/localhost:\d+/.test(output)) break;
+				}
+				const [, port] = output.match(/localhost:(\d+)/) ?? [];
+				assert.ok(port, output);
+
+				const response = await fetch(`http://localhost:${port}/`);
+				assert.equal(await response.text(), '<title>Dashboard</title>');
+
+				const { address } =
+					Object.values(networkInterfaces())
+						.flat()
+						.find((network) => network?.family === 'IPv4' && !network.internal) ?? {};
+				if (address) await assert.rejects(fetch(`http://${address}:${port}/`));
+			} finally {
+				server.kill();
+				await once(server, 'exit');
+			}
+		});
+	});
+
+	it('should preview on another port when the one asked for is taken on this machine', async () => {
+		await withTestRepo(async (repo) => {
+			repo.writeFileTree({
+				'lunaria.config.mjs': createConfigFile(sampleValidConfig),
+				dist: { lunaria: { 'index.html': '<title>Dashboard</title>' } },
+			});
+
+			// Another server, on the address most servers use.
+			const other = createServer().listen(0, '127.0.0.1');
+			await once(other, 'listening');
+			const taken = (other.address() as AddressInfo).port;
+			const server = spawn(process.execPath, [cliPath, 'preview', '--port', String(taken)], {
+				cwd: repo.getRepoPath(),
+			});
+
+			try {
+				let output = '';
+				for await (const chunk of server.stdout) {
+					output += chunk;
+					if (/localhost:\d+/.test(output)) break;
+				}
+				const [, port] = output.match(/localhost:(\d+)/) ?? [];
+
+				assert.ok(port, output);
+				assert.notEqual(Number(port), taken);
+			} finally {
+				server.kill();
+				other.close();
+				await once(server, 'exit');
+			}
+		});
+	});
+
 	it('should preview the dashboard from the output directory set by integrations', async () => {
 		await withTestRepo(async (repo) => {
 			repo.writeFileTree({
