@@ -38,6 +38,38 @@ describe('Status', () => {
 		});
 	});
 
+	it('should tell the tracked commits of a file from the ignored ones', async () => {
+		await withTestRepo(async (repo) => {
+			repo.writeFileTree({ src: { content: { en: { 'guide.mdx': '# Guide\n' } } } });
+			repo.commitAllChanges('add guide', '2024-03-01');
+
+			repo.writeFile('src/content/en/guide.mdx', '# Guides\n');
+			repo.commitAllChanges('fix typo in the guide', '2024-04-01');
+
+			repo.writeFile('src/content/en/guide.mdx', '# Guides\n\nMore.\n');
+			repo.commitAllChanges('expand guide', '2024-05-01', '@lunaria-ignore:src/content/en/*.mdx');
+
+			const lunaria = await createLunaria({
+				config: sampleValidConfig,
+				force: true,
+				logLevel: 'silent',
+			});
+			const commits = await lunaria.git.getFileCommits('src/content/en/guide.mdx');
+
+			assert.deepEqual(
+				commits.map((commit) => [
+					commit.message,
+					lunaria.git.isTrackedCommit('src/content/en/guide.mdx', commit),
+				]),
+				[
+					['expand guide', false],
+					['fix typo in the guide', false],
+					['add guide', true],
+				],
+			);
+		});
+	});
+
 	it('should report missing, outdated, and up-to-date localizations', async () => {
 		await withTestRepo(async (repo) => {
 			repo.writeFileTree({

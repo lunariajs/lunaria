@@ -32,6 +32,10 @@ export class LunariaGitInstance {
 		return (await this.simpleGit.revparse(['--is-shallow-repository'])).trim() === 'true';
 	}
 
+	isTrackedCommit(path: string, commit: Commit) {
+		return findLatestTrackedCommit(this.#config.tracking, path, [commit]) !== undefined;
+	}
+
 	async getFileCommits(path: string, from?: string, to?: string): Promise<Commit[]> {
 		const commits = await this.simpleGit.log({
 			file: path,
