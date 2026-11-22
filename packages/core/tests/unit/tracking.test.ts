@@ -3,6 +3,17 @@ import { describe, it } from 'node:test';
 import { findLatestTrackedCommit } from '../../src/status/git.ts';
 
 describe('Tracking', () => {
+	const path = 'src/content/docs/en/test.mdx';
+
+	const commit = ({ message = 'change the guide', body = '' }) => ({
+		author: { name: 'John Doe', email: 'john.doe@email.com' },
+		hash: 'hash',
+		date: new Date('2021-09-01'),
+		message,
+		body,
+		refs: '',
+	});
+
 	it('should skip commits including ignored keywords', () => {
 		const tracking = {
 			ignoredKeywords: ['fix typo', 'lunaria-ignore'],
@@ -51,6 +62,18 @@ describe('Tracking', () => {
 		);
 
 		assert.deepEqual(latestTrackedCommit, commits[2]);
+	});
+
+	it('should read ignored keywords as plain text, whatever their case', () => {
+		// As regexes, the first keyword would match any of its letters, and the second is invalid.
+		const tracking = { ignoredKeywords: ['[i18nIgnore]', 'c++'] };
+		const commits = [
+			commit({ message: '[I18NIGNORE] reorder the sidebar' }),
+			commit({ message: 'Fix the C++ sample' }),
+			commit({ message: 'rewrite the guide' }),
+		];
+
+		assert.deepEqual(findLatestTrackedCommit(tracking, path, commits), commits[2]);
 	});
 
 	it('should correctly evaluate `@lunaria-track` directive', () => {

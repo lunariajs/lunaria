@@ -228,15 +228,16 @@ export function findLatestTrackedCommit(
 	const trackerDirectivesRe =
 		/(?<directive>@lunaria-track|@lunaria-ignore):(?<pathsOrGlobs>[^\n]+)?/;
 
-	/** Regex that matches any configured ignored keywords in the user's Lunaria config. */
-	const ignoredKeywordsRe =
-		tracking.ignoredKeywords.length > 0
-			? new RegExp(`(${tracking.ignoredKeywords.join('|')})`, 'i')
-			: undefined;
-
 	return commits.find((commit) => {
-		// Ignored keywords take precedence over tracker directives.
-		if (ignoredKeywordsRe && commit.message.match(ignoredKeywordsRe)) return false;
+		// Ignored keywords win over tracker directives. They are matched as plain text, ignoring case.
+		// As a pattern, a keyword like `[i18nIgnore]` would match about any commit.
+		if (
+			tracking.ignoredKeywords.some((keyword) =>
+				commit.message.toLowerCase().includes(keyword.toLowerCase()),
+			)
+		) {
+			return false;
+		}
 
 		const trackerDirectiveMatch: RegExpGroups<'directive' | 'pathsOrGlobs'> =
 			commit.body.match(trackerDirectivesRe);
