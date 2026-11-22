@@ -55,12 +55,9 @@
     "consola": "^3.4.2",
     "gettext-parser": "^10.0.0",
     "jiti": "^2.7.0",
-    "neotraverse": "^1.0.1",
-    "p-all": "^5.0.1",
     "picomatch": "^4.0.7",
     "simple-git": "^4.0.2",
     "tinyglobby": "^0.2.17",
-    "ultramatter": "^0.0.4",
     "yaml": "^2.9.1",
     "zod": "^4.6.7"
   },

@@ -153,6 +153,19 @@ describe('Status', () => {
 							'disabled.mdx': '---\nlocalizable: false\n---\n# Disabled\n',
 							'missing-property.mdx': '---\ntitle: Missing\n---\n# Missing property\n',
 							'invalid-property.mdx': '---\nlocalizable: 1\n---\n# Invalid property\n',
+							'windows.mdx': '---\r\nlocalizable: true\r\n---\r\n# Windows line endings\r\n',
+							'comment.mdx': '---\ntags:\n  - a\nlocalizable: true # ready\n---\n# Comment\n',
+							'quoted.mdx': '---\nlocalizable: "true"\n---\n# Text, not a boolean\n',
+							'nested.mdx': '---\nmeta:\n  localizable: true\n---\n# Nested\n',
+							// Invalid YAML frontmatter is still read for the property, line by line.
+							'broken.mdx': '---\nlocalizable: true\n  bad: [unclosed\n---\n# Broken\n',
+							'colon.mdx': '---\ntitle: Astro: the basics\nlocalizable: true\n---\n# Colon\n',
+							'duplicate.mdx': '---\ntitle: A\ntitle: B\nlocalizable: true # ready\n---\n# Twice\n',
+							'tabs.mdx': '---\nmeta:\n\tdraft: no\nlocalizable: true\n---\n# Tabs\n',
+							'colon-disabled.mdx': '---\ntitle: A: b\nlocalizable: false\n---\n# Disabled\n',
+							'colon-nested.mdx': '---\ntitle: A: b\nmeta:\n  localizable: true\n---\n# Nested\n',
+							'unclosed.mdx': '---\nlocalizable: true\n# Never closed\n',
+							'no-frontmatter.mdx': '# Nothing\n\n---\nlocalizable: true\n---\n',
 						},
 						es: {
 							'localizable.mdx': '# Localizable ES\n',
@@ -175,8 +188,49 @@ describe('Status', () => {
 
 			assert.deepEqual(
 				status.map((entry) => entry.source.path),
-				['src/content/en/localizable.mdx'],
+				[
+					'src/content/en/broken.mdx',
+					'src/content/en/colon.mdx',
+					'src/content/en/comment.mdx',
+					'src/content/en/duplicate.mdx',
+					'src/content/en/localizable.mdx',
+					'src/content/en/tabs.mdx',
+					'src/content/en/windows.mdx',
+				],
 			);
+		});
+	});
+
+	it('should list the localizations in the order of the locales', async () => {
+		await withTestRepo(async (repo) => {
+			const langs = ['zh-cn', 'ar', 'pt-br', 'de', 'ja', 'es', 'fr', 'ko'];
+
+			repo.writeFileTree({
+				src: {
+					content: {
+						en: { 'guide.mdx': '# Guide\n', 'other.mdx': '# Other\n' },
+						// Every other locale has the files, so they don't all take as long to read.
+						...Object.fromEntries(
+							langs
+								.filter((_, index) => index % 2 === 0)
+								.map((lang) => [lang, { 'guide.mdx': `# ${lang}\n`, 'other.mdx': `# ${lang}\n` }]),
+						),
+					},
+				},
+			});
+			repo.commitAllChanges('add the guides', '2024-01-01');
+
+			const lunaria = await createLunaria({
+				config: { ...sampleValidConfig, locales: langs.map((lang) => ({ label: lang, lang })) },
+				logLevel: 'silent',
+			});
+
+			for (const entry of await lunaria.getFullStatus()) {
+				assert.deepEqual(
+					entry.localizations.map(({ lang }) => lang),
+					langs,
+				);
+			}
 		});
 	});
 });

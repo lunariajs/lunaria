@@ -40,6 +40,25 @@ describe('findMissingKeys', () => {
 		]);
 	});
 
+	it('should tell missing keys from what every object has', () => {
+		const sourceDict = {
+			constructor: 'Constructor',
+			toString: 'To string',
+			nested: { hasOwnProperty: 'Has own property', valueOf: 'Value of' },
+		};
+
+		assert.deepEqual(findMissingKeys(undefined, sourceDict, { nested: { valueOf: 'Valor' } }), [
+			['constructor'],
+			['toString'],
+			['nested', 'hasOwnProperty'],
+		]);
+		// Inherited keys of the optional keys don't count either.
+		assert.deepEqual(findMissingKeys({ nested: true }, sourceDict, {}), [
+			['constructor'],
+			['toString'],
+		]);
+	});
+
 	it('should ignore keys marked as optional', () => {
 		const optionalKeys = {
 			key2: true,

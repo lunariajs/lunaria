@@ -1,7 +1,6 @@
 import { resolve } from 'node:path';
 import type { GetTextTranslations } from 'gettext-parser';
 import { createJiti } from 'jiti';
-import * as traverse from 'neotraverse';
 import type { OptionalKeys } from '../config/types.ts';
 import { InvalidDictionaryStructure, UnsupportedDictionaryFileFormat } from '../errors/errors.ts';
 import { DictionarySchema } from './schema.ts';
@@ -99,29 +98,32 @@ export function findMissingKeys(
 	sourceDict: Dictionary,
 	localeDict: Dictionary,
 ) {
-	const missingKeys = (traverse.paths(sourceDict) as KeyPath[])
-		.map((path) => {
-			// Ignore non-leafs
-			if (typeof traverse.get(sourceDict, path) === 'object') return undefined;
-			// Key is missing
-			if (!traverse.has(localeDict, path)) {
-				// but is optional
-				if (isOptionalKey(optionalKeys, path)) return undefined;
-				// and is NOT optional
-				return path;
-			}
-			// Key is not missing
-			return undefined;
-		})
-		.filter((key) => key !== undefined);
+	return textsOf(sourceDict)
+		.map(([key]) => key)
+		.filter((key) => valueAt(localeDict, key) === undefined && !isOptionalKey(optionalKeys, key));
+}
 
-	return missingKeys;
+function textsOf(dictionary: Dictionary, parents: KeyPath = []): [KeyPath, string][] {
+	return Object.entries(dictionary).flatMap(([key, value]) =>
+		typeof value === 'object'
+			? textsOf(value, [...parents, key])
+			: [[[...parents, key], value] satisfies [KeyPath, string]],
+	);
+}
+
+/** Only own keys count, not inherited ones like `constructor`. */
+function valueAt(dictionary: Dictionary | OptionalKeys, key: KeyPath) {
+	return key.reduce<unknown>(
+		(value, part) =>
+			typeof value === 'object' && value !== null && Object.hasOwn(value, part)
+				? (value as Record<string, unknown>)[part]
+				: undefined,
+		dictionary,
+	);
 }
 
 function isOptionalKey(optionalKeys: OptionalKeys | undefined, path: KeyPath) {
-	return path.some(
-		(_, index) => traverse.get(optionalKeys ?? {}, path.slice(0, index + 1)) === true,
-	);
+	return path.some((_, index) => valueAt(optionalKeys ?? {}, path.slice(0, index + 1)) === true);
 }
 
 export async function loadDictionary(path: string, contents: string) {

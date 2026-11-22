@@ -1,10 +1,8 @@
 import { readFile } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
 import { type ConsolaInstance, createConsola } from 'consola';
-import pAll from 'p-all';
 import picomatch from 'picomatch';
 import { glob } from 'tinyglobby';
-import { parse } from 'ultramatter';
 import { loadConfig, validateInitialConfig } from './config/config.ts';
 import type { LunariaConfig, Pattern } from './config/types.ts';
 import { CONSOLE_LEVELS } from './constants.ts';
@@ -107,10 +105,15 @@ export class Lunaria {
 		// Checked once for all the files, since each check starts a process.
 		await this.git.refreshHistory();
 
-		// The entries keep the order of the source paths, so the status is stable between builds.
-		const entries = await pAll(
-			sourcePaths.map((path) => () => this.#getFileStatus(path)),
-			{ concurrency: 10 },
+		// Kept in source path order, so the status is stable between builds. Ten files at a time,
+		// since all at once can open more files than the system allows a process.
+		const entries = new Array<Awaited<ReturnType<Lunaria['getFileStatus']>>>(sourcePaths.length);
+		const paths = sourcePaths.entries();
+
+		await Promise.all(
+			Array.from({ length: 10 }, async () => {
+				for (const [index, path] of paths) entries[index] = await this.#getFileStatus(path);
+			}),
 		);
 
 		return entries.filter((entry) => entry !== undefined);
@@ -176,15 +179,15 @@ export class Lunaria {
 		// If no localizableProperty is specified, all files are supposed to be localizable.
 		if (!localizableProperty) return true;
 
-		const frontmatter = parse(contents).frontmatter;
-		const isLocalizable = frontmatter?.[localizableProperty];
+		const [, frontmatter = ''] = /^---\r?\n([\s\S]*?)\r?\n---/.exec(contents) ?? [];
 
-		// If the property is not defined in the frontmatter, we assume the file is not localizable.
-		if (typeof isLocalizable === 'undefined') return false;
-		// If the type of the property is not a boolean, we assume the file is not localizable.
-		if (typeof isLocalizable !== 'boolean') return false;
-
-		return isLocalizable;
+		return frontmatter
+			.split(/\r?\n/)
+			.some(
+				(line) =>
+					line.startsWith(`${localizableProperty}:`) &&
+					/^\s*true\s*(#.*)?$/.test(line.slice(localizableProperty.length + 1)),
+			);
 	}
 
 	async #getFileData(path: string, lang: string) {
@@ -233,86 +236,80 @@ export class Lunaria {
 
 		const localizations: StatusLocalizationEntry[] = [];
 
-		const tasks = this.config.locales.map(({ lang }) => {
-			return async () => {
-				{
-					const localePath = toPath(sourcePath, lang);
-					const localeFileData = await this.#getFileData(localePath, lang);
+		// One after the other, so they are listed in the order of the locales.
+		for (const { lang } of this.config.locales) {
+			const localePath = toPath(sourcePath, lang);
+			const localeFileData = await this.#getFileData(localePath, lang);
 
-					if (!localeFileData) {
-						localizations.push({
-							lang: lang,
-							path: localePath,
-							status: 'missing',
-						});
-						return;
-					}
+			if (!localeFileData) {
+				localizations.push({
+					lang: lang,
+					path: localePath,
+					status: 'missing',
+				});
+				continue;
+			}
 
-					// Outdatedness is defined when the latest tracked (that is, considered by Lunaria)
-					// commit in the source file is newer than the latest tracked commit in the localized file.
-					const isOutdated =
-						sourceFileData.git.latestTrackedCommit.date >
-						localeFileData.git.latestTrackedCommit.date;
+			// Outdatedness is defined when the latest tracked (that is, considered by Lunaria)
+			// commit in the source file is newer than the latest tracked commit in the localized file.
+			const isOutdated =
+				sourceFileData.git.latestTrackedCommit.date > localeFileData.git.latestTrackedCommit.date;
 
-					const entryTypeData = async () => {
-						if (entry.type === 'dictionary') {
-							try {
-								// Resolve base locale dictionaries needed for merging, if set.
-								const baseLangs = entry.merge?.[lang];
-								const baseDictionaries = baseLangs
-									? await Promise.all(
-											baseLangs.map(async (baseLang) => {
-												const basePath = toPath(sourcePath, baseLang);
-												const baseFsPath = this.#getFsPath(basePath);
+			const entryTypeData = async () => {
+				if (entry.type === 'dictionary') {
+					try {
+						// Resolve base locale dictionaries needed for merging, if set.
+						const baseLangs = entry.merge?.[lang];
+						const baseDictionaries = baseLangs
+							? await Promise.all(
+									baseLangs.map(async (baseLang) => {
+										const basePath = toPath(sourcePath, baseLang);
+										const baseFsPath = this.#getFsPath(basePath);
 
-												if (!(await exists(baseFsPath))) {
-													this.#logger.error(FileNotFound.message(basePath));
-													process.exit(1);
-												}
+										if (!(await exists(baseFsPath))) {
+											this.#logger.error(FileNotFound.message(basePath));
+											process.exit(1);
+										}
 
-												const baseContents = await readFile(baseFsPath, 'utf-8');
-												return { fsPath: baseFsPath, contents: baseContents };
-											}),
-										)
-									: undefined;
+										const baseContents = await readFile(baseFsPath, 'utf-8');
+										return { fsPath: baseFsPath, contents: baseContents };
+									}),
+								)
+							: undefined;
 
-								const missingKeys = await getMissingDictionaryKeys(
-									{
-										fsPath: this.#getFsPath(sourceFileData.path),
-										contents: sourceFileData.contents,
-									},
-									{
-										fsPath: this.#getFsPath(localeFileData.path),
-										contents: localeFileData.contents,
-									},
-									baseDictionaries,
-									entry.optionalKeys,
-								);
+						const missingKeys = await getMissingDictionaryKeys(
+							{
+								fsPath: this.#getFsPath(sourceFileData.path),
+								contents: sourceFileData.contents,
+							},
+							{
+								fsPath: this.#getFsPath(localeFileData.path),
+								contents: localeFileData.contents,
+							},
+							baseDictionaries,
+							entry.optionalKeys,
+						);
 
-								return {
-									type: 'dictionary' as const,
-									missingKeys,
-								};
-							} catch (e) {
-								if (e instanceof Error) {
-									this.#logger.error(e.message);
-								}
-								process.exit(1);
-							}
+						return {
+							type: 'dictionary' as const,
+							missingKeys,
+						};
+					} catch (e) {
+						if (e instanceof Error) {
+							this.#logger.error(e.message);
 						}
-						return { type: 'universal' as const };
-					};
-
-					localizations.push({
-						...localeFileData,
-						status: isOutdated ? 'outdated' : 'up-to-date',
-						...(await entryTypeData()),
-					});
+						process.exit(1);
+					}
 				}
+				return { type: 'universal' as const };
 			};
-		});
 
-		await pAll(tasks, { concurrency: 5 });
+			localizations.push({
+				...localeFileData,
+				status: isOutdated ? 'outdated' : 'up-to-date',
+				...(await entryTypeData()),
+			});
+		}
 
 		return {
 			...entry,
