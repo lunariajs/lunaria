@@ -147,7 +147,11 @@ export async function loadDictionary(path: string, contents: string) {
 
 	/** Regex to match JSON files. */
 	if (/\.json$/.test(path)) {
-		return JSON.parse(contents);
+		const dictionary = JSON.parse(contents);
+
+		// `$schema` tells editors how to check the file. It is not a text to localize.
+		if (typeof dictionary === 'object' && dictionary !== null) delete dictionary.$schema;
+		return dictionary;
 	}
 
 	if (/\.pot?$/.test(path)) {

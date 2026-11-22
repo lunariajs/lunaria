@@ -86,4 +86,71 @@ describe('Dictionaries', () => {
 			assert.deepEqual(localization.missingKeys, [['missing']]);
 		});
 	});
+
+	it('should take the source locale as a base to merge from', async () => {
+		await withTestRepo(async (repo) => {
+			repo.writeFile('src/i18n/en.json', JSON.stringify({ hello: 'Hello', bye: 'Bye' }));
+			repo.writeFile('src/i18n/en-US.json', JSON.stringify({ hello: 'Howdy' }));
+			repo.writeFile('src/i18n/es.json', JSON.stringify({ hello: 'Hola' }));
+			repo.commitAllChanges('add the dictionaries', '2024-01-01');
+
+			const config = {
+				...sampleValidConfig,
+				locales: [
+					{ label: 'English (US)', lang: 'en-US' },
+					{ label: 'Spanish', lang: 'es' },
+				],
+				files: [
+					{
+						include: ['src/i18n/en.json'],
+						pattern: 'src/i18n/@lang.json',
+						type: 'dictionary',
+						merge: { 'en-US': ['en'] },
+					},
+				],
+			} satisfies CompleteLunariaUserConfig;
+
+			const lunaria = await createLunaria({ config, logLevel: 'silent' });
+			const status = await lunaria.getFileStatus('src/i18n/en.json');
+			assert.ok(status);
+
+			// The regional file only holds what differs from the source, which covers the rest.
+			for (const [lang, missingKeys] of [
+				['en-US', []],
+				['es', [['bye']]],
+			] as const) {
+				const localization = getLocalization(status, lang);
+
+				assert.ok(localization.status !== 'missing' && localization.type === 'dictionary');
+				assert.deepEqual(localization.missingKeys, missingKeys);
+			}
+		});
+	});
+
+	it('should leave the `$schema` of a JSON dictionary out of its keys', async () => {
+		await withTestRepo(async (repo) => {
+			repo.writeFile(
+				'src/i18n/en.json',
+				JSON.stringify({ $schema: './schema.json', hello: 'Hello', nested: { $schema: 'A text' } }),
+			);
+			repo.writeFile('src/i18n/es.json', JSON.stringify({ hello: 'Hola', nested: {} }));
+			repo.commitAllChanges('add the dictionaries', '2024-01-01');
+
+			const config = {
+				...sampleValidConfig,
+				files: [
+					{ include: ['src/i18n/en.json'], pattern: 'src/i18n/@lang.json', type: 'dictionary' },
+				],
+			} satisfies CompleteLunariaUserConfig;
+
+			const lunaria = await createLunaria({ config, logLevel: 'silent' });
+			const status = await lunaria.getFileStatus('src/i18n/en.json');
+			assert.ok(status);
+
+			const localization = getLocalization(status, 'es');
+			assert.ok(localization.status !== 'missing' && localization.type === 'dictionary');
+			// Only a top-level `$schema` is for editors. Nested, it's a key like any other.
+			assert.deepEqual(localization.missingKeys, [['nested', '$schema']]);
+		});
+	});
 });
