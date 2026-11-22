@@ -75,7 +75,7 @@ function deepMergeUnder(target: Dictionary, base: Dictionary): Dictionary {
 		const baseVal = base[key];
 		const targetVal = target[key];
 
-		if (!(key in target) && baseVal !== undefined) {
+		if (!Object.hasOwn(target, key) && baseVal !== undefined) {
 			// Key entirely absent from target — take from base.
 			result[key] = baseVal;
 		} else if (

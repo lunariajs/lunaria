@@ -114,6 +114,19 @@ describe('mergeBaseDictionaries', () => {
 		assert.deepEqual(result, { key1: 'locale1', key2: 'base2', key3: 'base3' });
 	});
 
+	it('should fill in base keys named like what every object has', () => {
+		const result = mergeBaseDictionaries({ key1: 'locale1' }, [
+			{ constructor: 'base constructor', toString: 'base toString', nested: { valueOf: 'base' } },
+		]);
+
+		assert.deepEqual(Object.entries(result), [
+			['key1', 'locale1'],
+			['constructor', 'base constructor'],
+			['toString', 'base toString'],
+			['nested', { valueOf: 'base' }],
+		]);
+	});
+
 	it('should never overwrite keys already present in the locale', () => {
 		const locale = { key1: 'locale1', key2: 'locale2' };
 		const base = { key1: 'base1', key2: 'base2', key3: 'base3' };
