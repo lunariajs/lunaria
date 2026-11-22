@@ -1,5 +1,6 @@
 import { strict as assert } from 'node:assert';
 import { spawnSync } from 'node:child_process';
+import { readdirSync } from 'node:fs';
 import { availableParallelism } from 'node:os';
 import { sep } from 'node:path';
 import { describe, it } from 'node:test';
@@ -476,6 +477,21 @@ describe('History', () => {
 				(commit.author as { name: string }).name = 'Someone else';
 			}, TypeError);
 			assert.equal((await lunaria.git.getFileCommits('docs/en/guide.md'))[0], commit);
+		});
+	});
+
+	it('should never read a range as an option of Git', async () => {
+		await withTestRepo(async (repo) => {
+			repo.writeFile('docs/en/guide.md', '# Guide\n');
+			repo.commitAllChanges('add the guide', '2024-01-01');
+
+			const lunaria = await createLunaria({ config, logLevel: 'silent' });
+
+			// As an option, this would have Git write its output to a file.
+			await assert.rejects(
+				lunaria.git.getFileCommits('docs/en/guide.md', '--output=leaked', 'txt'),
+			);
+			assert.deepEqual(readdirSync(repo.getRepoPath()).sort(), ['.git', 'docs']);
 		});
 	});
 

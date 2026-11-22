@@ -52,9 +52,11 @@ export class LunariaGitInstance {
 	 * keeps a branch's commits even when a merge left their change out.
 	 */
 	async #readLog(range: string) {
-		// The whole history is read as of one commit: `HEAD` could be another one by the time the
-		// last part is read.
-		const revision = [range || this.#head || (await this.simpleGit.revparse(['HEAD']))];
+		// `HEAD` is pinned so every part reads the same history. `--end-of-options` keeps a range
+		// that starts with "-" from being read as an option. Only ranges get it, since it needs Git 2.24.
+		const revision = range
+			? ['--end-of-options', range]
+			: [this.#head ?? (await this.simpleGit.revparse(['HEAD']))];
 		// Counted on its own, so a range that Git doesn't know fails here, with nothing else running.
 		const count = await this.simpleGit.raw(['rev-list', '--count', ...revision]);
 		// Long histories are split across processes, one per 500 commits up to the processor count,
