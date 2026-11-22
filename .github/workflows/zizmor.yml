@@ -1,0 +1,33 @@
+name: zizmor
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+# Cancels a run when a newer commit of the same branch starts one.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions: {}
+
+jobs:
+  # Checks the workflows for unsafe triggers, injections and leftover credentials.
+  zizmor:
+    name: Check workflows
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      # Uploads the findings to code scanning, in the Security tab of the repository.
+      security-events: write
+    steps:
+      - name: Check out code using Git
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Run zizmor
+        uses: zizmorcore/zizmor-action@1b4550e929643b8b26a62303c6bd64814271a4f1 # v0.9.2
+        with:
+          version: 1.33.1

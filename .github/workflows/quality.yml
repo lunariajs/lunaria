@@ -1,19 +1,32 @@
-name: Code Quality
+name: Code quality
+
 on:
   push:
+    branches: [main]
   pull_request:
+
+# Cancels a run when a newer commit of the same branch starts one.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions: {}
 
 jobs:
   quality:
+    name: Check formatting and lint code
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
     steps:
       - name: Check out code using Git
-        uses: actions/checkout@v7
-
-      - name: Setup Biome
-        uses: biomejs/setup-biome@v2
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          version: latest
+          persist-credentials: false
+
+      # Without a `version`, this installs the Biome version in the lockfile.
+      - name: Set up Biome
+        uses: biomejs/setup-biome@4c91541eaada48f67d7dbd7833600ce162b68f51 # v2.7.1
 
       - name: Run Biome
         run: biome ci
