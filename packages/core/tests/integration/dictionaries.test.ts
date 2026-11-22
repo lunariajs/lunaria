@@ -153,4 +153,81 @@ describe('Dictionaries', () => {
 			assert.deepEqual(localization.missingKeys, [['nested', '$schema']]);
 		});
 	});
+
+	it('should read the dictionaries of a format added in the config', async () => {
+		await withTestRepo(async (repo) => {
+			repo.writeFile('src/i18n/en.properties', 'hello=Hello\nbye=Bye\n');
+			repo.writeFile('src/i18n/es.properties', 'hello=Hola\n');
+			repo.commitAllChanges('add the dictionaries', '2024-01-01');
+
+			const config = {
+				...sampleValidConfig,
+				files: [
+					{
+						include: ['src/i18n/en.properties'],
+						pattern: 'src/i18n/@lang.properties',
+						type: 'dictionary',
+					},
+				],
+				dictionary: {
+					formats: [
+						{
+							name: 'properties',
+							extensions: ['.properties'],
+							// A format can take its time to read a file.
+							parse: async (contents: string) =>
+								Object.fromEntries(
+									contents
+										.split('\n')
+										.filter(Boolean)
+										.map((line) => line.split('=')),
+								),
+						},
+					],
+				},
+			} satisfies CompleteLunariaUserConfig;
+
+			const lunaria = await createLunaria({ config, logLevel: 'silent' });
+			const status = await lunaria.getFileStatus('src/i18n/en.properties');
+			assert.ok(status);
+
+			const localization = getLocalization(status, 'es');
+			assert.ok(localization.status !== 'missing' && localization.type === 'dictionary');
+			assert.deepEqual(localization.missingKeys, [['bye']]);
+		});
+	});
+
+	it('should read a file with the last format of the config that takes its extension', async () => {
+		await withTestRepo(async (repo) => {
+			repo.writeFile('src/i18n/en.json', JSON.stringify({ hello: 'Hello', bye: 'Bye' }));
+			repo.writeFile('src/i18n/es.json', JSON.stringify({ hello: 'Hola' }));
+			repo.commitAllChanges('add the dictionaries', '2024-01-01');
+
+			const config = {
+				...sampleValidConfig,
+				files: [
+					{ include: ['src/i18n/en.json'], pattern: 'src/i18n/@lang.json', type: 'dictionary' },
+				],
+				// Both replace core's JSON format. The first one finds no keys.
+				dictionary: {
+					formats: [
+						{ name: 'first', extensions: ['.json'], parse: () => ({}) },
+						{
+							name: 'second',
+							extensions: ['.json'],
+							parse: (contents: string) => JSON.parse(contents),
+						},
+					],
+				},
+			} satisfies CompleteLunariaUserConfig;
+
+			const lunaria = await createLunaria({ config, logLevel: 'silent' });
+			const status = await lunaria.getFileStatus('src/i18n/en.json');
+			assert.ok(status);
+
+			const localization = getLocalization(status, 'es');
+			assert.ok(localization.status !== 'missing' && localization.type === 'dictionary');
+			assert.deepEqual(localization.missingKeys, [['bye']]);
+		});
+	});
 });

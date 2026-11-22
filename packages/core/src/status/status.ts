@@ -1,7 +1,7 @@
 import { resolve } from 'node:path';
 import type { GetTextTranslations } from 'gettext-parser';
 import { createJiti } from 'jiti';
-import type { OptionalKeys } from '../config/types.ts';
+import type { DictionaryFormat, OptionalKeys } from '../config/types.ts';
 import { InvalidDictionaryStructure, UnsupportedDictionaryFileFormat } from '../errors/errors.ts';
 import { DictionarySchema } from './schema.ts';
 import type { Dictionary, KeyPath } from './types.ts';
@@ -11,9 +11,18 @@ export async function getMissingDictionaryKeys(
 	localeDictionary: { fsPath: string; contents: string },
 	baseDictionaries?: { fsPath: string; contents: string }[],
 	optionalKeys?: OptionalKeys,
+	configFormats?: DictionaryFormat[],
 ) {
-	const sourceDict = await loadDictionary(sourceDictionary.fsPath, sourceDictionary.contents);
-	const localeDict = await loadDictionary(localeDictionary.fsPath, localeDictionary.contents);
+	const sourceDict = await loadDictionary(
+		sourceDictionary.fsPath,
+		sourceDictionary.contents,
+		configFormats,
+	);
+	const localeDict = await loadDictionary(
+		localeDictionary.fsPath,
+		localeDictionary.contents,
+		configFormats,
+	);
 
 	const parsedSourceDict = DictionarySchema.safeParse(sourceDict);
 	if (parsedSourceDict.error) {
@@ -31,7 +40,7 @@ export async function getMissingDictionaryKeys(
 					parsedLocaleDict.data,
 					await Promise.all(
 						baseDictionaries.map(async (base) => {
-							const baseDict = await loadDictionary(base.fsPath, base.contents);
+							const baseDict = await loadDictionary(base.fsPath, base.contents, configFormats);
 							const parsedBaseDict = DictionarySchema.safeParse(baseDict);
 
 							if (parsedBaseDict.error) {
@@ -126,39 +135,60 @@ function isOptionalKey(optionalKeys: OptionalKeys | undefined, path: KeyPath) {
 	return path.some((_, index) => valueAt(optionalKeys ?? {}, path.slice(0, index + 1)) === true);
 }
 
-export async function loadDictionary(path: string, contents: string) {
-	/** Regex to match ESM and CJS JavaScript/TypeScript files. */
-	if (/\.(c|m)?(ts|js)$/.test(path)) {
-		const jiti = createJiti(import.meta.url);
-		// The module is evaluated from its contents, which are not always the ones in the file,
-		// e.g. when they come from an earlier commit.
-		const module = (await jiti.evalModule(contents, { filename: resolve(path) })) as {
-			default?: unknown;
-		};
+const formats: DictionaryFormat[] = [
+	{
+		name: 'module',
+		extensions: ['.js', '.mjs', '.cjs', '.ts', '.mts', '.cts'],
+		parse: async (contents, path) => {
+			const jiti = createJiti(import.meta.url);
+			// The module is evaluated from its contents, which are not always the ones in the file,
+			// like when they come from an earlier commit.
+			const module = (await jiti.evalModule(contents, { filename: resolve(path) })) as {
+				default?: Dictionary;
+			};
 
-		return module?.default ?? module;
-	}
-
+			return module?.default ?? (module as Dictionary);
+		},
+	},
 	// The parsers of the formats below are loaded when a dictionary first needs them.
-	/** Regex to match YAML files. */
-	if (/\.(yml|yaml)$/.test(path)) {
-		return (await import('yaml')).parse(contents);
-	}
+	{
+		name: 'yaml',
+		extensions: ['.yml', '.yaml'],
+		parse: async (contents) => (await import('yaml')).parse(contents),
+	},
+	{
+		name: 'json',
+		extensions: ['.json'],
+		parse: (contents) => {
+			const dictionary = JSON.parse(contents);
 
-	/** Regex to match JSON files. */
-	if (/\.json$/.test(path)) {
-		const dictionary = JSON.parse(contents);
+			// `$schema` is for editors, not a text to localize.
+			if (typeof dictionary === 'object' && dictionary !== null) delete dictionary.$schema;
 
-		// `$schema` tells editors how to check the file. It is not a text to localize.
-		if (typeof dictionary === 'object' && dictionary !== null) delete dictionary.$schema;
-		return dictionary;
-	}
+			return dictionary;
+		},
+	},
+	{
+		name: 'gettext',
+		extensions: ['.po', '.pot'],
+		parse: async (contents, path) =>
+			parsePoFile((await import('gettext-parser')).po.parse(contents), path),
+	},
+];
 
-	if (/\.pot?$/.test(path)) {
-		return parsePoFile((await import('gettext-parser')).po.parse(contents), path);
-	}
+export async function loadDictionary(
+	path: string,
+	contents: string,
+	configFormats: DictionaryFormat[] = [],
+) {
+	// The last format that reads the file wins. The config's formats come before core's, and later
+	// ones before earlier ones.
+	const format = [...formats, ...configFormats]
+		.reverse()
+		.find(({ extensions }) => extensions.some((extension) => path.endsWith(extension)));
 
-	throw new Error(UnsupportedDictionaryFileFormat.message(path));
+	if (!format) throw new Error(UnsupportedDictionaryFileFormat.message(path));
+	return format.parse(contents, path);
 }
 
 function parsePoFile(parsed: GetTextTranslations, path: string): Dictionary {

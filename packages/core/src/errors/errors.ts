@@ -82,7 +82,7 @@ export const UnsupportedDictionaryFileFormat = {
 	name: 'UnsupportedDictionaryFileFormat',
 	title: 'An unsupported file format was found.',
 	message: (file: string) =>
-		`The file \`${file}\` has an unsupported file format. Dictionaries can be JSON, YAML, gettext PO/POT, or JavaScript/TypeScript modules. Use one of these file formats or instead track this file without key completion checking by setting it to \`type: "universal"\` instead.`,
+		`The file \`${file}\` has an unsupported file format. Dictionaries can be JSON, YAML, gettext PO/POT, or JavaScript/TypeScript modules, and other formats can be added in \`dictionary.formats\`. Use one of these file formats or instead track this file without key completion checking by setting it to \`type: "universal"\` instead.`,
 } satisfies ErrorContext;
 
 export const AssetNotFound = {

@@ -288,6 +288,7 @@ export class Lunaria {
 							},
 							baseDictionaries,
 							entry.optionalKeys,
+							this.config.dictionary.formats,
 						);
 
 						return {

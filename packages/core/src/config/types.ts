@@ -5,6 +5,7 @@ import type {
 	RendererUserConfig,
 } from '../dashboard/types.ts';
 import type { LunariaIntegration } from '../integrations/types.ts';
+import type { Dictionary, KeyPath } from '../status/types.ts';
 
 export type Pattern = string | { source: string; locales: string };
 
@@ -37,6 +38,22 @@ export type Locale = {
 	parameters?: Record<string, string>;
 };
 
+export interface DictionaryFormat {
+	name: string;
+	/** The file extensions it reads, with the dot, like `'.po'`. */
+	extensions: string[];
+	parse: (contents: string, path: string) => Dictionary | Promise<Dictionary>;
+	/**
+	 * Writes edited texts back, as the whole file or only their entries. It runs in the browser, so
+	 * it can only use what is in its own body.
+	 */
+	serialize?: (input: {
+		path: string;
+		contents: string | undefined;
+		edits: { key: KeyPath; text: string }[];
+	}) => { whole: boolean; text: string };
+}
+
 export interface LunariaConfig {
 	repository: {
 		name: string;
@@ -53,6 +70,9 @@ export interface LunariaConfig {
 	};
 	external: boolean;
 	integrations: LunariaIntegration[];
+	dictionary: {
+		formats: DictionaryFormat[];
+	};
 	/** @deprecated Nothing is cached between builds anymore, so this option does nothing. */
 	cacheDir: string;
 	cloneDir: string;
@@ -77,6 +97,10 @@ export interface LunariaUserConfig {
 	};
 	external?: boolean;
 	integrations?: LunariaIntegration[];
+	dictionary?: {
+		/** Formats besides JSON, YAML and JS or TS modules. One with their extension replaces it. */
+		formats?: DictionaryFormat[];
+	};
 	/** @deprecated Nothing is cached between builds anymore, so this option does nothing. */
 	cacheDir?: string;
 	cloneDir?: string;

@@ -191,6 +191,38 @@ describe('Configuration validation', () => {
 		);
 	});
 
+	it('should only accept dictionary formats that say what they read, and how', () => {
+		const format = { name: 'properties', extensions: ['.properties'], parse: () => ({}) };
+
+		assert.deepEqual(validateFinalConfig(sampleValidConfig).dictionary, { formats: [] });
+		assert.doesNotThrow(() =>
+			validateFinalConfig({
+				...sampleValidConfig,
+				dictionary: {
+					formats: [format, { ...format, serialize: () => ({ whole: false, text: '' }) }],
+				},
+			}),
+		);
+
+		for (const invalid of [
+			{ ...format, name: '' },
+			{ ...format, extensions: [] },
+			// An extension starts with its dot, like in a file name.
+			{ ...format, extensions: ['properties'] },
+			{ ...format, parse: undefined },
+			{ ...format, serialize: 'not a function' },
+		]) {
+			assert.throws(
+				() =>
+					validateFinalConfig({
+						...sampleValidConfig,
+						dictionary: { formats: [invalid] },
+					} as never),
+				JSON.stringify(invalid),
+			);
+		}
+	});
+
 	it('should throw when a merge target lang is not a configured locale', () => {
 		assert.throws(() =>
 			validateFinalConfig({

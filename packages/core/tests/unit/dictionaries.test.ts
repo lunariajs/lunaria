@@ -313,7 +313,7 @@ describe('loadDictionary', () => {
 
 	it('should throw for unsupported dictionary formats', async () => {
 		await assert.rejects(() => loadTempDictionary('dictionary.txt', 'hello=Hello'), {
-			message: /unsupported file format/,
+			message: /unsupported file format.*`dictionary\.formats`/,
 		});
 	});
 });

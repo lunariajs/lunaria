@@ -2,7 +2,7 @@ import { z } from 'zod';
 import { DashboardSchema, RendererConfigSchema } from '../dashboard/schema.ts';
 import type { LunariaIntegration } from '../integrations/types.ts';
 import { isRelative, stripTrailingSlash } from '../utils/utils.ts';
-import type { File, Locale, OptionalKeys } from './types.ts';
+import type { DictionaryFormat, File, Locale, OptionalKeys } from './types.ts';
 
 const RepositorySchema = z.object({
 	name: z.string().transform((path) => stripTrailingSlash(path)),
@@ -65,6 +65,21 @@ const LunariaIntegrationSchema = z.object({
 	}),
 });
 
+const DictionaryFormatSchema = z.object({
+	name: z.string().min(1),
+	extensions: z
+		.array(
+			z.string().startsWith('.', {
+				message: 'An extension of a dictionary format starts with its dot, like `.po`',
+			}),
+		)
+		.nonempty(),
+	parse: z.custom<DictionaryFormat['parse']>((value) => typeof value === 'function'),
+	serialize: z
+		.custom<NonNullable<DictionaryFormat['serialize']>>((value) => typeof value === 'function')
+		.optional(),
+});
+
 export const LocaleSchema = z.object({
 	label: z.string(),
 	lang: z.string(),
@@ -105,6 +120,7 @@ export const BaseLunariaConfigSchema = z.object({
 		.prefault({}),
 	external: z.boolean().default(false),
 	integrations: z.array(LunariaIntegrationSchema).default([]),
+	dictionary: z.object({ formats: z.array(DictionaryFormatSchema).default([]) }).prefault({}),
 	cacheDir: z.string().default('./node_modules/.cache/lunaria'),
 	cloneDir: z.string().default('./node_modules/.cache/lunaria/history'),
 	dashboard: DashboardSchema,

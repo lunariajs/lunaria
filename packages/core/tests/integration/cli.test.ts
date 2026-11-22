@@ -173,7 +173,9 @@ describe('CLI', () => {
 			assert.ok(unknownOption.stdout.includes('lunaria build'), unknownOption.stdout);
 		});
 	});
-	it('should only serve the preview to the machine it runs on', async () => {
+
+	// A server that never answers would keep the tests waiting, so these two have a time limit.
+	it('should only serve the preview to the machine it runs on', { timeout: 60_000 }, async () => {
 		await withTestRepo(async (repo) => {
 			repo.writeFileTree({
 				'lunaria.config.mjs': createConfigFile(sampleValidConfig),
@@ -208,7 +210,9 @@ describe('CLI', () => {
 		});
 	});
 
-	it('should preview on another port when the one asked for is taken on this machine', async () => {
+	it('should preview on another port when the one asked for is taken on this machine', {
+		timeout: 60_000,
+	}, async () => {
 		await withTestRepo(async (repo) => {
 			repo.writeFileTree({
 				'lunaria.config.mjs': createConfigFile(sampleValidConfig),
