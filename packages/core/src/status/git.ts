@@ -50,6 +50,27 @@ export class LunariaGitInstance {
 		return (await this.run(['rev-parse', '--is-shallow-repository'])).trim() === 'true';
 	}
 
+	/**
+	 * The commit the dashboard was built from.
+	 * @internal
+	 */
+	async getHeadCommit() {
+		const [commit, branch] = await Promise.all([
+			// Without the signature, which Git can be set to show and prints before the rest.
+			this.run(['show', '--no-patch', '--no-show-signature', '--format=%H%n%h%n%aI', 'HEAD']),
+			this.run(['rev-parse', '--abbrev-ref', 'HEAD']),
+		]);
+		const [hash = '', shortHash = '', date = ''] = commit.trim().split('\n');
+
+		return {
+			hash,
+			shortHash,
+			// A detached head, common in continuous integration, has no branch and is named `HEAD`.
+			branch: branch.trim() === 'HEAD' ? this.#config.repository.branch : branch.trim(),
+			date: new Date(date),
+		};
+	}
+
 	isTrackedCommit(path: string, commit: Commit) {
 		return findLatestTrackedCommit(this.#config.tracking, path, [commit]) !== undefined;
 	}

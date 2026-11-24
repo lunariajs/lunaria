@@ -37,6 +37,72 @@ describe('Status', () => {
 		});
 	});
 
+	it('should return the head commit', async () => {
+		await withTestRepo(async (repo) => {
+			repo.writeFileTree({ src: { content: { en: { 'guide.mdx': '# Guide\n' } } } });
+			const hash = repo.commitAllChanges('add guide', '2024-03-01T08:15:00Z');
+			repo.runInRepo('git', ['branch', '-M', 'main']);
+
+			const lunaria = await createLunaria({
+				config: sampleValidConfig,
+				logLevel: 'silent',
+			});
+			const head = await lunaria.git.getHeadCommit();
+
+			assert.equal(head.hash, hash);
+			assert.ok(head.shortHash.length >= 7 && hash.startsWith(head.shortHash), head.shortHash);
+			assert.equal(head.branch, 'main');
+			assert.equal(head.date.toISOString(), '2024-03-01T08:15:00.000Z');
+		});
+	});
+
+	it('should return the head commit when Git is set to show signatures', async () => {
+		await withTestRepo(async (repo) => {
+			repo.writeFileTree({ src: { content: { en: { 'guide.mdx': '# Guide\n' } } } });
+			repo.commitAllChanges('add guide', '2024-03-01T08:15:00Z');
+
+			// An empty signature needs no key, and Git still reports on it.
+			const signature = 'gpgsig -----BEGIN SSH SIGNATURE-----\n -----END SSH SIGNATURE-----';
+			const commit = repo.runInRepo('git', ['cat-file', 'commit', 'HEAD']);
+			repo.writeFile('.git/signed', commit.replace('\n\n', `\n${signature}\n\n`));
+			const hash = repo
+				.runInRepo('git', ['hash-object', '-t', 'commit', '-w', '--no-filters', '.git/signed'])
+				.trim();
+			repo.runInRepo('git', ['update-ref', 'HEAD', hash]);
+			repo.runInRepo('git', ['config', 'log.showSignature', 'true']);
+
+			const lunaria = await createLunaria({
+				config: sampleValidConfig,
+				logLevel: 'silent',
+			});
+			const head = await lunaria.git.getHeadCommit();
+
+			assert.equal(head.hash, hash);
+			assert.equal(head.date.toISOString(), '2024-03-01T08:15:00.000Z');
+		});
+	});
+
+	it('should use the configured branch when the head is detached', async () => {
+		await withTestRepo(async (repo) => {
+			repo.writeFileTree({ src: { content: { en: { 'guide.mdx': '# Guide\n' } } } });
+			const hash = repo.commitAllChanges('add guide', '2024-03-01T08:15:00Z');
+			// Continuous integration often checks out a commit instead of a branch.
+			repo.runInRepo('git', ['checkout', '--detach']);
+
+			const lunaria = await createLunaria({
+				config: {
+					...sampleValidConfig,
+					repository: { name: 'yanthomasdev/lunaria', branch: 'docs' },
+				},
+				logLevel: 'silent',
+			});
+			const head = await lunaria.git.getHeadCommit();
+
+			assert.equal(head.hash, hash);
+			assert.equal(head.branch, 'docs');
+		});
+	});
+
 	it('should leave the byte order mark of a file out of its contents', async () => {
 		await withTestRepo(async (repo) => {
 			const contents = '---\nlocalizable: true\n---\n# Guide\n';
