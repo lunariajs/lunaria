@@ -55,6 +55,26 @@ describe('Status', () => {
 		});
 	});
 
+	it('should run Git where the project is, and fail with what Git says', async () => {
+		await withTestRepo(async (repo) => {
+			repo.writeFileTree({ site: { src: { content: { en: { 'guide.mdx': '# Guide\n' } } } } });
+			repo.commitAllChanges('add guide', '2024-03-01');
+
+			const root = process.cwd();
+			process.chdir(repo.getFilePath('site'));
+
+			try {
+				const lunaria = await createLunaria({ config: sampleValidConfig, logLevel: 'silent' });
+
+				assert.equal(await lunaria.git.run(['rev-parse', '--show-prefix']), 'site/\n');
+				assert.equal(await lunaria.git.run(['log', '--format=%s']), 'add guide\n');
+				await assert.rejects(lunaria.git.run(['log', 'no-such-branch']), /no-such-branch/);
+			} finally {
+				process.chdir(root);
+			}
+		});
+	});
+
 	it('should tell the tracked commits of a file from the ignored ones', async () => {
 		await withTestRepo(async (repo) => {
 			repo.writeFileTree({ src: { content: { en: { 'guide.mdx': '# Guide\n' } } } });

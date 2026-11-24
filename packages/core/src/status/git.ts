@@ -1,19 +1,26 @@
+import { execFile } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
-import { availableParallelism, cpus } from 'node:os';
+import { availableParallelism } from 'node:os';
 import { sep } from 'node:path';
 import { normalize, relative } from 'node:path/posix';
+import { promisify } from 'node:util';
 import type { ConsolaInstance } from 'consola';
 import picomatch from 'picomatch';
-import { simpleGit } from 'simple-git';
 import type { LunariaConfig } from '../config/types.ts';
 import { UncommittedFileFound } from '../errors/errors.ts';
 import type { RegExpGroups } from '../utils/types.ts';
 import type { Commit } from './types.ts';
 
 export class LunariaGitInstance {
-	simpleGit = simpleGit({
-		maxConcurrentProcesses: Math.max(2, Math.min(32, cpus().length)),
-	});
+	/** Where Git runs. That's the project, or the clone of an external repository. */
+	cwd = process.cwd();
+	/** Without the repository Git sets for its hooks, which it would use over the one in `cwd`. */
+	#env = {
+		...process.env,
+		GIT_DIR: undefined,
+		GIT_INDEX_FILE: undefined,
+		GIT_WORK_TREE: undefined,
+	};
 	#config: LunariaConfig;
 	#logger: ConsolaInstance;
 	/** Histories read so far, by commit range. The whole history's range is empty. */
@@ -26,8 +33,21 @@ export class LunariaGitInstance {
 		this.#config = config;
 	}
 
+	/** Runs Git and resolves with what it printed. */
+	async run(args: string[]) {
+		const { stdout } = await promisify(execFile)('git', args, {
+			cwd: this.cwd,
+			env: this.#env,
+			// A whole history is printed at once, which is far more than the megabyte allowed by default.
+			maxBuffer: Number.POSITIVE_INFINITY,
+			windowsHide: true,
+		});
+
+		return stdout;
+	}
+
 	async isShallowRepository() {
-		return (await this.simpleGit.revparse(['--is-shallow-repository'])).trim() === 'true';
+		return (await this.run(['rev-parse', '--is-shallow-repository'])).trim() === 'true';
 	}
 
 	isTrackedCommit(path: string, commit: Commit) {
@@ -40,7 +60,10 @@ export class LunariaGitInstance {
 	 */
 	async refreshHistory() {
 		// A repository without commits has no `HEAD` yet, and no history to forget either.
-		const head = await this.simpleGit.revparse(['HEAD']).catch(() => undefined);
+		const head = await this.run(['rev-parse', 'HEAD']).then(
+			(head) => head.trim(),
+			() => undefined,
+		);
 
 		if (head !== this.#head) this.#histories.clear();
 		this.#head = head;
@@ -56,9 +79,11 @@ export class LunariaGitInstance {
 		// that starts with "-" from being read as an option. Only ranges get it, since it needs Git 2.24.
 		const revision = range
 			? ['--end-of-options', range]
-			: [this.#head ?? (await this.simpleGit.revparse(['HEAD']))];
+			: [this.#head ?? (await this.run(['rev-parse', 'HEAD'])).trim()];
+
 		// Counted on its own, so a range that Git doesn't know fails here, with nothing else running.
-		const count = await this.simpleGit.raw(['rev-list', '--count', ...revision]);
+		const count = await this.run(['rev-list', '--count', ...revision]);
+
 		// Long histories are split across processes, one per 500 commits up to the processor count,
 		// since comparing each commit's files is what's slow.
 		const parts = Math.max(1, Math.min(8, availableParallelism(), Math.ceil(Number(count) / 500)));
@@ -68,9 +93,9 @@ export class LunariaGitInstance {
 
 		const [prefix, ...logs] = await Promise.all([
 			// The log names the files from the root of the repository.
-			this.simpleGit.revparse(['--show-prefix']),
+			this.run(['rev-parse', '--show-prefix']).then((prefix) => prefix.trim()),
 			...Array.from({ length: parts }, (_, part) =>
-				this.simpleGit.raw([
+				this.run([
 					// Settings that leave the first commit without files, and that name files from the
 					// current directory. Set back here, since older versions of Git lack `--no-relative`.
 					'-c',

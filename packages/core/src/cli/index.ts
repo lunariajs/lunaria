@@ -90,7 +90,11 @@ async function main() {
 			}
 		}
 	} catch (e) {
-		if (!(e instanceof Error) || !(e as NodeJS.ErrnoException).code?.startsWith('ERR_PARSE_ARGS')) {
+		// The code of a Git error is its exit code, a number.
+		if (
+			!(e instanceof Error) ||
+			!String((e as NodeJS.ErrnoException).code).startsWith('ERR_PARSE_ARGS')
+		) {
 			throw e;
 		}
 

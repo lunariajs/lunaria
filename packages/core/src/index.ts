@@ -5,7 +5,12 @@ import { glob } from 'tinyglobby';
 import { loadConfig, validateInitialConfig } from './config/config.ts';
 import type { LunariaConfig, Pattern } from './config/types.ts';
 import { CONSOLE_LEVELS } from './constants.ts';
-import { FileNotFound, FilesEntryNotFound, ShallowRepositoryFound } from './errors/errors.ts';
+import {
+	FileNotFound,
+	FilesEntryNotFound,
+	RootDirNotFound,
+	ShallowRepositoryFound,
+} from './errors/errors.ts';
 import { createPathResolver } from './files/paths.ts';
 import type { PathResolver } from './files/types.ts';
 import { runSetupHook } from './integrations/integrations.ts';
@@ -344,12 +349,12 @@ export async function createLunaria(opts?: LunariaOpts) {
 		// Netlify does a blobless clone, meaning we have to fetch the blobs to ensure it can access all files.
 		if (process.env.NETLIFY) {
 			logger.info('Netlify deployment detected. Missing blobs will be fetched.');
-			await lunariaGit.simpleGit.fetch(['--refetch', '--no-filter']);
+			await lunariaGit.run(['fetch', '--refetch', '--no-filter']);
 		}
 
 		if (process.env.VERCEL) {
 			logger.info('Vercel deployment detected. Missing blobs will be fetched.');
-			await lunariaGit.simpleGit.fetch(['--refetch', '--no-filter']);
+			await lunariaGit.run(['fetch', '--refetch', '--no-filter']);
 		}
 
 		const cwd = config.external
@@ -386,13 +391,19 @@ async function handleExternalRepository(
 	if (!(await exists(clonePath))) {
 		// TODO: Implement a way to support private repositories.
 		logger.start("External repository is enabled. Cloning repository's contents...");
-		await git.simpleGit.clone(`https://${hosting}.com/${name}.git`, clonePath);
-		// We need to change the working directory to the cloned repository, so all git commands are executed in the correct context.
-		await git.simpleGit.cwd(monorepoSafePath);
+		await git.run(['clone', `https://${hosting}.com/${name}.git`, clonePath]);
 	} else {
-		await git.simpleGit.cwd(monorepoSafePath);
-		await git.simpleGit.pull();
+		git.cwd = clonePath;
+		await git.run(['pull']);
 	}
+
+	// Git can't run in a directory that is not there, and fails as if Git itself was missing.
+	if (!(await exists(monorepoSafePath))) {
+		throw new Error(RootDirNotFound.message(rootDir, clonePath));
+	}
+
+	// We need to change the working directory to the cloned repository, so all git commands are executed in the correct context.
+	git.cwd = monorepoSafePath;
 
 	return monorepoSafePath;
 }

@@ -40,12 +40,12 @@ describe('History', () => {
 
 			const lunaria = await createLunaria({ config, logLevel: 'silent' });
 			const commands: string[] = [];
-			const { raw } = lunaria.git.simpleGit;
-			lunaria.git.simpleGit.raw = ((...args: Parameters<typeof raw>) => {
-				const command = args[0] as string[];
-				commands.push(command.includes('log') ? 'log' : String(command[0]));
-				return raw.apply(lunaria.git.simpleGit, args);
-			}) as typeof raw;
+			const { run } = lunaria.git;
+
+			lunaria.git.run = (args) => {
+				commands.push(args.includes('log') ? 'log' : String(args[0]));
+				return run.call(lunaria.git, args);
+			};
 
 			const status = await lunaria.getFullStatus();
 
@@ -53,8 +53,8 @@ describe('History', () => {
 			assert.equal(status[0]?.source.git.latestCommit.message, 'change a page');
 			assert.equal(status[0]?.localizations[0]?.status, 'outdated');
 			assert.equal(status[1]?.localizations[0]?.status, 'up-to-date');
-			// The commits are counted, then read in one log: no process is started for a file.
-			assert.deepEqual(commands, ['rev-list', 'log']);
+			// Git runs for `HEAD`, the prefix, the commit count and one log, not once per file.
+			assert.deepEqual(commands.sort(), ['log', 'rev-list', 'rev-parse', 'rev-parse']);
 		});
 	});
 
@@ -377,11 +377,12 @@ describe('History', () => {
 			repo.commitAllChanges('add the guide', '2024-01-01');
 
 			const lunaria = await createLunaria({ config, logLevel: 'silent' });
-			const { raw } = lunaria.git.simpleGit;
-			lunaria.git.simpleGit.raw = (() => {
-				lunaria.git.simpleGit.raw = raw;
+			const { run } = lunaria.git;
+
+			lunaria.git.run = () => {
+				lunaria.git.run = run;
 				return Promise.reject(new Error('git failed'));
-			}) as unknown as typeof raw;
+			};
 
 			await assert.rejects(lunaria.git.getFileCommits('docs/en/guide.md'), /git failed/);
 			assert.equal((await lunaria.git.getFileCommits('docs/en/guide.md')).length, 1);
@@ -398,11 +399,12 @@ describe('History', () => {
 
 			const lunaria = await createLunaria({ config, logLevel: 'silent' });
 			const commands: string[][] = [];
-			const { raw } = lunaria.git.simpleGit;
-			lunaria.git.simpleGit.raw = (async (...args: Parameters<typeof raw>) => {
-				const output = await raw.apply(lunaria.git.simpleGit, args);
+			const { run } = lunaria.git;
 
-				commands.push(args[0] as string[]);
+			lunaria.git.run = async (args) => {
+				const output = await run.call(lunaria.git, args);
+
+				commands.push(args);
 				// A commit made while the history is being read.
 				if (commands.length === 1) {
 					repo.writeFile('docs/en/guide.md', '# Guide, changed again\n');
@@ -410,7 +412,7 @@ describe('History', () => {
 				}
 
 				return output;
-			}) as typeof raw;
+			};
 
 			assert.deepEqual(
 				(await lunaria.git.getFileCommits('docs/en/guide.md')).map(({ message }) => message),
@@ -433,11 +435,12 @@ describe('History', () => {
 
 			const lunaria = await createLunaria({ config, logLevel: 'silent' });
 			let logs = 0;
-			const { raw } = lunaria.git.simpleGit;
-			lunaria.git.simpleGit.raw = ((...args: Parameters<typeof raw>) => {
-				if ((args[0] as string[]).includes('log')) logs++;
-				return raw.apply(lunaria.git.simpleGit, args);
-			}) as typeof raw;
+			const { run } = lunaria.git;
+
+			lunaria.git.run = (args) => {
+				if (args.includes('log')) logs++;
+				return run.call(lunaria.git, args);
+			};
 
 			for (const path of ['docs/en/a.md', 'docs/en/b.md', 'docs/en/a.md']) {
 				assert.deepEqual(
@@ -522,11 +525,12 @@ describe('History', () => {
 
 			const lunaria = await createLunaria({ config, logLevel: 'silent' });
 			let logs = 0;
-			const { raw } = lunaria.git.simpleGit;
-			lunaria.git.simpleGit.raw = ((...args: Parameters<typeof raw>) => {
-				if ((args[0] as string[]).includes('log')) logs++;
-				return raw.apply(lunaria.git.simpleGit, args);
-			}) as typeof raw;
+			const { run } = lunaria.git;
+
+			lunaria.git.run = (args) => {
+				if (args.includes('log')) logs++;
+				return run.call(lunaria.git, args);
+			};
 
 			for (const path of ['docs/en/page-0.md', 'docs/en/page-1.md', 'docs/en/page-2.md']) {
 				const commits = await lunaria.git.getFileCommits(path);

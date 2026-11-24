@@ -44,7 +44,7 @@ describe('Shallow repositories', () => {
 			assert.ok(shallowRun.stderr.includes('shallow clone'), shallowRun.stderr);
 			assert.ok(shallowRun.stderr.includes('fetch-depth: 0'), shallowRun.stderr);
 
-			await git.simpleGit.fetch(['--quiet', '--unshallow']);
+			await git.run(['fetch', '--quiet', '--unshallow']);
 			assert.equal(await git.isShallowRepository(), false);
 
 			const fullRun = runCli(clonePath, ['build', '--force']);

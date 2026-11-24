@@ -6,6 +6,7 @@ import { type AddressInfo, createServer } from 'node:net';
 import { networkInterfaces } from 'node:os';
 import { join } from 'node:path';
 import { describe, it } from 'node:test';
+import { stripVTControlCharacters } from 'node:util';
 import { createConfigFile, runCli, sampleValidConfig, startPreview, withTestRepo } from '../utils.ts';
 
 describe('CLI', () => {
@@ -45,6 +46,31 @@ describe('CLI', () => {
 			const dashboard = readFileSync(dashboardPath, 'utf8');
 			assert.ok(dashboard.includes('<title>Test Dashboard</title>'));
 			assert.ok(dashboard.includes('1 done, 0 outdated, 1 missing'));
+		});
+	});
+
+	it('should say when the root directory of an external repository does not exist', async () => {
+		await withTestRepo(async (repo) => {
+			repo.writeFileTree({
+				'lunaria.config.mjs': createConfigFile({
+					...sampleValidConfig,
+					repository: { name: 'lunaria/test', rootDir: 'docs' },
+					external: true,
+					cloneDir: './clones',
+				}),
+				src: { content: { en: { 'guide.mdx': '# Guide\n' } } },
+			});
+			repo.commitAllChanges('add docs', '2024-01-01');
+			// The repository as it was cloned by an earlier build, with no `docs` directory.
+			repo.runInRepo('git', ['clone', '--quiet', '.', 'clones/lunaria-test']);
+
+			const result = runCli(repo.getRepoPath(), ['build']);
+			const output = stripVTControlCharacters(result.stdout + result.stderr);
+
+			assert.notEqual(result.status, 0, output);
+			assert.match(output, /rootDir/);
+			// Git is installed. It's the directory to run it in that's missing.
+			assert.doesNotMatch(output, /ENOENT/);
 		});
 	});
 
@@ -134,7 +160,7 @@ describe('CLI', () => {
 			const help = runCli(repo.getRepoPath(), ['--help'], record);
 			assert.equal(help.status, 0, help.stderr);
 			assert.ok(help.stderr.includes('loaded consola\n'), help.stderr);
-			for (const library of ['zod', 'simple-git', 'jiti', 'yaml']) {
+			for (const library of ['zod', 'jiti', 'yaml']) {
 				assert.ok(!help.stderr.includes(`loaded ${library}\n`), library);
 			}
 

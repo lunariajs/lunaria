@@ -106,6 +106,13 @@ export const ShallowRepositoryFound = {
 		'The repository is a shallow clone, which hides the git history necessary to compute an accurate status. Ensure the full history is available before running Lunaria, e.g. by setting `fetch-depth: 0` in `actions/checkout` or by running `git fetch --unshallow`.',
 } satisfies ErrorContext;
 
+export const RootDirNotFound = {
+	name: 'RootDirNotFound',
+	title: 'The root directory was not found in the external repository.',
+	message: (rootDir: string, clonePath: string) =>
+		`Could not find the \`repository.rootDir\` directory \`${rootDir}\` in the clone of your external repository at \`${clonePath}\`. Verify that it is the path of a directory in the repository.`,
+} satisfies ErrorContext;
+
 export const UnsupportedIntegrationSelfUpdate = {
 	name: 'UnsupportedIntegrationSelfUpdate',
 	title: "An integration attempted to update the configuration's `integrations` field.",
