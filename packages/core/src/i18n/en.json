@@ -1,0 +1,155 @@
+{
+  "header.repository": "Repository on {hosting}",
+  "theme.label": "Theme",
+  "theme.system": "System",
+  "theme.light": "Light",
+  "theme.dark": "Dark",
+  "crumbs.label": "Breadcrumb",
+  "crumbs.overview": "Overview",
+  "footer.built": "Built from {ref}",
+  "status.up-to-date": "Up to date",
+  "status.outdated": "Outdated",
+  "status.missing": "Missing",
+  "overview.title": "Localization status",
+  "overview.lead": {
+    "one": "{count} source file, tracked in {locales}",
+    "other": "{count} source files, tracked in {locales}"
+  },
+  "overview.locales": {
+    "one": "{count} locale",
+    "other": "{count} locales"
+  },
+  "locales.title": "Locales",
+  "locales.tableLabel": "Progress by locale",
+  "locales.locale": "Locale",
+  "locales.progress": "Progress",
+  "locales.lastUpdated": "Last updated",
+  "locales.quiet": {
+    "one": "{count} month since the last update",
+    "other": "{count} months since the last update"
+  },
+  "locales.barLabel": "{label}: {upToDate} up to date, {outdated} outdated, {missing} missing of {total}",
+  "locales.showOutdated": "{locale}: show its outdated files",
+  "matrix.region": "Status by file and locale, scrolls in both directions",
+  "matrix.label": "Localization status by file and locale. Use the arrow keys to move between cells.",
+  "matrix.sortName": "A to Z",
+  "matrix.sortOutdated": "Most outdated first",
+  "matrix.sortLocale": "By {locale}",
+  "matrix.sortNameLabel": "File, sorted from A to Z. Select to sort by most outdated first.",
+  "matrix.sortOutdatedLabel": "File, sorted by most outdated first. Select to sort from A to Z.",
+  "matrix.sortBy": "Sort files by {locale} ({lang}) status",
+  "matrix.sortedBy": "Sorted by {locale} ({lang}). Select to sort by file name.",
+  "matrix.folder": "{folder}/, {locale}: {percent} up to date",
+  "matrix.cellOpen": "{path}, {locale}: {status}. Opens on {hosting}",
+  "matrix.cellCreate": "{path}, {locale}: {status}. Create it on {hosting}",
+  "matrix.keyOpen": "{key} in {path}, {locale}: {status}. Opens it on {hosting}",
+  "matrix.keyEdit": "{key} in {path}, {locale}: {status}. Edit it on {hosting}",
+  "matrix.keysToUpdate": {
+    "one": "{count} key to update",
+    "other": "{count} keys to update"
+  },
+  "matrix.noKeys": "No keys match this filter.",
+  "recent.title": "Recent source changes",
+  "recent.outdatedIn": "Now outdated in",
+  "locale.barLabel": "{upToDate} up to date, {outdated} outdated, {missing} missing of {total}",
+  "locale.summary": "{upToDate} up to date, {outdated} outdated, {missing} missing",
+  "starters.title": "Good files to start with",
+  "starters.none": "Every file is up to date in {locale}.",
+  "source.commitsBehind": {
+    "one": "{count} commit behind",
+    "other": "{count} commits behind"
+  },
+  "source.linesChanged": {
+    "one": "{count} line changed",
+    "other": "{count} lines changed"
+  },
+  "source.linesToLocalize": {
+    "one": "{count} line to localize",
+    "other": "{count} lines to localize"
+  },
+  "source.keysMissing": {
+    "one": "{count} key missing",
+    "other": "{count} keys missing"
+  },
+  "source.keysOutdated": {
+    "one": "{count} key outdated",
+    "other": "{count} keys outdated"
+  },
+  "files.title": "Files",
+  "files.search": "Filter by path",
+  "files.statusFilter": "Status filter",
+  "files.all": "All",
+  "files.clear": "Clear",
+  "files.count": {
+    "one": "{count} file",
+    "other": "{count} files"
+  },
+  "files.countOf": "{count} of {total} files",
+  "files.none": "No file matches.",
+  "files.showAll": {
+    "one": "Show all {count} file",
+    "other": "Show all {count} files"
+  },
+  "files.tableLabel": "{locale} files",
+  "files.status": "Status",
+  "files.file": "File",
+  "files.details": "Details",
+  "files.folderNote": "{upToDate} up to date, {outdated} outdated, {missing} missing",
+  "files.draft": "Draft",
+  "files.draftNote": "saved in this browser",
+  "file.behind": {
+    "one": "{count} commit behind, last updated on {date}.",
+    "other": "{count} commits behind, last updated on {date}."
+  },
+  "file.outdatedSince": "Source changed since the last update on {date}.",
+  "file.updatedOn": "Last updated on {date}.",
+  "file.addedOn": "Source added on {date}, not localized yet.",
+  "file.sourceOn": "Source on {hosting}",
+  "file.historyOn": "Source history on {hosting}",
+  "file.localizationOn": "Localization on {hosting}",
+  "file.localization": "Localization",
+  "file.changes": {
+    "one": "{count} change",
+    "other": "{count} changes"
+  },
+  "file.changeOf": "{current} of {total}",
+  "file.previous": "Previous change",
+  "file.next": "Next change",
+  "file.copy": "Copy {locale}",
+  "file.copied": "Copied",
+  "file.moreFiles": "More files",
+  "file.previousFile": "Previous file",
+  "file.nextFile": "Next file",
+  "diff.addedLine": "Added: ",
+  "diff.removedLine": "Removed: ",
+  "send.hintEdit": "Edit the localization to propose changes.",
+  "send.hintNew": "Localize the source text to create the file.",
+  "send.copyAndOpen": "Copy and open {hosting}",
+  "send.create": "Create file on {hosting}",
+  "send.open": "Open {hosting}",
+  "send.blocked": "Couldn’t copy. Your draft is selected: press {key}, then {open}.",
+  "send.hintKey": "Edit a key to propose changes.",
+  "send.blockedKeys": "Couldn’t copy. The text is selected: press {key}, then {open}.",
+  "keys.title": "Keys",
+  "keys.search": "Filter keys",
+  "keys.count": {
+    "one": "{count} key",
+    "other": "{count} keys"
+  },
+  "keys.countOf": "{count} of {total} keys",
+  "keys.none": "No key matches.",
+  "keys.tableLabel": "Keys and their {locale} text",
+  "keys.key": "Key",
+  "keys.optional": "Optional",
+  "keys.optionalMark": "Optional, not localized",
+  "keys.before": "Before: ",
+  "keys.now": "Now: ",
+  "keys.fieldLabel": "{locale} for {key}",
+  "keys.placeholder": "Add the {placeholder} placeholder.",
+  "keys.edited": "Edited",
+  "keys.copyLabel": "Text to paste on {hosting}",
+  "draft.saved": "Draft saved in this browser at {time}",
+  "draft.still": "Paragraphs not localized yet: {count}",
+  "draft.stale": "This file changed since your draft was saved. Check the draft against it before sending.",
+  "draft.discard": "Discard"
+}

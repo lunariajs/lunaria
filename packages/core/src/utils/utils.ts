@@ -8,16 +8,12 @@ export function isRelative(path: string) {
 	return path.startsWith('./') || path.startsWith('../');
 }
 
-export function stripTrailingSlash(path: string) {
-	return path.replace(/\/+$/, '');
+export function isUrl(path: string) {
+	return /^https?:\/\//.test(path);
 }
 
-export function stringFromFormat(format: string, placeholders: Record<string, string>) {
-	let formatResult = format;
-	for (const key of Object.keys(placeholders) as Array<keyof typeof placeholders>) {
-		formatResult = formatResult.replace(key, placeholders[key] ?? '');
-	}
-	return formatResult;
+export function stripTrailingSlash(path: string) {
+	return path.replace(/\/+$/, '');
 }
 
 export function parseWithFriendlyErrors<T extends z.ZodType>(

@@ -1,9 +1,4 @@
-import type {
-	Dashboard,
-	DashboardUserConfig,
-	RendererConfig,
-	RendererUserConfig,
-} from '../dashboard/types.ts';
+import type { DashboardOptions, DashboardUserOptions } from '../dashboard/types.ts';
 import type { LunariaIntegration } from '../integrations/types.ts';
 import type { Dictionary, KeyPath } from '../status/types.ts';
 
@@ -74,8 +69,7 @@ export interface LunariaConfig {
 		formats: DictionaryFormat[];
 	};
 	cloneDir: string;
-	dashboard: Dashboard;
-	renderer: RendererConfig;
+	dashboard: DashboardOptions | false;
 	outDir: string;
 }
 
@@ -100,7 +94,6 @@ export interface LunariaUserConfig {
 		formats?: DictionaryFormat[];
 	};
 	cloneDir?: string;
-	dashboard?: DashboardUserConfig;
-	renderer?: RendererUserConfig;
+	dashboard?: DashboardUserOptions | false;
 	outDir?: string;
 }

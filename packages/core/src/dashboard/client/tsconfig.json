@@ -1,0 +1,12 @@
+{
+  "extends": "@total-typescript/tsconfig/tsc/dom/library",
+  "include": ["**/*"],
+  "compilerOptions": {
+    "rootDir": "../..",
+    "outDir": "../../../dist",
+    "declaration": false,
+    "sourceMap": false,
+    "erasableSyntaxOnly": true,
+    "rewriteRelativeImportExtensions": true
+  }
+}

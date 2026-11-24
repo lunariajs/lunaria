@@ -92,6 +92,20 @@ export const AssetNotFound = {
 		`Could not find the asset file at \`${path}\`. Verify the paths in your \`dashboard\` configuration point to existing files.`,
 } satisfies ErrorContext;
 
+export const DashboardComponentFailed = {
+	name: 'DashboardComponentFailed',
+	title: 'A slot or an override of the dashboard failed.',
+	message: (kind: string, name: string, page: string, cause: string) =>
+		`The \`${name}\` ${kind} of the dashboard failed on the page \`${page}\`: ${cause}`,
+} satisfies ErrorContext;
+
+export const DashboardTurnedOff = {
+	name: 'DashboardTurnedOff',
+	title: 'The dashboard is turned off.',
+	message:
+		'There is nothing to preview while `dashboard` is `false` in your configuration, as no dashboard is built.',
+} satisfies ErrorContext;
+
 export const DashboardNotFound = {
 	name: 'DashboardNotFound',
 	title: 'Dashboard build not found.',

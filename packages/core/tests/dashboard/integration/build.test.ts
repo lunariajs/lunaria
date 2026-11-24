@@ -1,0 +1,384 @@
+import { strict as assert } from 'node:assert';
+import { spawnSync } from 'node:child_process';
+import {
+	existsSync,
+	mkdirSync,
+	mkdtempSync,
+	readdirSync,
+	readFileSync,
+	rmSync,
+	writeFileSync,
+} from 'node:fs';
+import { tmpdir } from 'node:os';
+import { dirname, join } from 'node:path';
+import { after, describe, it } from 'node:test';
+import { buildDashboard } from '../../../src/dashboard/build.ts';
+import { createLunaria } from '../../../src/index.ts';
+import { cliPath, sampleValidConfig, withTestRepo } from '../../utils.ts';
+
+describe('Dashboard build', () => {
+	const project = mkdtempSync(join(tmpdir(), 'lunaria-dashboard-'));
+	const run = (command: string, args: string[]) =>
+		spawnSync(command, args, {
+			cwd: project,
+			encoding: 'utf8',
+			env: { ...process.env, GIT_COMMITTER_DATE: '2026-11-01T00:00:00Z' },
+		});
+
+	after(() => rmSync(project, { recursive: true, force: true, maxRetries: 5 }));
+
+	it('should build the site with `lunaria build`', () => {
+		for (const [path, contents] of Object.entries({
+			'src/content/en/guides/a b.mdx': '# A page\n',
+			'src/content/es/guides/a b.mdx': '# Una página\n',
+			'src/content/en/index.mdx': '# Home\n',
+			'src/i18n/en.json': '{ "hello": "Hello", "bye": "Bye" }\n',
+			'src/i18n/es.json': '{ "hello": "Hola" }\n',
+			'custom.css': ':root { --ln-color-accent: #be185d; }\n',
+			'brand/light.svg': '<svg xmlns="http://www.w3.org/2000/svg"><!-- light --></svg>\n',
+			'brand/dark.svg': '<svg xmlns="http://www.w3.org/2000/svg"><!-- dark --></svg>\n',
+			'lunaria.config.mjs': `export default {
+	repository: { name: 'lunariajs/lunaria' },
+	sourceLocale: { label: 'English', lang: 'en' },
+	locales: [{ label: 'Español', lang: 'es' }, { label: '日本語', lang: 'ja' }],
+	files: [
+		{ include: ['src/content/en/**/*.mdx'], pattern: 'src/content/@lang/@path', type: 'universal' },
+		{ include: ['src/i18n/en.json'], pattern: 'src/i18n/@lang.json', type: 'dictionary' },
+	],
+	dashboard: { title: 'Example Docs', basesToHide: ['src/content/en/'], customCss: ['./custom.css'], logo: { light: './brand/light.svg', dark: './brand/dark.svg' }, favicon: './brand/light.svg' },
+};
+`,
+		})) {
+			mkdirSync(dirname(join(project, path)), { recursive: true });
+			writeFileSync(join(project, path), contents);
+		}
+
+		run('git', ['init', '--initial-branch', 'main']);
+		run('git', ['config', 'user.name', 'lunaria-test']);
+		run('git', ['config', 'user.email', 'lunaria-test@example.com']);
+		run('git', ['config', 'commit.gpgsign', 'false']);
+		run('git', ['add', '-A']);
+		run('git', ['commit', '-m', 'Add <docs>', '--date', '2026-11-01T00:00:00Z']);
+
+		const build = run(process.execPath, [cliPath, 'build']);
+		assert.equal(build.status, 0, build.stderr + build.stdout);
+
+		const outDir = join(project, 'dist', 'lunaria');
+		const page = readFileSync(join(outDir, 'index.html'), 'utf8');
+
+		assert.ok(page.includes('<title>Localization status | Example Docs</title>'));
+		assert.ok(page.includes('3 source files, tracked in 2 locales'));
+		assert.ok(page.includes('aria-label="Español: 1 up to date, 1 outdated, 1 missing of 3"'));
+		assert.ok(page.includes('>guides/a b.mdx</bdi></a>'));
+		assert.ok(page.includes('Add &lt;docs&gt;'));
+		assert.match(page, /from <span class="ln-mono">main@[0-9a-f]{7,}<\/span>/);
+		// The site works from any folder, since nothing points to the root of the server.
+		assert.doesNotMatch(page, /(href|src)="\//);
+
+		for (const asset of [
+			'badge.svg',
+			'dashboard.css',
+			'icons.svg',
+			'theme.js',
+			'overview.js',
+			'sort.js',
+			'locale.js',
+			'file.js',
+			'draft.js',
+			'dictionary.js',
+			'actionbar.js',
+		]) {
+			assert.ok(existsSync(join(outDir, '_lunaria', asset)), asset);
+		}
+
+		assert.equal(
+			readFileSync(join(outDir, '_lunaria', 'custom-0.css'), 'utf8'),
+			':root { --ln-color-accent: #be185d; }\n',
+		);
+		assert.ok(existsSync(join(outDir, 'status.json')));
+
+		for (const theme of ['light', 'dark']) {
+			assert.ok(
+				readFileSync(join(outDir, '_lunaria', `logo-${theme}.svg`), 'utf8').includes(
+					`<!-- ${theme} -->`,
+				),
+			);
+		}
+
+		assert.ok(page.includes('<img class="ln-logo-dark" src="_lunaria/logo-dark.svg" alt="">'));
+		assert.ok(
+			page.includes('<link rel="icon" href="_lunaria/favicon-0.svg" type="image/svg+xml">'),
+		);
+		assert.ok(existsSync(join(outDir, '_lunaria', 'favicon-0.svg')));
+		// GitHub Pages leaves out folders that start with an underscore without this file.
+		assert.ok(existsSync(join(outDir, '.nojekyll')));
+
+		const locale = readFileSync(join(outDir, 'es', 'index.html'), 'utf8');
+
+		assert.ok(locale.includes('<title>Español | Example Docs</title>'));
+		assert.ok(locale.includes('<link rel="stylesheet" href="../_lunaria/dashboard.css">'));
+		assert.ok(locale.includes('<li><a href="../">Overview</a></li>'));
+		assert.ok(locale.includes('1 up to date, 1 outdated, 1 missing'));
+		assert.ok(locale.includes('<bdi>a b.mdx</bdi></a>'));
+		assert.doesNotMatch(locale, /Source changed|Source unchanged/);
+		assert.doesNotMatch(locale, /(href|src)="\//);
+		assert.ok(existsSync(join(outDir, 'ja', 'index.html')));
+
+		const file = readFileSync(
+			join(outDir, 'es', 'src', 'content', 'en', 'guides', 'a b.mdx', 'index.html'),
+			'utf8',
+		);
+
+		assert.ok(file.includes('<title>guides/a b.mdx | Español | Example Docs</title>'));
+		assert.ok(
+			file.includes('<link rel="stylesheet" href="../../../../../../_lunaria/dashboard.css">'),
+		);
+		assert.ok(file.includes('<li><a href="../../../../../../">Overview</a></li>'));
+		assert.ok(file.includes('<use href="../../../../../../_lunaria/icons.svg#ln-icon-'));
+		assert.ok(file.includes('<li><a href="../../../../../../es/" lang="es">Español</a></li>'));
+		assert.ok(file.includes('Last updated on Nov 1, 2026.'));
+		assert.ok(
+			file.includes(
+				'data-url="https://github.com/lunariajs/lunaria/edit/main/src/content/es/guides/a%20b.mdx"',
+			),
+		);
+		assert.match(file, /<textarea[^>]*>\n# Una página\n<\/textarea>/);
+		assert.ok(file.includes('<script type="module" src="../../../../../../_lunaria/file.js">'));
+		assert.ok(existsSync(join(outDir, 'ja', 'src', 'content', 'en', 'index.mdx', 'index.html')));
+		assert.ok(locale.includes('href="../es/src/content/en/guides/a%20b.mdx/"'));
+
+		const dictionary = readFileSync(
+			join(outDir, 'es', 'src', 'i18n', 'en.json', 'index.html'),
+			'utf8',
+		);
+
+		assert.ok(dictionary.includes('<title>src/i18n/es.json | Español | Example Docs</title>'));
+		assert.ok(dictionary.includes('>1 up to date, 0 outdated, 1 missing</p>'));
+		assert.ok(dictionary.includes('data-key="[&quot;bye&quot;]"'));
+		assert.ok(
+			dictionary.includes('<script type="module" src="../../../../_lunaria/dictionary.js">'),
+		);
+		assert.doesNotMatch(dictionary, /(href|src)="\//);
+		assert.ok(
+			readFileSync(join(outDir, 'ja', 'src', 'i18n', 'en.json', 'index.html'), 'utf8').includes(
+				'Create file on GitHub',
+			),
+		);
+		assert.ok(locale.includes('1 key missing'));
+	});
+
+	it('should build everything on one page with the one-page layout', () => {
+		const config = join(project, 'lunaria.config.mjs');
+		writeFileSync(
+			config,
+			readFileSync(config, 'utf8').replace('dashboard: {', "dashboard: { layout: 'one-page',"),
+		);
+
+		const build = run(process.execPath, [cliPath, 'build']);
+		assert.equal(build.status, 0, build.stderr + build.stdout);
+
+		const outDir = join(project, 'dist', 'lunaria');
+		const page = readFileSync(join(outDir, 'index.html'), 'utf8');
+
+		assert.ok(page.includes('3 source files, tracked in 2 locales'));
+		assert.ok(page.includes('aria-label="Español: show its outdated files"'));
+		assert.ok(page.includes('role="grid"'));
+		assert.ok(
+			page.includes(
+				'href="https://github.com/lunariajs/lunaria/blob/main/src/content/es/guides/a%20b.mdx" aria-label="guides/a b.mdx, Español: Up to date. Opens on GitHub"',
+			),
+		);
+		assert.ok(page.includes('data-dictionary="src/i18n/en.json"'));
+		assert.match(
+			page,
+			/aria-label="bye in src\/i18n\/es\.json, Español: Missing\. Edit it on GitHub"/,
+		);
+		assert.ok(page.includes('<script type="module" src="_lunaria/matrix.js">'));
+		assert.doesNotMatch(page, /(href|src)="\//);
+		// Not even pages left by the previous build.
+		assert.ok(!existsSync(join(outDir, 'es')));
+	});
+
+	it('should build the slots and overrides of the configuration into its pages', () => {
+		const config = join(project, 'lunaria.config.mjs');
+		// Core is loaded from its source, as it is not installed in the project.
+		const core = JSON.stringify(new URL('../../../src/index.ts', import.meta.url).href);
+
+		const dashboard = (overrides: string) => `import { html } from ${core};
+
+export default {
+	repository: { name: 'lunariajs/lunaria' },
+	sourceLocale: { label: 'English', lang: 'en' },
+	locales: [{ label: 'Español', lang: 'es' }],
+	files: [{ include: ['src/content/en/**/*.mdx'], pattern: 'src/content/@lang/@path', type: 'universal' }],
+	dashboard: {
+		slots: {
+			banner: ({ page }) => html\`<p class="banner" data-page="\${page.type}"><a href="\${page.root || './'}">Home</a></p>\`,
+		},
+		overrides: { ${overrides} },
+	},
+};
+`;
+
+		writeFileSync(
+			config,
+			dashboard(`footer: async ({ defaultContent }) => html\`\${defaultContent}<p>Sponsors</p>\`,
+			starters: ({ page }) => \`Start <here>, in \${page.locale.label}\`,`),
+		);
+
+		const build = run(process.execPath, [cliPath, 'build']);
+		assert.equal(build.status, 0, build.stderr + build.stdout);
+
+		const outDir = join(project, 'dist', 'lunaria');
+		const overview = readFileSync(join(outDir, 'index.html'), 'utf8');
+		const locale = readFileSync(join(outDir, 'es', 'index.html'), 'utf8');
+		const file = readFileSync(
+			join(outDir, 'es', 'src', 'content', 'en', 'index.mdx', 'index.html'),
+			'utf8',
+		);
+
+		assert.ok(
+			overview.includes('<p class="banner" data-page="overview"><a href="./">Home</a></p>'),
+		);
+		assert.ok(locale.includes('<p class="banner" data-page="locale"><a href="../">Home</a></p>'));
+		assert.ok(file.includes('data-page="file"><a href="../../../../../">Home</a></p>'));
+
+		for (const page of [overview, locale, file]) {
+			assert.ok(page.includes('</footer><p>Sponsors</p>'));
+		}
+
+		assert.ok(locale.includes('Start &lt;here&gt;, in Español'));
+		assert.ok(!locale.includes('Good files to start with'));
+
+		writeFileSync(
+			config,
+			dashboard(`editor: () => {
+				throw new Error('No editor today');
+			},`),
+		);
+
+		const failed = run(process.execPath, [cliPath, 'build']);
+		assert.notEqual(failed.status, 0, failed.stderr + failed.stdout);
+		assert.match(failed.stderr, /editor/);
+		assert.match(failed.stderr, /No editor today/);
+
+		// The status is the one of every page, so a part that puts it in another order is stopped.
+		writeFileSync(config, dashboard(`footer: ({ status }) => String(status.reverse().length),`));
+
+		const changed = run(process.execPath, [cliPath, 'build']);
+		assert.notEqual(changed.status, 0, changed.stderr + changed.stdout);
+		assert.match(changed.stderr, /footer/);
+	});
+
+	it('should build the JSX components that the configuration imports', () => {
+		mkdirSync(join(project, 'components'), { recursive: true });
+		writeFileSync(
+			join(project, 'components', 'banner.tsx'),
+			`import type { DashboardContext } from '@lunariajs/core';
+
+const Later = async ({ text }: { text: string }) => <b>{await Promise.resolve(text)}</b>;
+
+export default function Banner({ page }: DashboardContext) {
+	return (
+		<p class="jsx-banner" data-page={page.type} aria-hidden={false}>
+			{'<x>'} <Later text="later" />
+		</p>
+	);
+}
+`,
+		);
+
+		// Node can load an `.mjs` configuration itself, without Lunaria's JSX settings.
+		rmSync(join(project, 'lunaria.config.mjs'), { force: true });
+		writeFileSync(
+			join(project, 'lunaria.config.ts'),
+			`import Banner from './components/banner.tsx';
+
+export default {
+	repository: { name: 'lunariajs/lunaria' },
+	sourceLocale: { label: 'English', lang: 'en' },
+	locales: [{ label: 'Español', lang: 'es' }],
+	files: [{ include: ['src/content/en/**/*.mdx'], pattern: 'src/content/@lang/@path', type: 'universal' }],
+	dashboard: { slots: { banner: Banner } },
+};
+`,
+		);
+
+		const build = run(process.execPath, [cliPath, 'build']);
+		assert.equal(build.status, 0, build.stderr + build.stdout);
+
+		const overview = readFileSync(join(project, 'dist', 'lunaria', 'index.html'), 'utf8');
+
+		assert.ok(
+			overview.includes(
+				'<p class="jsx-banner" data-page="overview" aria-hidden="false">&lt;x&gt; <b>later</b></p>',
+			),
+		);
+	});
+
+	it('should write dictionaries from scripts, without `eval()`', async () => {
+		await withTestRepo(async (repo) => {
+			for (const extension of ['arrow', 'method']) {
+				repo.writeFile(`i18n/en.${extension}`, '{ "hello": "Hello" }\n');
+				repo.writeFile(`i18n/es.${extension}`, '{ "hello": "Hola" }\n');
+			}
+			repo.commitAllChanges('add dictionaries', '2024-01-01');
+
+			const parse = (contents: string) => JSON.parse(contents);
+			const lunaria = await createLunaria({
+				config: {
+					...sampleValidConfig,
+					files: [
+						{ include: ['i18n/en.arrow'], pattern: 'i18n/@lang.arrow', type: 'dictionary' },
+						{ include: ['i18n/en.method'], pattern: 'i18n/@lang.method', type: 'dictionary' },
+					],
+					dictionary: {
+						formats: [
+							{
+								name: 'arrow',
+								extensions: ['.arrow'],
+								parse,
+								serialize: ({ edits }) => ({ whole: false, text: `arrow ${edits[0]?.text}` }),
+							},
+							{
+								name: 'method',
+								extensions: ['.method'],
+								parse,
+								serialize({ edits }) {
+									return { whole: false, text: `method ${edits[0]?.text}` };
+								},
+							},
+						],
+					},
+				},
+				logLevel: 'silent',
+			});
+
+			const outDir = repo.getFilePath('site');
+			const readScript = (name: string) => readFileSync(join(outDir, '_lunaria', name), 'utf8');
+			await buildDashboard(
+				{ lunaria, status: await lunaria.getFullStatus(), outDir },
+				lunaria.config.dashboard,
+			);
+
+			for (const extension of ['arrow', 'method']) {
+				const page = join(outDir, 'es', 'i18n', `en.${extension}`, 'index.html');
+				const script = /data-format="\.\/([^"]+)"/.exec(readFileSync(page, 'utf8'))?.[1];
+				assert.ok(script, extension);
+
+				const { default: serialize } = await import(
+					`data:text/javascript,${encodeURIComponent(readScript(script))}`
+				);
+				const { text } = serialize({ edits: [{ key: ['hello'], text: 'Adiós' }] });
+
+				assert.equal(text, `${extension} Adiós`);
+			}
+
+			// A site's security policy can block it, and then none of the script would run.
+			for (const script of readdirSync(join(outDir, '_lunaria'))) {
+				if (!script.endsWith('.js')) continue;
+				assert.doesNotMatch(readScript(script), /\beval\(|\bFunction\(/, script);
+			}
+		});
+	});
+});

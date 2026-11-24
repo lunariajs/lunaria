@@ -3,8 +3,15 @@
   "include": ["**/*", "../src/**/*"],
   "compilerOptions": {
     "noEmit": true,
+    "lib": ["es2024"],
     "types": ["node"],
     "erasableSyntaxOnly": true,
-    "allowImportingTsExtensions": true
+    "allowImportingTsExtensions": true,
+    "jsx": "react-jsx",
+    "jsxImportSource": "@lunariajs/core",
+    "paths": {
+      "@lunariajs/core": ["../src/index.ts"],
+      "@lunariajs/core/jsx-runtime": ["../src/jsx/jsx-runtime.ts"]
+    }
   }
 }

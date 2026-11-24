@@ -35,24 +35,26 @@
       "types": "./dist/dashboard/index.d.ts",
       "default": "./dist/dashboard/index.js"
     },
-    "./components": {
-      "types": "./dist/dashboard/components.d.ts",
-      "default": "./dist/dashboard/components.js"
+    "./jsx-runtime": {
+      "types": "./dist/jsx/jsx-runtime.d.ts",
+      "default": "./dist/jsx/jsx-runtime.js"
     }
   },
   "types": "./dist/index.d.ts",
   "files": [
     "dist",
+    "assets",
     "!dist/**/*.map",
     "README.md"
   ],
   "scripts": {
-    "build": "tsc",
-    "dev": "tsc --watch",
-    "test": "node --test \"tests/**/*.test.ts\""
+    "build": "tsc && tsc -p src/dashboard/client",
+    "dev": "tsc -p src/dashboard/client && tsc --watch",
+    "test": "tsx --tsconfig tests/tsconfig.json --test \"tests/**/*.test.ts\" \"tests/**/*.test.tsx\""
   },
   "dependencies": {
     "consola": "^3.4.2",
+    "diff": "^9.0.0",
     "jiti": "^2.7.0",
     "picomatch": "^4.0.7",
     "tinyglobby": "^0.2.17",
@@ -61,7 +63,8 @@
   },
   "devDependencies": {
     "@types/node": "^26.6.6",
-    "@types/picomatch": "^4.0.3"
+    "@types/picomatch": "^4.0.3",
+    "tsx": "^4.19.2"
   },
   "engines": {
     "node": ">=22"

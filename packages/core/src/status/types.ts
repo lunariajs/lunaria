@@ -4,6 +4,7 @@ import type {
 	File,
 	UniversalFileEntry,
 } from '../config/types.ts';
+import type { diffSource } from './diff.ts';
 
 export type Dictionary = {
 	[k: string]: string | Dictionary;
@@ -73,3 +74,10 @@ export type StatusEntry<T extends EntryFileType = EntryFileType> = File & {
 };
 
 export type LunariaStatus = StatusEntry[];
+
+export interface SourceChanges {
+	/** Since the localization was last updated, latest first. */
+	commits: readonly { commit: Commit; tracked: boolean }[];
+	/** Only for an outdated localization, when Git has both versions. */
+	diff: ReturnType<typeof diffSource> | undefined;
+}

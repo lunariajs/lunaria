@@ -11,6 +11,11 @@ import type { LunariaStatus } from '../src/status/types.ts';
 
 export const cliPath = fileURLToPath(new URL('../src/cli/index.ts', import.meta.url));
 
+// The CLI runs from source in processes of its own, which need tsx (Node can't load .tsx files)
+// and the tests' tsconfig.
+process.env.NODE_OPTIONS = `${process.env.NODE_OPTIONS ?? ''} --import=${import.meta.resolve('tsx')}`;
+process.env.TSX_TSCONFIG_PATH = fileURLToPath(new URL('./tsconfig.json', import.meta.url));
+
 interface FileTree {
 	[name: string]: string | FileTree;
 }

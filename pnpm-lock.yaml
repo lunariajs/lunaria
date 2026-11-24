@@ -82,6 +82,9 @@ importers:
       consola:
         specifier: ^3.4.2
         version: 3.4.2
+      diff:
+        specifier: ^9.0.0
+        version: 9.0.0
       jiti:
         specifier: ^2.7.0
         version: 2.7.0
@@ -104,6 +107,9 @@ importers:
       '@types/picomatch':
         specifier: ^4.0.3
         version: 4.0.3
+      tsx:
+        specifier: ^4.19.2
+        version: 4.19.2
 
   packages/formats/gettext:
     devDependencies:
@@ -5463,7 +5469,6 @@ snapshots:
       '@esbuild/win32-arm64': 0.23.1
       '@esbuild/win32-ia32': 0.23.1
       '@esbuild/win32-x64': 0.23.1
-    optional: true
 
   esbuild@0.28.2:
     optionalDependencies:
@@ -5602,7 +5607,6 @@ snapshots:
   get-tsconfig@4.14.3:
     dependencies:
       resolve-pkg-maps: 1.0.0
-    optional: true
 
   get-tsconfig@5.0.0-beta.6:
     dependencies:
@@ -7125,7 +7129,6 @@ snapshots:
       get-tsconfig: 4.14.3
     optionalDependencies:
       fsevents: 2.3.3
-    optional: true
 
   turbo@2.11.10:
     optionalDependencies:

@@ -9,6 +9,67 @@ describe('Configuration validation', () => {
 		assert.throws(() => validateFinalConfig({ foo: 'bar' }));
 	});
 
+	it('should build a dashboard unless it is turned off', () => {
+		assert.deepEqual(validateFinalConfig(sampleValidConfig).dashboard, {
+			basesToHide: [],
+			favicon: [],
+			customCss: [],
+			badge: true,
+			layout: 'multi-page',
+			placeholders: /\{\{[^{}]+\}\}|\{[^{}]+\}/,
+			ui: { lang: 'en', dir: 'ltr' },
+			slots: {},
+			overrides: {},
+		});
+		assert.equal(validateFinalConfig({ ...sampleValidConfig, dashboard: false }).dashboard, false);
+
+		const banner = () => 'Content';
+		const validated = validateFinalConfig(
+			validateInitialConfig({ ...sampleValidConfig, dashboard: { slots: { banner } } }) as never,
+		);
+		assert.equal(validated.dashboard ? validated.dashboard.slots.banner : undefined, banner);
+
+		// The `ui` strings of v0.3 are still accepted, though the dashboard doesn't use them.
+		assert.doesNotThrow(() =>
+			validateFinalConfig({
+				...sampleValidConfig,
+				dashboard: {
+					title: 'Docs',
+					description: 'The status of the docs',
+					site: 'https://example.com/',
+					basesToHide: ['src/content/'],
+					customCss: ['./custom.css'],
+					favicon: './favicon.svg',
+					ui: { lang: 'en', dir: 'ltr', 'statusByLocale.heading': 'By locale' },
+				},
+			}),
+		);
+
+		for (const validate of [validateInitialConfig, validateFinalConfig]) {
+			for (const [dashboard, message] of [
+				[true, /- dashboard: /],
+				[{ badge: 'yes' }, /- dashboard\.badge: /],
+				[{ layout: 'two-pages' }, /- dashboard\.layout: /],
+				[{ ui: { dir: 'up' } }, /- dashboard\.ui\.dir: /],
+				[
+					{ favicon: { inline: './favicon.svg' } },
+					/- dashboard\.favicon: .*\n> Expected type `"string" \| "array"`/,
+				],
+				[{ slots: { afterTitel: () => '' } }, /- dashboard\.slots: .*afterTitel/],
+				[
+					{ overrides: { footer: '<footer>' } },
+					/- The `footer` override of the dashboard should be a function/,
+				],
+			] as const) {
+				assert.throws(
+					() => validate({ ...sampleValidConfig, dashboard } as never),
+					{ message },
+					JSON.stringify(dashboard),
+				);
+			}
+		}
+	});
+
 	it('should throw when there are repeated locales', () => {
 		assert.throws(() =>
 			validateFinalConfig({

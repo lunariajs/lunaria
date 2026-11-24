@@ -21,9 +21,25 @@ import type { LunariaOpts } from './types.ts';
 import { createGitHostingLinks, exists, readTextFile } from './utils/utils.ts';
 
 export type * from './config/types.ts';
-export { defineRendererConfig, generateDashboard } from './dashboard/dashboard.ts';
-export { html } from './dashboard/html.ts';
-export type * from './dashboard/types.ts';
+export { type HtmlContent, html } from './dashboard/html.ts';
+export type {
+	DashboardContext,
+	DashboardOptions as Dashboard,
+	DashboardOverride,
+	DashboardOverrides,
+	DashboardPage,
+	DashboardSlot,
+	DashboardSlots,
+	DashboardUserOptions as DashboardUserConfig,
+	DictionaryKey,
+	DictionaryPage,
+	FilePage,
+	LocaleFile,
+	LocalePage,
+	LocaleSummary,
+	OverviewPage,
+	RecentChange,
+} from './dashboard/types.ts';
 export type * from './files/types.ts';
 export type { LunariaIntegration } from './integrations/types.ts';
 export type * from './status/types.ts';

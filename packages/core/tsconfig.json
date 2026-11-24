@@ -1,12 +1,19 @@
 {
   "extends": "@total-typescript/tsconfig/tsc/no-dom/library-monorepo",
-  "include": ["src"],
+  "include": ["src", "src/i18n/*.json"],
+  "exclude": ["src/dashboard/client"],
   "compilerOptions": {
     "rootDir": "src",
     "outDir": "dist",
+    "lib": ["es2024"],
     "types": ["node"],
     "erasableSyntaxOnly": true,
     "stripInternal": true,
-    "rewriteRelativeImportExtensions": true
+    "rewriteRelativeImportExtensions": true,
+    "jsx": "react-jsx",
+    "jsxImportSource": "@lunariajs/core",
+    "paths": {
+      "@lunariajs/core/jsx-runtime": ["./src/jsx/jsx-runtime.ts"]
+    }
   }
 }

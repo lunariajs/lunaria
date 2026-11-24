@@ -1,7 +1,7 @@
 import { strict as assert } from 'node:assert';
 import { spawn } from 'node:child_process';
 import { once } from 'node:events';
-import { chmodSync, existsSync, lstatSync, readFileSync, symlinkSync } from 'node:fs';
+import { chmodSync, existsSync, lstatSync, readdirSync, readFileSync, symlinkSync } from 'node:fs';
 import { type AddressInfo, createServer } from 'node:net';
 import { networkInterfaces } from 'node:os';
 import { join } from 'node:path';
@@ -33,6 +33,7 @@ describe('CLI', () => {
 			const dashboardPath = repo.getFilePath(join('dist', 'lunaria', 'index.html'));
 			assert.ok(existsSync(statusPath));
 			assert.ok(existsSync(dashboardPath));
+			assert.ok(existsSync(repo.getFilePath(join('dist', 'lunaria', '_lunaria', 'dashboard.css'))));
 			// Nothing is kept from one build to the next.
 			assert.ok(!existsSync(repo.getFilePath(join('node_modules', '.cache', 'lunaria'))));
 
@@ -46,8 +47,32 @@ describe('CLI', () => {
 			assert.equal(status[0].localizations[0].contents, undefined);
 
 			const dashboard = readFileSync(dashboardPath, 'utf8');
-			assert.ok(dashboard.includes('<title>Test Dashboard</title>'));
-			assert.ok(dashboard.includes('1 done, 0 outdated, 1 missing'));
+			assert.ok(dashboard.includes('<title>Localization status | Test Dashboard</title>'));
+			assert.ok(
+				dashboard.includes('aria-label="Spanish: 1 up to date, 0 outdated, 1 missing of 2"'),
+			);
+		});
+	});
+
+	it('should build the status alone when the dashboard is turned off', async () => {
+		await withTestRepo(async (repo) => {
+			repo.writeFileTree({
+				'lunaria.config.mjs': createConfigFile({ ...sampleValidConfig, dashboard: false }),
+				src: { content: { en: { 'guide.mdx': '# Guide\n' }, es: { 'guide.mdx': '# Guía\n' } } },
+			});
+			repo.commitAllChanges('add docs', '2024-01-01');
+
+			const result = runCli(repo.getRepoPath(), ['build']);
+			assert.equal(result.status, 0, result.stderr + result.stdout);
+			assert.doesNotMatch(result.stdout + result.stderr, /dashboard/i);
+
+			assert.deepEqual(readdirSync(repo.getFilePath(join('dist', 'lunaria'))), ['status.json']);
+
+			// There is nothing to preview either, and building again would not change that.
+			const preview = runCli(repo.getRepoPath(), ['preview']);
+			assert.equal(preview.status, 1);
+			assert.match(preview.stderr, /dashboard.*false/);
+			assert.doesNotMatch(preview.stderr, /lunaria build/);
 		});
 	});
 
@@ -75,6 +100,7 @@ describe('CLI', () => {
 			assert.equal(result.status, 0, result.stderr + result.stdout);
 
 			assert.ok(existsSync(repo.getFilePath(join('dist', 'lunaria', 'status.json'))));
+			assert.ok(existsSync(repo.getFilePath(join('dist', 'lunaria', 'es', 'index.html'))));
 			assert.ok(!existsSync(repo.getFilePath(join('dist', 'lunaria', 'old.html'))));
 			assert.ok(!existsSync(repo.getFilePath(join('dist', 'lunaria', 'ja'))));
 			assert.ok(!existsSync(repo.getFilePath(join('dist', 'lunaria.lunaria-old'))));
@@ -227,6 +253,43 @@ describe('CLI', () => {
 		});
 	});
 
+	it('should keep the last output when a file of the dashboard options is missing', async () => {
+		await withTestRepo(async (repo) => {
+			repo.writeFileTree({
+				// The logo is on another site, so there's no file to check.
+				'lunaria.config.mjs': createConfigFile({
+					...sampleValidConfig,
+					dashboard: { logo: { src: 'https://example.com/logo.svg' } },
+				}),
+				src: { content: { en: { 'guide.mdx': '# Guide\n' }, es: { 'guide.mdx': '# Guía\n' } } },
+			});
+			repo.commitAllChanges('add docs', '2024-01-01');
+
+			const dashboardPath = repo.getFilePath(join('dist', 'lunaria', 'index.html'));
+
+			const built = runCli(repo.getRepoPath(), ['build']);
+			assert.equal(built.status, 0, built.stderr + built.stdout);
+			const lastDashboard = readFileSync(dashboardPath, 'utf8');
+
+			for (const dashboard of [
+				{ customCss: ['./lunaria.cs'] },
+				{ logo: { src: './lunaria.cs' } },
+				{ logo: { light: 'https://example.com/logo.svg', dark: './lunaria.cs' } },
+				{ favicon: ['https://example.com/favicon.ico', './lunaria.cs.svg'] },
+			]) {
+				repo.writeFile('lunaria.config.mjs', createConfigFile({ ...sampleValidConfig, dashboard }));
+
+				const result = runCli(repo.getRepoPath(), ['build']);
+				const output = stripVTControlCharacters(result.stdout + result.stderr);
+
+				assert.notEqual(result.status, 0, output);
+				assert.match(output, /Could not find.*lunaria\.cs/, JSON.stringify(dashboard));
+				assert.match(output, /dashboard/);
+				assert.equal(readFileSync(dashboardPath, 'utf8'), lastDashboard);
+			}
+		});
+	});
+
 	it('should say when the root directory of an external repository does not exist', async () => {
 		await withTestRepo(async (repo) => {
 			repo.writeFileTree({
@@ -276,44 +339,11 @@ describe('CLI', () => {
 				repo.getFilePath(join('dist', 'lunaria', 'index.html')),
 				'utf8',
 			);
-			assert.ok(dashboard.includes('<title>Custom Path</title>'));
+			assert.ok(dashboard.includes('<title>Localization status | Custom Path</title>'));
 
 			const missing = runCli(repo.getRepoPath(), ['build', '--config', './nope.config.mjs']);
 			assert.notEqual(missing.status, 0);
 			assert.ok(missing.stderr.includes('./nope.config.mjs'));
-		});
-	});
-
-	it('should pass the status to renderer components', async () => {
-		await withTestRepo(async (repo) => {
-			repo.writeFileTree({
-				// Renderer components are functions, so this configuration is written as a module by hand.
-				'lunaria.config.mjs': `export default {
-	...${JSON.stringify(sampleValidConfig)},
-	renderer: {
-		overrides: {
-			statusByFile: (_, status) =>
-				'<ul>' +
-				status
-					.map((entry) => '<li>' + entry.source.git.latestCommit.date.toISOString() + '</li>')
-					.join('') +
-				'</ul>',
-		},
-	},
-};
-`,
-				src: { content: { en: { 'guide.mdx': '# Guide\n' }, es: { 'guide.mdx': '# Guía\n' } } },
-			});
-			repo.commitAllChanges('add docs', '2024-01-01');
-
-			const result = runCli(repo.getRepoPath(), ['build']);
-			assert.equal(result.status, 0, result.stderr + result.stdout);
-
-			const dashboard = readFileSync(
-				repo.getFilePath(join('dist', 'lunaria', 'index.html')),
-				'utf8',
-			);
-			assert.ok(dashboard.includes('<li>2024-01-01T00:00:00.000Z</li>'));
 		});
 	});
 
@@ -337,7 +367,7 @@ describe('CLI', () => {
 			const help = runCli(repo.getRepoPath(), ['--help'], record);
 			assert.equal(help.status, 0, help.stderr);
 			assert.ok(help.stderr.includes('loaded consola\n'), help.stderr);
-			for (const library of ['zod', 'jiti', 'yaml']) {
+			for (const library of ['zod', 'jiti', 'yaml', 'diff']) {
 				assert.ok(!help.stderr.includes(`loaded ${library}\n`), library);
 			}
 
@@ -346,6 +376,16 @@ describe('CLI', () => {
 			assert.equal(build.status, 0, build.stderr);
 			assert.ok(build.stderr.includes('loaded zod\n'), build.stderr);
 			assert.ok(!build.stderr.includes('loaded yaml\n'), build.stderr);
+
+			assert.ok(build.stderr.includes('loaded diff\n'), build.stderr);
+			repo.writeFile(
+				'lunaria.config.mjs',
+				createConfigFile({ ...sampleValidConfig, dashboard: false }),
+			);
+
+			const statusOnly = runCli(repo.getRepoPath(), ['build'], record);
+			assert.equal(statusOnly.status, 0, statusOnly.stderr);
+			assert.ok(!statusOnly.stderr.includes('loaded diff\n'), statusOnly.stderr);
 		});
 	});
 

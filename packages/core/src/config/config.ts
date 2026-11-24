@@ -1,4 +1,5 @@
-import { resolve } from 'node:path';
+import { extname, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { createJiti } from 'jiti';
 import { ConfigNotFound, ConfigValidationError } from '../errors/errors.ts';
 import { LunariaPreSetupSchema } from '../integrations/schema.ts';
@@ -50,7 +51,16 @@ export async function loadConfig(customPath?: string) {
 		throw new Error(customPath ? ConfigNotFound.message(customPath) : ConfigNotFound.message());
 	}
 
-	const jiti = createJiti(import.meta.url);
+	const jiti = createJiti(import.meta.url, {
+		// Bun would load components with its own JSX settings, often React's.
+		tryNative: false,
+		jsx: { runtime: 'automatic', importSource: '@lunariajs/core', throwIfNamespace: false },
+		alias: {
+			'@lunariajs/core/jsx-runtime': fileURLToPath(
+				new URL(`../jsx/jsx-runtime${extname(import.meta.url)}`, import.meta.url),
+			),
+		},
+	});
 	const mod = await jiti.import(path, { default: true });
 	if (mod instanceof Error) {
 		throw mod;

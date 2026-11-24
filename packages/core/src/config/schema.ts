@@ -1,6 +1,6 @@
 import { isAbsolute, relative, resolve, sep } from 'node:path';
 import { z } from 'zod';
-import { DashboardSchema, RendererConfigSchema } from '../dashboard/schema.ts';
+import { DashboardOptionsSchema } from '../dashboard/schema.ts';
 import type { LunariaIntegration } from '../integrations/types.ts';
 import { isRelative, stripTrailingSlash } from '../utils/utils.ts';
 import type { DictionaryFormat, File, Locale, OptionalKeys } from './types.ts';
@@ -123,8 +123,25 @@ export const BaseLunariaConfigSchema = z.object({
 	integrations: z.array(LunariaIntegrationSchema).default([]),
 	dictionary: z.object({ formats: z.array(DictionaryFormatSchema).default([]) }).prefault({}),
 	cloneDir: z.string().default('./node_modules/.cache/lunaria/history'),
-	dashboard: DashboardSchema,
-	renderer: RendererConfigSchema,
+	dashboard: z
+		.unknown()
+		.optional()
+		.transform((value, ctx) => {
+			if (value === false) return false;
+
+			// In a union with `false`, a wrong option would only fail as matching neither.
+			const options = DashboardOptionsSchema.safeParse(value ?? {}, { reportInput: true });
+
+			// The error map writes every message but the custom ones.
+			for (const { message, ...issue } of options.error?.issues ?? []) {
+				ctx.issues.push({
+					...issue,
+					...(issue.code === 'custom' && { message }),
+				} as z.core.$ZodRawIssue);
+			}
+
+			return options.data ?? z.NEVER;
+		}),
 	outDir: z.string().default('./dist/lunaria'),
 });
 

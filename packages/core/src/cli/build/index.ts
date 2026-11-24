@@ -9,9 +9,16 @@ import {
 } from 'node:fs';
 import { isAbsolute, join, relative, resolve, sep } from 'node:path';
 import { Worker } from 'node:worker_threads';
-import { generateDashboard } from '../../dashboard/dashboard.ts';
-import { OutDirContainsProject, OutDirContainsTrackedFile } from '../../errors/errors.ts';
+import { loadConfig } from '../../config/config.ts';
+import { logoImages } from '../../dashboard/data/paths.ts';
+import {
+	AssetNotFound,
+	OutDirContainsProject,
+	OutDirContainsTrackedFile,
+} from '../../errors/errors.ts';
+import { createLunaria } from '../../index.ts';
 import { serializeStatus } from '../../status/serialize.ts';
+import { isUrl } from '../../utils/utils.ts';
 import { bold, createCommandLogger, highlight } from '../console.ts';
 import { createLunariaFromOptions, getFormattedTime } from '../helpers.ts';
 import type { BuildOptions } from '../types.ts';
@@ -28,7 +35,8 @@ export async function build(options: BuildOptions) {
 		: resolve(lunaria.config.outDir);
 	const cwd = realpathSync(process.cwd());
 	const statusPath = join(outDir, 'status.json');
-	const dashboardPath = join(outDir, 'index.html');
+	const { dashboard } = lunaria.config;
+
 	const isInOutDir = (path: string) => {
 		const fromOutDir = relative(outDir, resolve(cwd, path));
 
@@ -36,6 +44,18 @@ export async function build(options: BuildOptions) {
 	};
 
 	if (isInOutDir(cwd)) throw new Error(OutDirContainsProject.message(outDir));
+
+	// Check dashboard assets before anything is deleted, so a missing one keeps the last output.
+	for (const path of dashboard
+		? [
+				...dashboard.customCss,
+				// An image on another site has no file.
+				...dashboard.favicon.filter((path) => !isUrl(path)),
+				...logoImages(dashboard.logo).map(({ file }) => file),
+			]
+		: []) {
+		if (path && !existsSync(resolve(path))) throw new Error(AssetNotFound.message(resolve(path)));
+	}
 
 	logger.info(`Output directory: ${highlight(outDir)}`);
 
@@ -89,17 +109,23 @@ export async function build(options: BuildOptions) {
 
 	/** Dashboard */
 	const dashboardStartTime = performance.now();
-	logger.info('Building dashboard...');
+	if (dashboard) logger.info('Building dashboard...');
 
 	// Wait for the deletion even when the dashboard fails, so the old output is gone at the end.
 	const [built, deleted] = await Promise.allSettled([
-		(async () => writeFileSync(dashboardPath, generateDashboard(lunaria.config, status)))(),
+		// A build without the dashboard doesn't need its code.
+		dashboard &&
+			import('../../dashboard/build.ts').then(({ buildDashboard }) =>
+				buildDashboard({ lunaria, status, outDir }, dashboard),
+			),
 		deleting,
 	]);
 	if (built.status === 'rejected') throw built.reason;
 	if (deleted.status === 'fulfilled' && deleted.value) throw deleted.value;
 
-	logger.success(`Completed in ${getFormattedTime(dashboardStartTime, performance.now())}`);
+	if (dashboard) {
+		logger.success(`Completed in ${getFormattedTime(dashboardStartTime, performance.now())}`);
+	}
 
 	/** End build */
 	logger.info(
