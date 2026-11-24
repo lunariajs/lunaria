@@ -294,50 +294,42 @@ export class Lunaria {
 
 			const entryTypeData = async () => {
 				if (entry.type === 'dictionary') {
-					try {
-						// Resolve base locale dictionaries needed for merging, if set.
-						const baseLangs = entry.merge?.[lang];
-						const baseDictionaries = baseLangs
-							? await Promise.all(
-									baseLangs.map(async (baseLang) => {
-										const basePath = toPath(sourcePath, baseLang);
-										const baseFsPath = this.#getFsPath(basePath);
+					// Resolve base locale dictionaries needed for merging, if set.
+					const baseLangs = entry.merge?.[lang];
+					const baseDictionaries = baseLangs
+						? await Promise.all(
+								baseLangs.map(async (baseLang) => {
+									const basePath = toPath(sourcePath, baseLang);
+									const baseFsPath = this.#getFsPath(basePath);
 
-										if (!(await exists(baseFsPath))) {
-											this.#logger.error(FileNotFound.message(basePath));
-											process.exit(1);
-										}
+									if (!(await exists(baseFsPath))) {
+										throw new Error(FileNotFound.message(basePath));
+									}
 
-										const baseContents = await readTextFile(baseFsPath);
-										return { fsPath: baseFsPath, contents: baseContents };
-									}),
-								)
-							: undefined;
+									const baseContents = await readTextFile(baseFsPath);
+									return { fsPath: baseFsPath, contents: baseContents };
+								}),
+							)
+						: undefined;
 
-						const missingKeys = await getMissingDictionaryKeys(
-							{
-								fsPath: this.#getFsPath(sourceFileData.path),
-								contents: sourceFileData.contents,
-							},
-							{
-								fsPath: this.#getFsPath(localeFileData.path),
-								contents: localeFileData.contents,
-							},
-							baseDictionaries,
-							entry.optionalKeys,
-							this.config.dictionary.formats,
-						);
+					const missingKeys = await getMissingDictionaryKeys(
+						{
+							fsPath: this.#getFsPath(sourceFileData.path),
+							contents: sourceFileData.contents,
+						},
+						{
+							fsPath: this.#getFsPath(localeFileData.path),
+							contents: localeFileData.contents,
+						},
+						baseDictionaries,
+						entry.optionalKeys,
+						this.config.dictionary.formats,
+					);
 
-						return {
-							type: 'dictionary' as const,
-							missingKeys,
-						};
-					} catch (e) {
-						if (e instanceof Error) {
-							this.#logger.error(e.message);
-						}
-						process.exit(1);
-					}
+					return {
+						type: 'dictionary' as const,
+						missingKeys,
+					};
 				}
 				return { type: 'universal' as const };
 			};
@@ -370,40 +362,37 @@ export async function createLunaria(opts?: LunariaOpts) {
 		level: CONSOLE_LEVELS[opts?.logLevel ?? 'info'],
 	});
 
-	try {
-		const initialConfig = opts?.config ? validateInitialConfig(opts.config) : await loadConfig();
-		const config = await runSetupHook(initialConfig, logger);
+	const config = await runSetupHook(
+		opts?.config ? validateInitialConfig(opts.config) : await loadConfig(),
+		logger,
+	);
 
-		const lunariaGit = new LunariaGitInstance(config, logger);
+	const lunariaGit = new LunariaGitInstance(config);
 
-		// Shallow clones don't contain the commit history needed to compare source and localized files.
-		// Lunaria intentionally does not unshallow given some hosting platforms disallow it, and instead
-		// we automatically handle it on a per-platform basis.
-		if (!config.external && (await lunariaGit.isShallowRepository())) {
-			throw new Error(ShallowRepositoryFound.message);
-		}
-
-		// TODO: Refactor this so its easier to add new platforms later.
-		// Netlify does a blobless clone, meaning we have to fetch the blobs to ensure it can access all files.
-		if (process.env.NETLIFY) {
-			logger.info('Netlify deployment detected. Missing blobs will be fetched.');
-			await lunariaGit.run(['fetch', '--refetch', '--no-filter']);
-		}
-
-		if (process.env.VERCEL) {
-			logger.info('Vercel deployment detected. Missing blobs will be fetched.');
-			await lunariaGit.run(['fetch', '--refetch', '--no-filter']);
-		}
-
-		const cwd = config.external
-			? await handleExternalRepository(config, logger, lunariaGit)
-			: process.cwd();
-
-		return new Lunaria(config, lunariaGit, logger, cwd);
-	} catch (e) {
-		if (e instanceof Error) logger.error(e.message);
-		process.exit(1);
+	// Shallow clones don't contain the commit history needed to compare source and localized files.
+	// Lunaria intentionally does not unshallow given some hosting platforms disallow it, and instead
+	// we automatically handle it on a per-platform basis.
+	if (!config.external && (await lunariaGit.isShallowRepository())) {
+		throw new Error(ShallowRepositoryFound.message);
 	}
+
+	// TODO: Refactor this so its easier to add new platforms later.
+	// Netlify does a blobless clone, meaning we have to fetch the blobs to ensure it can access all files.
+	if (process.env.NETLIFY) {
+		logger.info('Netlify deployment detected. Missing blobs will be fetched.');
+		await lunariaGit.run(['fetch', '--refetch', '--no-filter']);
+	}
+
+	if (process.env.VERCEL) {
+		logger.info('Vercel deployment detected. Missing blobs will be fetched.');
+		await lunariaGit.run(['fetch', '--refetch', '--no-filter']);
+	}
+
+	const cwd = config.external
+		? await handleExternalRepository(config, logger, lunariaGit)
+		: process.cwd();
+
+	return new Lunaria(config, lunariaGit, logger, cwd);
 }
 
 // TODO: Using an external repo seems to introduce some sort of performance gains, this should be tested to ensure

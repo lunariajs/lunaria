@@ -26,6 +26,19 @@ describe('Configuration', () => {
 			assert.equal(getLocalization(status, 'es').status, 'up-to-date');
 		});
 	});
+
+	it('should reject with the error of a configuration that is not valid', async () => {
+		await withTestRepo(async () => {
+			// The process doesn't exit, so other programs can handle the error.
+			await assert.rejects(
+				createLunaria({
+					config: { ...sampleValidConfig, locales: [] } as never,
+					logLevel: 'silent',
+				}),
+				/locales/,
+			);
+		});
+	});
 	it('should find the config file that is loaded automatically', async () => {
 		await withTestRepo(async (repo) => {
 			assert.equal(await findConfigPath(), undefined);

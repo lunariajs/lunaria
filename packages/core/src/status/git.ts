@@ -5,7 +5,6 @@ import { availableParallelism } from 'node:os';
 import { sep } from 'node:path';
 import { normalize, relative } from 'node:path/posix';
 import { promisify } from 'node:util';
-import type { ConsolaInstance } from 'consola';
 import picomatch from 'picomatch';
 import type { LunariaConfig } from '../config/types.ts';
 import { UncommittedFileFound } from '../errors/errors.ts';
@@ -23,7 +22,6 @@ export class LunariaGitInstance {
 		GIT_WORK_TREE: undefined,
 	};
 	#config: LunariaConfig;
-	#logger: ConsolaInstance;
 	/** Histories read so far, by commit range. The whole history's range is empty. */
 	#histories = new Map<string, Promise<Map<string, Commit[]>>>();
 	/** The commit the history was last checked at. */
@@ -35,8 +33,7 @@ export class LunariaGitInstance {
 		reject: (error: unknown) => void;
 	}[] = [];
 
-	constructor(config: LunariaConfig, logger: ConsolaInstance) {
-		this.#logger = logger;
+	constructor(config: LunariaConfig) {
 		this.#config = config;
 	}
 
@@ -307,8 +304,7 @@ export class LunariaGitInstance {
 			findLatestTrackedCommit(this.#config.tracking, path, commits) ?? latestCommit;
 
 		if (!latestCommit || !latestTrackedCommit) {
-			this.#logger.error(UncommittedFileFound.message(path));
-			process.exit(1);
+			throw new Error(UncommittedFileFound.message(path));
 		}
 
 		return { latestCommit, latestTrackedCommit };

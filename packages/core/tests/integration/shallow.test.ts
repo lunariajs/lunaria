@@ -3,7 +3,6 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, it } from 'node:test';
 import { pathToFileURL } from 'node:url';
-import { consola } from 'consola';
 import { validateFinalConfig } from '../../src/config/config.ts';
 import { LunariaGitInstance } from '../../src/status/git.ts';
 import { createConfigFile, runCli, sampleValidConfig, withTestRepo } from '../utils.ts';
@@ -36,7 +35,7 @@ describe('Shallow repositories', () => {
 			repo.writeFile('shallow-clone/lunaria.config.mjs', createConfigFile(sampleValidConfig));
 
 			process.chdir(clonePath);
-			const git = new LunariaGitInstance(validateFinalConfig(sampleValidConfig), consola);
+			const git = new LunariaGitInstance(validateFinalConfig(sampleValidConfig));
 			assert.equal(await git.isShallowRepository(), true);
 
 			const shallowRun = runCli(clonePath, ['build']);

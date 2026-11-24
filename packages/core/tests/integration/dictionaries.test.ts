@@ -119,6 +119,40 @@ describe('Dictionaries', () => {
 		});
 	});
 
+	it('should reject with the error when a dictionary cannot be read', async () => {
+		await withTestRepo(async (repo) => {
+			repo.writeFile('src/i18n/en.json', JSON.stringify({ hello: 'Hello' }));
+			repo.writeFile('src/i18n/es-LAT.json', '{ "hello": ');
+			repo.commitAllChanges('add dictionaries', '2024-01-01');
+
+			const lunaria = await createLunaria({
+				config: {
+					...sampleValidConfig,
+					locales: [
+						{ label: 'Spanish', lang: 'es' },
+						{ label: 'Latin American Spanish', lang: 'es-LAT' },
+					],
+					files: [
+						{
+							include: ['src/i18n/en.json'],
+							pattern: 'src/i18n/@lang.json',
+							type: 'dictionary',
+							merge: { 'es-LAT': ['es'] },
+						},
+					],
+				},
+				logLevel: 'silent',
+			});
+
+			// The process doesn't exit, so other programs can handle the error.
+			await assert.rejects(lunaria.getFileStatus('src/i18n/en.json'), /src\/i18n\/es\.json/);
+
+			repo.writeFile('src/i18n/es.json', JSON.stringify({ hello: 'Hola' }));
+			repo.commitAllChanges('add the base dictionary', '2024-01-02');
+			await assert.rejects(lunaria.getFileStatus('src/i18n/en.json'), /JSON/);
+		});
+	});
+
 	it('should list the keys of a dictionary with the optional ones marked', async () => {
 		await withTestRepo(async (repo) => {
 			repo.writeFile(
