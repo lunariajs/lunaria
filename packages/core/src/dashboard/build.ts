@@ -9,21 +9,31 @@ import { sprite } from './components/icons.tsx';
 import { renderPage } from './components/layout.tsx';
 import { localeData, overviewData, readHistory, readKeys } from './data/pages.ts';
 import { logoImages } from './data/paths.ts';
-import type { DashboardOptions, DashboardPage } from './types.ts';
+import type { DashboardPage } from './types.ts';
 
-export async function buildDashboard(
-	{
-		lunaria,
-		status,
-		outDir,
-		url,
-	}: { lunaria: Lunaria; status: LunariaStatus; outDir: string; url?: string | undefined },
-	options: DashboardOptions,
-) {
+/**
+ * Builds the dashboard of a status into a directory, as `lunaria build` does, for example to put it
+ * in another site. Builds nothing while `dashboard` is `false`. Links are relative, or start and end
+ * like the `url` of the dashboard, like `/status/`.
+ */
+export async function buildDashboard({
+	lunaria,
+	status,
+	outDir,
+	url,
+}: {
+	lunaria: Lunaria;
+	status: LunariaStatus;
+	outDir: string;
+	url?: string | undefined;
+}) {
+	const { config } = lunaria;
+	const { dashboard: options } = config;
+	if (!options) return;
+
 	// Both this file and its build are two folders below the package root.
 	const packageDir = fileURLToPath(new URL('../../', import.meta.url));
 	const assetsDir = join(outDir, '_lunaria');
-	const { config } = lunaria;
 	const links = lunaria.gitHostingLinks();
 	const now = new Date();
 	const head = await lunaria.git.getHeadCommit();

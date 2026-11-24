@@ -12,7 +12,7 @@ import {
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { after, describe, it } from 'node:test';
-import { buildDashboard } from '../../../src/dashboard/build.ts';
+import { buildDashboard } from '../../../src/dashboard/index.ts';
 import { createLunaria } from '../../../src/index.ts';
 import { cliPath, sampleValidConfig, withTestRepo } from '../../utils.ts';
 
@@ -356,10 +356,7 @@ export default {
 
 			const outDir = repo.getFilePath('site');
 			const readScript = (name: string) => readFileSync(join(outDir, '_lunaria', name), 'utf8');
-			await buildDashboard(
-				{ lunaria, status: await lunaria.getFullStatus(), outDir },
-				lunaria.config.dashboard,
-			);
+			await buildDashboard({ lunaria, status: await lunaria.getFullStatus(), outDir });
 
 			for (const extension of ['arrow', 'method']) {
 				const page = join(outDir, 'es', 'i18n', `en.${extension}`, 'index.html');
@@ -379,6 +376,37 @@ export default {
 				if (!script.endsWith('.js')) continue;
 				assert.doesNotMatch(readScript(script), /\beval\(|\bFunction\(/, script);
 			}
+		});
+	});
+
+	it('should build into any directory from `@lunariajs/core/dashboard`', async () => {
+		await withTestRepo(async (repo) => {
+			repo.writeFileTree({
+				src: { content: { en: { 'guide.mdx': '# Guide\n' }, es: { 'guide.mdx': '# Guía\n' } } },
+			});
+			repo.commitAllChanges('add docs', '2024-01-01');
+
+			const lunaria = await createLunaria({ config: sampleValidConfig, logLevel: 'silent' });
+
+			// As a site putting the dashboard in its own output would.
+			const outDir = repo.getFilePath(join('site', 'dist', 'lunaria'));
+			await buildDashboard({ lunaria, status: await lunaria.getFullStatus(), outDir });
+
+			assert.ok(existsSync(join(outDir, 'index.html')));
+			assert.ok(existsSync(join(outDir, '_lunaria', 'dashboard.css')));
+			assert.ok(existsSync(join(outDir, 'es', 'index.html')));
+
+			const turnedOff = repo.getFilePath('off');
+
+			await buildDashboard({
+				lunaria: Object.assign(Object.create(lunaria), {
+					config: { ...lunaria.config, dashboard: false },
+				}),
+				status: [],
+				outDir: turnedOff,
+			});
+
+			assert.ok(!existsSync(turnedOff));
 		});
 	});
 });

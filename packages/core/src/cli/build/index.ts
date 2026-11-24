@@ -116,7 +116,7 @@ export async function build(options: BuildOptions) {
 		// A build without the dashboard doesn't need its code.
 		dashboard &&
 			import('../../dashboard/build.ts').then(({ buildDashboard }) =>
-				buildDashboard({ lunaria, status, outDir }, dashboard),
+				buildDashboard({ lunaria, status, outDir }),
 			),
 		deleting,
 	]);

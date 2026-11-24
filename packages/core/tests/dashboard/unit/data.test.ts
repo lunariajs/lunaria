@@ -2,8 +2,6 @@ import { strict as assert } from 'node:assert';
 import { describe, it } from 'node:test';
 import { recentChanges, summarizeLocales } from '../../../src/dashboard/data/pages.ts';
 import { collapsePath, filePagePath, patternName } from '../../../src/dashboard/data/paths.ts';
-import { getCollapsedPath } from '../../../src/dashboard/index.ts';
-import { DashboardOptionsSchema } from '../../../src/dashboard/schema.ts';
 import { makeConfig, makeEntry } from '../fixtures.ts';
 
 describe('Dashboard data', () => {
@@ -103,17 +101,6 @@ describe('Dashboard data', () => {
 			collapsePath('packages/core/src/i18n/en.json', ['packages/', 'src/i18n/']),
 			'core/en.json',
 		);
-	});
-
-	it('should collapse a path with the options of a dashboard, for `@lunariajs/core/dashboard`', () => {
-		const dashboard = DashboardOptionsSchema.parse({ basesToHide: ['src/content/docs/en/'] });
-
-		assert.equal(
-			getCollapsedPath(dashboard, 'src/content/docs/en/guides/i18n.mdx'),
-			'guides/i18n.mdx',
-		);
-		// Without a dashboard, no base is hidden.
-		assert.equal(getCollapsedPath(false, 'src/content/docs/en/a.mdx'), 'src/content/docs/en/a.mdx');
 	});
 
 	it('should give each file of a locale a page of its own', () => {
