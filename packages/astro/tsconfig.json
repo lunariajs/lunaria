@@ -1,0 +1,12 @@
+{
+  "extends": "@total-typescript/tsconfig/tsc/no-dom/library",
+  "include": ["src", "src/i18n/*.json"],
+  "compilerOptions": {
+    "rootDir": "src",
+    "outDir": "dist",
+    "sourceMap": false,
+    "types": ["node"],
+    "erasableSyntaxOnly": true,
+    "rewriteRelativeImportExtensions": true
+  }
+}

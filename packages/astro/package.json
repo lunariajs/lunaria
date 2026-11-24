@@ -1,0 +1,56 @@
+{
+  "name": "@lunariajs/astro",
+  "version": "0.0.0",
+  "description": "Lunaria's localization status and dashboard in your Astro site",
+  "keywords": [
+    "i18n",
+    "l10n",
+    "translation",
+    "localization",
+    "astro",
+    "astro-integration",
+    "withastro",
+    "lunaria"
+  ],
+  "bugs": "https://github.com/lunariajs/lunaria/issues",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/lunariajs/lunaria.git",
+    "directory": "packages/astro"
+  },
+  "license": "MIT",
+  "author": "Yan Thomas",
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./components/LunariaNotice.astro": "./src/components/LunariaNotice.astro"
+  },
+  "types": "./dist/index.d.ts",
+  "files": [
+    "dist",
+    "src/components",
+    "!dist/**/*.map",
+    "README.md"
+  ],
+  "scripts": {
+    "build": "tsc",
+    "dev": "tsc --watch",
+    "test": "node --test \"tests/**/*.test.ts\"",
+    "typecheck": "tsc --noEmit && tsc --noEmit -p tests/tsconfig.json"
+  },
+  "devDependencies": {
+    "@lunariajs/core": "workspace:^",
+    "@types/node": "^26.6.6",
+    "astro": "^7.4.7"
+  },
+  "peerDependencies": {
+    "@lunariajs/core": "workspace:^",
+    "astro": "^7.0.0"
+  },
+  "engines": {
+    "node": ">=22"
+  }
+}

@@ -1,0 +1,6 @@
+{
+  "notice": {
+    "one": "This page is [missing {commits} commit from the source content] since {date}.",
+    "other": "This page is [missing {commits} commits from the source content] since {date}."
+  }
+}

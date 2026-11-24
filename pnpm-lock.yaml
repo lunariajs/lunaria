@@ -77,6 +77,18 @@ importers:
         specifier: ^6.0.3
         version: 6.0.3
 
+  packages/astro:
+    devDependencies:
+      '@lunariajs/core':
+        specifier: workspace:^
+        version: link:../core
+      '@types/node':
+        specifier: ^26.6.6
+        version: 26.6.6
+      astro:
+        specifier: ^7.4.7
+        version: 7.4.7(@astrojs/markdown-remark@7.3.1)(@netlify/blobs@10.7.0)(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.33.0)(tsx@4.19.2)(yaml@2.9.1)
+
   packages/core:
     dependencies:
       consola:

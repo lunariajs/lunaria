@@ -12,6 +12,10 @@ formats:
   - changed-files:
       - any-glob-to-any-file: packages/formats/**
 
+astro:
+  - changed-files:
+      - any-glob-to-any-file: packages/astro/**
+
 starlight:
   - changed-files:
       - any-glob-to-any-file: packages/starlight/**
