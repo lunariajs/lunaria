@@ -25,7 +25,7 @@ describe('Dictionaries', () => {
 				],
 			} satisfies CompleteLunariaUserConfig;
 
-			const lunaria = await createLunaria({ config, force: true, logLevel: 'silent' });
+			const lunaria = await createLunaria({ config, logLevel: 'silent' });
 			const status = await lunaria.getFileStatus('src/i18n/en.json');
 			assert.ok(status);
 
@@ -73,7 +73,7 @@ describe('Dictionaries', () => {
 				],
 			} satisfies CompleteLunariaUserConfig;
 
-			const lunaria = await createLunaria({ config, force: true, logLevel: 'silent' });
+			const lunaria = await createLunaria({ config, logLevel: 'silent' });
 			const status = await lunaria.getFileStatus('src/i18n/en.json');
 			assert.ok(status);
 

@@ -14,10 +14,6 @@ export function parseCommand() {
 			config: {
 				type: 'string',
 			},
-			/** Build command */
-			force: {
-				type: 'boolean',
-			},
 			/** Preview command */
 			port: {
 				type: 'string',
@@ -40,13 +36,11 @@ export function getFormattedTime(start: number, end: number) {
  * Creates a Lunaria instance from the CLI options, loading the configuration from
  * the `--config` path when specified, otherwise from the current working directory.
  */
-export async function createLunariaFromOptions(
-	options: GlobalOptions & { force?: boolean | undefined },
-) {
+export async function createLunariaFromOptions(options: GlobalOptions) {
 	// Loaded here, since the commands that ask for no instance start faster without all of core.
 	const { loadConfig } = await import('../config/config.ts');
 	const { createLunaria } = await import('../index.ts');
 	const config = options.config ? await loadConfig(options.config) : undefined;
 
-	return createLunaria({ config, force: options.force });
+	return createLunaria({ config });
 }

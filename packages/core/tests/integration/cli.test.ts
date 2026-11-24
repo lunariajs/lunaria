@@ -26,13 +26,15 @@ describe('CLI', () => {
 			});
 			repo.commitAllChanges('add docs', '2024-01-01');
 
-			const result = runCli(repo.getRepoPath(), ['build', '--force']);
+			const result = runCli(repo.getRepoPath(), ['build']);
 			assert.equal(result.status, 0, result.stderr + result.stdout);
 
 			const statusPath = repo.getFilePath(join('dist', 'lunaria', 'status.json'));
 			const dashboardPath = repo.getFilePath(join('dist', 'lunaria', 'index.html'));
 			assert.ok(existsSync(statusPath));
 			assert.ok(existsSync(dashboardPath));
+			// Nothing is kept from one build to the next.
+			assert.ok(!existsSync(repo.getFilePath(join('node_modules', '.cache', 'lunaria'))));
 
 			const status = JSON.parse(readFileSync(statusPath, 'utf8'));
 			assert.deepEqual(
@@ -89,7 +91,6 @@ describe('CLI', () => {
 
 			const result = runCli(repo.getRepoPath(), [
 				'build',
-				'--force',
 				'--config',
 				'./config/custom.config.mjs',
 			]);
@@ -129,7 +130,7 @@ describe('CLI', () => {
 			});
 			repo.commitAllChanges('add docs', '2024-01-01');
 
-			const result = runCli(repo.getRepoPath(), ['build', '--force']);
+			const result = runCli(repo.getRepoPath(), ['build']);
 			assert.equal(result.status, 0, result.stderr + result.stdout);
 
 			const dashboard = readFileSync(
@@ -179,9 +180,6 @@ describe('CLI', () => {
 			for (const command of ['build', 'init', 'preview']) {
 				assert.ok(result.stdout.includes(command));
 			}
-
-			const commandHelp = runCli(repo.getRepoPath(), ['build', '--help']);
-			assert.ok(commandHelp.stdout.includes('--force'));
 		});
 	});
 	it('should fail on unknown commands and options', async () => {

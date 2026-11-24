@@ -181,16 +181,6 @@ describe('Configuration validation', () => {
 		);
 	});
 
-	it('should accept the same cacheDir and cloneDir, as nothing is cached anymore', () => {
-		assert.doesNotThrow(() =>
-			validateFinalConfig({
-				...sampleValidConfig,
-				cacheDir: './node_modules/.cache/lunaria',
-				cloneDir: './node_modules/.cache/lunaria',
-			}),
-		);
-	});
-
 	it('should only accept dictionary formats that say what they read, and how', () => {
 		const format = { name: 'properties', extensions: ['.properties'], parse: () => ({}) };
 

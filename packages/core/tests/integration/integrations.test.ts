@@ -40,7 +40,6 @@ describe('Integrations', () => {
 					repository: { name: 'lunaria/test' },
 					integrations: [integration],
 				},
-				force: true,
 				logLevel: 'silent',
 			});
 			const status = await lunaria.getFileStatus('src/content/en/setup.mdx');
@@ -74,7 +73,6 @@ describe('Integrations', () => {
 
 			const lunaria = await createLunaria({
 				config: { ...sampleValidConfig, locales: undefined, integrations: [integration] },
-				force: true,
 				logLevel: 'silent',
 			});
 			const status = await lunaria.getFileStatus('src/content/en/setup.mdx');

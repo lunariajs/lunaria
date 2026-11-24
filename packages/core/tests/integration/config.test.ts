@@ -18,7 +18,7 @@ describe('Configuration', () => {
 			repo.writeFile('lunaria.config.mjs', createConfigFile(sampleValidConfig));
 			repo.commitAllChanges('add config and docs', '2024-01-01');
 
-			const lunaria = await createLunaria({ force: true, logLevel: 'silent' });
+			const lunaria = await createLunaria({ logLevel: 'silent' });
 			const status = await lunaria.getFileStatus('src/content/en/config.mdx');
 			assert.ok(status);
 

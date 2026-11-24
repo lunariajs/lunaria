@@ -73,8 +73,6 @@ export interface LunariaConfig {
 	dictionary: {
 		formats: DictionaryFormat[];
 	};
-	/** @deprecated Nothing is cached between builds anymore, so this option does nothing. */
-	cacheDir: string;
 	cloneDir: string;
 	dashboard: Dashboard;
 	renderer: RendererConfig;
@@ -101,8 +99,6 @@ export interface LunariaUserConfig {
 		/** Formats besides JSON, YAML and JS or TS modules. One with their extension replaces it. */
 		formats?: DictionaryFormat[];
 	};
-	/** @deprecated Nothing is cached between builds anymore, so this option does nothing. */
-	cacheDir?: string;
 	cloneDir?: string;
 	dashboard?: DashboardUserConfig;
 	renderer?: RendererUserConfig;

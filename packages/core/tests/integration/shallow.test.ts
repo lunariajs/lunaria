@@ -39,7 +39,7 @@ describe('Shallow repositories', () => {
 			const git = new LunariaGitInstance(validateFinalConfig(sampleValidConfig), consola);
 			assert.equal(await git.isShallowRepository(), true);
 
-			const shallowRun = runCli(clonePath, ['build', '--force']);
+			const shallowRun = runCli(clonePath, ['build']);
 			assert.notEqual(shallowRun.status, 0);
 			assert.ok(shallowRun.stderr.includes('shallow clone'), shallowRun.stderr);
 			assert.ok(shallowRun.stderr.includes('fetch-depth: 0'), shallowRun.stderr);
@@ -47,7 +47,7 @@ describe('Shallow repositories', () => {
 			await git.run(['fetch', '--quiet', '--unshallow']);
 			assert.equal(await git.isShallowRepository(), false);
 
-			const fullRun = runCli(clonePath, ['build', '--force']);
+			const fullRun = runCli(clonePath, ['build']);
 			assert.equal(fullRun.status, 0, fullRun.stderr + fullRun.stdout);
 
 			const [entry] = JSON.parse(

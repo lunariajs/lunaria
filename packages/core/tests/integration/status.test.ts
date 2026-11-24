@@ -21,7 +21,6 @@ describe('Status', () => {
 
 			const lunaria = await createLunaria({
 				config: sampleValidConfig,
-				force: true,
 				logLevel: 'silent',
 			});
 			const status = await lunaria.getFileStatus('src/content/en/history.mdx');
@@ -88,7 +87,6 @@ describe('Status', () => {
 
 			const lunaria = await createLunaria({
 				config: sampleValidConfig,
-				force: true,
 				logLevel: 'silent',
 			});
 			const commits = await lunaria.git.getFileCommits('src/content/en/guide.mdx');
@@ -134,7 +132,6 @@ describe('Status', () => {
 
 			const lunaria = await createLunaria({
 				config: sampleValidConfig,
-				force: true,
 				logLevel: 'silent',
 			});
 
@@ -166,7 +163,6 @@ describe('Status', () => {
 
 			const lunaria = await createLunaria({
 				config: sampleValidConfig,
-				force: true,
 				logLevel: 'silent',
 			});
 
@@ -217,7 +213,6 @@ describe('Status', () => {
 					...sampleValidConfig,
 					tracking: { localizableProperty: 'localizable' },
 				},
-				force: true,
 				logLevel: 'silent',
 			});
 

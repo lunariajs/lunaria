@@ -121,7 +121,6 @@ export const BaseLunariaConfigSchema = z.object({
 	external: z.boolean().default(false),
 	integrations: z.array(LunariaIntegrationSchema).default([]),
 	dictionary: z.object({ formats: z.array(DictionaryFormatSchema).default([]) }).prefault({}),
-	cacheDir: z.string().default('./node_modules/.cache/lunaria'),
 	cloneDir: z.string().default('./node_modules/.cache/lunaria/history'),
 	dashboard: DashboardSchema,
 	renderer: RendererConfigSchema,

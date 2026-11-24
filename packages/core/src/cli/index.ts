@@ -9,12 +9,6 @@ const cli: CLI = {
 			name: 'build',
 			description: 'Build your dashboard and status to disk.',
 			usage: '[...options]',
-			options: [
-				{
-					name: '--force',
-					description: 'Deprecated: the status is always built from scratch.',
-				},
-			],
 		},
 		{
 			name: 'init',

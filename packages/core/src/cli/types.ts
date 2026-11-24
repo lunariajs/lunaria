@@ -11,9 +11,7 @@ export type GlobalOptions = {
 	config?: string | undefined;
 };
 
-export type BuildOptions = GlobalOptions & {
-	force?: boolean | undefined;
-};
+export type BuildOptions = GlobalOptions;
 
 export type InitOptions = GlobalOptions;
 
