@@ -156,8 +156,17 @@ describe('CLI', () => {
 	it('should keep the output of the last build when the status cannot be built', async () => {
 		await withTestRepo(async (repo) => {
 			repo.writeFileTree({
-				'lunaria.config.mjs': createConfigFile(sampleValidConfig),
-				src: { content: { en: { 'guide.mdx': '# Guide\n' }, es: { 'guide.mdx': '# Guía\n' } } },
+				'lunaria.config.mjs': createConfigFile({
+					...sampleValidConfig,
+					files: [
+						...sampleValidConfig.files,
+						{ include: ['src/i18n/en.json'], pattern: 'src/i18n/@lang.json', type: 'dictionary' },
+					],
+				}),
+				src: {
+					content: { en: { 'guide.mdx': '# Guide\n' }, es: { 'guide.mdx': '# Guía\n' } },
+					i18n: { 'en.json': '{ "hello": "Hello" }\n', 'es.json': '{ "hello": "Hola" }\n' },
+				},
 			});
 			repo.commitAllChanges('add docs', '2024-01-01');
 
@@ -166,12 +175,37 @@ describe('CLI', () => {
 			assert.equal(runCli(repo.getRepoPath(), ['build']).status, 0);
 			const lastStatus = readFileSync(statusPath, 'utf8');
 
-			// A source file that is not committed has no status to give.
-			repo.writeFile('src/content/en/new.mdx', '# New\n');
+			// A dictionary that can't be read has no status to give.
+			repo.writeFile('src/i18n/es.json', '{ "hello": ');
 
 			const result = runCli(repo.getRepoPath(), ['build']);
 			assert.notEqual(result.status, 0, result.stdout + result.stderr);
 			assert.equal(readFileSync(statusPath, 'utf8'), lastStatus);
+		});
+	});
+
+	it('should build with a warning when a tracked file is not committed yet', async () => {
+		await withTestRepo(async (repo) => {
+			repo.writeFileTree({
+				'lunaria.config.mjs': createConfigFile(sampleValidConfig),
+				src: { content: { en: { 'guide.mdx': '# Guide\n' }, es: { 'guide.mdx': '# Guía\n' } } },
+			});
+			repo.commitAllChanges('add docs', '2024-01-01');
+			repo.writeFile('src/content/en/new.mdx', '# New\n');
+
+			const result = runCli(repo.getRepoPath(), ['build']);
+			const output = stripVTControlCharacters(result.stdout + result.stderr);
+
+			assert.equal(result.status, 0, output);
+			assert.match(output, /src\/content\/en\/new\.mdx.*not committed yet/);
+
+			const status = JSON.parse(
+				readFileSync(repo.getFilePath(join('dist', 'lunaria', 'status.json')), 'utf8'),
+			);
+			assert.deepEqual(
+				status.map(({ source }: { source: { path: string } }) => source.path),
+				['src/content/en/guide.mdx'],
+			);
 		});
 	});
 

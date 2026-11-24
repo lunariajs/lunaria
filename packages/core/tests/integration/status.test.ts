@@ -37,6 +37,36 @@ describe('Status', () => {
 		});
 	});
 
+	it('should leave out the files that are not committed yet', async () => {
+		await withTestRepo(async (repo) => {
+			repo.writeFileTree({
+				src: {
+					content: {
+						en: { 'guide.mdx': '# Guide\n', 'other.mdx': '# Other\n' },
+						es: { 'guide.mdx': '# Guía\n' },
+					},
+				},
+			});
+			repo.commitAllChanges('add docs', '2024-01-01');
+
+			repo.writeFile('src/content/en/new.mdx', '# New\n');
+			repo.writeFile('src/content/es/other.mdx', '# Otro\n');
+			repo.writeFile('src/content/en/staged.mdx', '# Staged\n');
+			repo.runInRepo('git', ['add', 'src/content/en/staged.mdx']);
+
+			const lunaria = await createLunaria({ config: sampleValidConfig, logLevel: 'silent' });
+			const status = await lunaria.getFullStatus();
+
+			assert.deepEqual(
+				status.map(({ source }) => source.path),
+				['src/content/en/guide.mdx', 'src/content/en/other.mdx'],
+			);
+			assert.equal(getLocalization(status[0], 'es').status, 'up-to-date');
+			assert.equal(getLocalization(status[1], 'es').status, 'missing');
+			assert.equal(await lunaria.getFileStatus('src/content/en/new.mdx'), undefined);
+		});
+	});
+
 	it('should return the head commit', async () => {
 		await withTestRepo(async (repo) => {
 			repo.writeFileTree({ src: { content: { en: { 'guide.mdx': '# Guide\n' } } } });

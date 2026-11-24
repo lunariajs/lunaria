@@ -250,6 +250,14 @@ export class Lunaria {
 			return undefined;
 		}
 
+		// A file with no commits has no history to compare yet, like one just added in a dev server.
+		if ((await this.git.getFileCommits(path)).length === 0) {
+			this.#logger.warn(
+				`The file \`${path}\` is tracked but not committed yet, so it is left out of the status until it is.${lang === sourceLocale.lang ? '' : ' Until then, its locale counts it as missing.'}`,
+			);
+			return undefined;
+		}
+
 		const git = await this.git.getFileLatestCommits(path);
 
 		return { path, contents, lang, git };
