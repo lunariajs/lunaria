@@ -46,6 +46,16 @@ export function pageHref(page: string, home: string) {
 }
 
 /**
+ * Returns the link to a file's page from the root of the dashboard, like
+ * `ja/src/content/docs/en/guide.mdx/`, or from its URL. The one-page layout has no such pages.
+ */
+export function getFilePageHref(lang: string, sourcePath: string, url?: string) {
+	const { root, home } = rootLinks('index.html', url);
+
+	return root + pageHref(filePagePath(lang, sourcePath), home);
+}
+
+/**
  * Names a file by the pattern of its paths, like `ui/{lang}.json` for `ui/en.json` and
  * `ui/ja.json`.
  */

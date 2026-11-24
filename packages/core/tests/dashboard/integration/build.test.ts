@@ -12,7 +12,7 @@ import {
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { after, describe, it } from 'node:test';
-import { buildDashboard } from '../../../src/dashboard/index.ts';
+import { buildDashboard, getFilePageHref } from '../../../src/dashboard/index.ts';
 import { createLunaria } from '../../../src/index.ts';
 import { cliPath, sampleValidConfig, withTestRepo } from '../../utils.ts';
 
@@ -379,6 +379,64 @@ export default {
 		});
 	});
 
+	it('should end the links like the URL of the dashboard', async () => {
+		await withTestRepo(async (repo) => {
+			repo.writeFileTree({
+				'src/content/en/a#b.mdx': '# Guide\n',
+				'src/content/es/a#b.mdx': '# Guía\n',
+				'src/content/en/other.mdx': '# Other\n',
+			});
+			repo.commitAllChanges('add docs', '2024-01-01');
+
+			const lunaria = await createLunaria({
+				config: {
+					...sampleValidConfig,
+					dashboard: { site: 'https://example.com/docs/status', favicon: './icon.svg' },
+				},
+				logLevel: 'silent',
+			});
+			repo.writeFile('icon.svg', '<svg xmlns="http://www.w3.org/2000/svg" />\n');
+
+			const status = await lunaria.getFullStatus();
+
+			for (const [url, ending] of [
+				['/docs/status/', '/'],
+				['/docs/status', ''],
+				['/docs/status/index.html', '/index.html'],
+			] as const) {
+				const outDir = repo.getFilePath(`site${ending.replace('/', '-')}`);
+				await buildDashboard({ lunaria, status, outDir, url });
+
+				const links = new Set<string>();
+
+				for (const page of readdirSync(outDir, { recursive: true, encoding: 'utf8' })) {
+					if (!page.endsWith('.html')) continue;
+
+					const html = readFileSync(join(outDir, page), 'utf8');
+					for (const [, link = ''] of html.matchAll(/ (?:href|src)="([^"]*)"/g)) links.add(link);
+				}
+
+				const pageLinks = [...links].filter((link) => !/^(https:|#)|\/_lunaria\//.test(link));
+
+				assert.deepEqual(
+					pageLinks.sort(),
+					[
+						'/docs/status',
+						'/docs/status/es',
+						'/docs/status/es/src/content/en/a%23b.mdx',
+						'/docs/status/es/src/content/en/other.mdx',
+					]
+						.map((link) => link + ending)
+						.sort(),
+				);
+				assert.ok(links.has('/docs/status/_lunaria/dashboard.css'));
+				assert.ok(links.has('/docs/status/_lunaria/favicon-0.svg'));
+				assert.ok(links.has(`https://example.com${url}`));
+				assert.ok(links.has(`https://example.com/docs/status/es${ending}`));
+			}
+		});
+	});
+
 	it('should build into any directory from `@lunariajs/core/dashboard`', async () => {
 		await withTestRepo(async (repo) => {
 			repo.writeFileTree({
@@ -395,6 +453,17 @@ export default {
 			assert.ok(existsSync(join(outDir, 'index.html')));
 			assert.ok(existsSync(join(outDir, '_lunaria', 'dashboard.css')));
 			assert.ok(existsSync(join(outDir, 'es', 'index.html')));
+
+			const href = getFilePageHref('es', 'src/content/en/guide.mdx');
+			assert.equal(href, 'es/src/content/en/guide.mdx/');
+			assert.ok(existsSync(join(outDir, href, 'index.html')));
+			assert.equal(getFilePageHref('pt BR', 'a#b.md'), 'pt%20BR/a%23b.md/');
+			assert.equal(getFilePageHref('es', 'a.md', '/status/'), '/status/es/a.md/');
+			assert.equal(getFilePageHref('es', 'a.md', '/status'), '/status/es/a.md');
+			assert.equal(
+				getFilePageHref('es', 'a.md', 'https://example.com/status/index.html'),
+				'https://example.com/status/es/a.md/index.html',
+			);
 
 			const turnedOff = repo.getFilePath('off');
 
