@@ -1,3 +1,4 @@
+import { isAbsolute, relative, resolve, sep } from 'node:path';
 import { z } from 'zod';
 import { DashboardSchema, RendererConfigSchema } from '../dashboard/schema.ts';
 import type { LunariaIntegration } from '../integrations/types.ts';
@@ -172,6 +173,21 @@ export const LunariaConfigSchema = BaseLunariaConfigSchema.superRefine((config, 
 				message: 'All locales must have the same `parameters` keys',
 			});
 		}
+	}
+
+	// The output directory is emptied before each build, which would delete a clone inside it.
+	const cloneDirFromOutDir = relative(resolve(config.outDir), resolve(config.cloneDir));
+	if (
+		config.external &&
+		cloneDirFromOutDir !== '..' &&
+		!cloneDirFromOutDir.startsWith(`..${sep}`) &&
+		!isAbsolute(cloneDirFromOutDir)
+	) {
+		ctx.addIssue({
+			code: 'custom',
+			message:
+				'`cloneDir` cannot be inside `outDir`, which is emptied before each build. Set `cloneDir` to a directory of its own',
+		});
 	}
 
 	for (const file of config.files) {

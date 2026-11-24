@@ -181,6 +181,32 @@ describe('Configuration validation', () => {
 		);
 	});
 
+	it('should throw when the external repository would be cloned into the output directory', () => {
+		// The output directory is emptied before each build, which would delete the clone.
+		for (const cloneDir of ['./lunaria/history', './lunaria', 'lunaria/nested/../history/']) {
+			assert.throws(
+				() =>
+					validateFinalConfig({
+						...sampleValidConfig,
+						external: true,
+						outDir: './lunaria',
+						cloneDir,
+					}),
+				{ message: /`cloneDir`.*`outDir`/ },
+				cloneDir,
+			);
+		}
+
+		for (const config of [
+			{ external: true, outDir: './lunaria', cloneDir: './lunaria-history' },
+			{ external: true, outDir: './lunaria/dashboard', cloneDir: './lunaria' },
+			// Nothing is cloned for a repository that is not external.
+			{ external: false, outDir: './lunaria', cloneDir: './lunaria/history' },
+		]) {
+			assert.doesNotThrow(() => validateFinalConfig({ ...sampleValidConfig, ...config }));
+		}
+	});
+
 	it('should only accept dictionary formats that say what they read, and how', () => {
 		const format = { name: 'properties', extensions: ['.properties'], parse: () => ({}) };
 

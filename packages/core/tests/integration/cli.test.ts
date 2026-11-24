@@ -1,7 +1,7 @@
 import { strict as assert } from 'node:assert';
 import { spawn } from 'node:child_process';
 import { once } from 'node:events';
-import { existsSync, readFileSync } from 'node:fs';
+import { chmodSync, existsSync, lstatSync, readFileSync, symlinkSync } from 'node:fs';
 import { type AddressInfo, createServer } from 'node:net';
 import { networkInterfaces } from 'node:os';
 import { join } from 'node:path';
@@ -48,6 +48,182 @@ describe('CLI', () => {
 			const dashboard = readFileSync(dashboardPath, 'utf8');
 			assert.ok(dashboard.includes('<title>Test Dashboard</title>'));
 			assert.ok(dashboard.includes('1 done, 0 outdated, 1 missing'));
+		});
+	});
+
+	it('should empty the output directory before building', async () => {
+		await withTestRepo(async (repo) => {
+			repo.writeFileTree({
+				'lunaria.config.mjs': createConfigFile(sampleValidConfig),
+				src: { content: { en: { 'guide.mdx': '# Guide\n' }, es: { 'guide.mdx': '# Guía\n' } } },
+			});
+			repo.commitAllChanges('add docs', '2024-01-01');
+
+			// Left by an earlier build, and not written by this one.
+			repo.writeFileTree({
+				dist: {
+					lunaria: {
+						'old.html': '<title>Old page</title>',
+						ja: { 'index.html': '<title>A locale that is tracked no more</title>' },
+					},
+					// Where the old output is moved while it's deleted, left here by a stopped build.
+					'lunaria.lunaria-old': { 'index.html': '<title>Older dashboard</title>' },
+				},
+			});
+
+			const result = runCli(repo.getRepoPath(), ['build']);
+			assert.equal(result.status, 0, result.stderr + result.stdout);
+
+			assert.ok(existsSync(repo.getFilePath(join('dist', 'lunaria', 'status.json'))));
+			assert.ok(!existsSync(repo.getFilePath(join('dist', 'lunaria', 'old.html'))));
+			assert.ok(!existsSync(repo.getFilePath(join('dist', 'lunaria', 'ja'))));
+			assert.ok(!existsSync(repo.getFilePath(join('dist', 'lunaria.lunaria-old'))));
+		});
+	});
+
+	it('should build into the folder a linked output directory leads to', async () => {
+		await withTestRepo(async (repo) => {
+			repo.writeFileTree({
+				'lunaria.config.mjs': createConfigFile(sampleValidConfig),
+				src: { content: { en: { 'guide.mdx': '# Guide\n' }, es: { 'guide.mdx': '# Guía\n' } } },
+			});
+			repo.commitAllChanges('add docs', '2024-01-01');
+			repo.writeFileTree({
+				published: { 'old.html': '<title>Old page</title>' },
+				dist: {},
+			});
+
+			const outDir = repo.getFilePath(join('dist', 'lunaria'));
+			symlinkSync(repo.getFilePath('published'), outDir, 'junction');
+
+			const result = runCli(repo.getRepoPath(), ['build']);
+			assert.equal(result.status, 0, result.stderr + result.stdout);
+
+			assert.ok(lstatSync(outDir).isSymbolicLink());
+			assert.ok(existsSync(repo.getFilePath(join('published', 'status.json'))));
+			assert.ok(existsSync(repo.getFilePath(join('published', 'index.html'))));
+			assert.ok(!existsSync(repo.getFilePath(join('published', 'old.html'))));
+		});
+	});
+
+	it('should refuse to empty a linked output directory that leads to tracked files', async () => {
+		await withTestRepo(async (repo) => {
+			repo.writeFileTree({
+				'lunaria.config.mjs': createConfigFile({ ...sampleValidConfig, outDir: './output' }),
+				src: { content: { en: { 'guide.mdx': '# Guide\n' }, es: { 'guide.mdx': '# Guía\n' } } },
+			});
+			repo.commitAllChanges('add docs', '2024-01-01');
+			symlinkSync(
+				repo.getFilePath(join('src', 'content', 'es')),
+				repo.getFilePath('output'),
+				'junction',
+			);
+
+			const result = runCli(repo.getRepoPath(), ['build']);
+
+			assert.notEqual(result.status, 0, result.stdout);
+			assert.match(result.stderr, /src\/content\/es\/guide\.mdx/);
+			assert.ok(existsSync(repo.getFilePath(join('src', 'content', 'es', 'guide.mdx'))));
+		});
+	});
+
+	it('should keep the output of the last build when the status cannot be built', async () => {
+		await withTestRepo(async (repo) => {
+			repo.writeFileTree({
+				'lunaria.config.mjs': createConfigFile(sampleValidConfig),
+				src: { content: { en: { 'guide.mdx': '# Guide\n' }, es: { 'guide.mdx': '# Guía\n' } } },
+			});
+			repo.commitAllChanges('add docs', '2024-01-01');
+
+			const statusPath = repo.getFilePath(join('dist', 'lunaria', 'status.json'));
+
+			assert.equal(runCli(repo.getRepoPath(), ['build']).status, 0);
+			const lastStatus = readFileSync(statusPath, 'utf8');
+
+			// A source file that is not committed has no status to give.
+			repo.writeFile('src/content/en/new.mdx', '# New\n');
+
+			const result = runCli(repo.getRepoPath(), ['build']);
+			assert.notEqual(result.status, 0, result.stdout + result.stderr);
+			assert.equal(readFileSync(statusPath, 'utf8'), lastStatus);
+		});
+	});
+
+	it('should refuse to empty an output directory that contains the project', async () => {
+		await withTestRepo(async (repo) => {
+			repo.writeFileTree({
+				'lunaria.config.mjs': createConfigFile({ ...sampleValidConfig, outDir: '.' }),
+				src: { content: { en: { 'guide.mdx': '# Guide\n' }, es: { 'guide.mdx': '# Guía\n' } } },
+			});
+			repo.commitAllChanges('add docs', '2024-01-01');
+
+			const result = runCli(repo.getRepoPath(), ['build']);
+			const output = result.stdout + result.stderr;
+
+			assert.notEqual(result.status, 0, output);
+			assert.ok(output.includes('outDir'), output);
+			assert.ok(existsSync(repo.getFilePath('lunaria.config.mjs')));
+			assert.ok(existsSync(repo.getFilePath(join('src', 'content', 'en', 'guide.mdx'))));
+		});
+	});
+
+	it('should refuse to empty an output directory that contains tracked files', async () => {
+		await withTestRepo(async (repo) => {
+			repo.writeFileTree({
+				'lunaria.config.mjs': createConfigFile({
+					...sampleValidConfig,
+					outDir: './src/content/es',
+				}),
+				src: { content: { en: { 'guide.mdx': '# Guide\n' }, es: { 'guide.mdx': '# Guía\n' } } },
+			});
+			repo.commitAllChanges('add docs', '2024-01-01');
+
+			const result = runCli(repo.getRepoPath(), ['build']);
+			const output = result.stdout + result.stderr;
+
+			assert.notEqual(result.status, 0, output);
+			assert.ok(output.includes('outDir'), output);
+			assert.match(output, /src\/content\/es\/guide\.mdx/);
+			assert.ok(existsSync(repo.getFilePath(join('src', 'content', 'es', 'guide.mdx'))));
+			assert.ok(!existsSync(repo.getFilePath(join('src', 'content', 'es', 'status.json'))));
+		});
+	});
+
+	it('should empty an output directory that cannot be moved or removed itself', {
+		// An administrator can write anywhere, so such a directory can't be simulated.
+		skip: process.platform !== 'win32' && process.getuid?.() === 0,
+	}, async () => {
+		await withTestRepo(async (repo) => {
+			repo.writeFileTree({
+				'lunaria.config.mjs': createConfigFile(sampleValidConfig),
+				src: { content: { en: { 'guide.mdx': '# Guide\n' }, es: { 'guide.mdx': '# Guía\n' } } },
+			});
+			repo.commitAllChanges('add docs', '2024-01-01');
+			repo.writeFileTree({ dist: { lunaria: { 'old.html': '<title>Old page</title>' } } });
+
+			const outDir = repo.getFilePath(join('dist', 'lunaria'));
+			// Stands in for a mounted volume, which can't be moved. On Windows a process running in
+			// the directory keeps it in place, and elsewhere a read-only parent does.
+			const holder =
+				process.platform === 'win32'
+					? spawn(process.execPath, ['-e', 'setInterval(() => {}, 1000)'], { cwd: outDir })
+					: undefined;
+			const stopped = holder && once(holder, 'exit');
+			if (holder) await once(holder, 'spawn');
+			else chmodSync(repo.getFilePath('dist'), 0o555);
+
+			try {
+				const result = runCli(repo.getRepoPath(), ['build']);
+				assert.equal(result.status, 0, result.stderr + result.stdout);
+
+				assert.ok(existsSync(join(outDir, 'status.json')));
+				assert.ok(existsSync(join(outDir, 'index.html')));
+				assert.ok(!existsSync(join(outDir, 'old.html')));
+			} finally {
+				holder?.kill();
+				await stopped;
+				if (!holder) chmodSync(repo.getFilePath('dist'), 0o755);
+			}
 		});
 	});
 

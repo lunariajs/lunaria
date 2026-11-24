@@ -106,6 +106,20 @@ export const ShallowRepositoryFound = {
 		'The repository is a shallow clone, which hides the git history necessary to compute an accurate status. Ensure the full history is available before running Lunaria, e.g. by setting `fetch-depth: 0` in `actions/checkout` or by running `git fetch --unshallow`.',
 } satisfies ErrorContext;
 
+export const OutDirContainsProject = {
+	name: 'OutDirContainsProject',
+	title: 'The output directory contains the project.',
+	message: (path: string) =>
+		`\`lunaria build\` empties the output directory before building, and \`${path}\` contains the directory Lunaria is running in. Set \`outDir\` to a directory of its own, like \`./dist/lunaria\`.`,
+} satisfies ErrorContext;
+
+export const OutDirContainsTrackedFile = {
+	name: 'OutDirContainsTrackedFile',
+	title: 'The output directory contains a tracked file.',
+	message: (path: string, file: string) =>
+		`\`lunaria build\` empties the output directory before building, and \`${path}\` contains the tracked file \`${file}\`. Set \`outDir\` to a directory of its own, like \`./dist/lunaria\`.`,
+} satisfies ErrorContext;
+
 export const RootDirNotFound = {
 	name: 'RootDirNotFound',
 	title: 'The root directory was not found in the external repository.',
