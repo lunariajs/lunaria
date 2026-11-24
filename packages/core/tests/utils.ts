@@ -94,7 +94,10 @@ export function makeTestRepo(onPath?: string) {
 			return runInRepo('git', ['rev-parse', 'HEAD']).trim();
 		},
 		cleanup() {
-			if (shouldCleanup) rmSync(repoPath, { recursive: true, force: true });
+			// A Git process that just ended can hold its folder for a moment on Windows.
+			if (shouldCleanup) {
+				rmSync(repoPath, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
+			}
 		},
 		getRepoPath() {
 			return repoPath;
