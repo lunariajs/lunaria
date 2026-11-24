@@ -1,7 +1,11 @@
 import { resolve } from 'node:path';
 import { createJiti } from 'jiti';
 import type { DictionaryFormat, OptionalKeys } from '../config/types.ts';
-import { InvalidDictionaryStructure, UnsupportedDictionaryFileFormat } from '../errors/errors.ts';
+import {
+	DictionaryNotRead,
+	InvalidDictionaryStructure,
+	UnsupportedDictionaryFileFormat,
+} from '../errors/errors.ts';
 import { DictionarySchema } from './schema.ts';
 import type { Dictionary, KeyPath } from './types.ts';
 
@@ -200,5 +204,17 @@ export async function loadDictionary(
 		.find(({ extensions }) => extensions.some((extension) => path.endsWith(extension)));
 
 	if (!format) throw new Error(UnsupportedDictionaryFileFormat.message(path));
-	return format.parse(contents, path);
+	try {
+		return await format.parse(contents, path);
+	} catch (error) {
+		// A parser tells what is wrong, but rarely in which file.
+		throw new Error(
+			DictionaryNotRead.message(
+				path,
+				format.name,
+				error instanceof Error ? error.message : String(error),
+			),
+			{ cause: error },
+		);
+	}
 }

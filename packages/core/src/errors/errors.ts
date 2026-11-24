@@ -85,6 +85,13 @@ export const InvalidDictionaryStructure = {
 		`The \`type: "dictionary"\` file \`${path}\` has an invalid structure. Dictionaries are expected to be a recursive Record of string keys and values. Alternatively, you can track this file without key completion checking by setting it to \`type: "universal"\` instead.`,
 } satisfies ErrorContext;
 
+export const DictionaryNotRead = {
+	name: 'DictionaryNotRead',
+	title: 'A dictionary could not be read.',
+	message: (path: string, format: string, cause: string) =>
+		`Could not read the dictionary \`${path}\` as \`${format}\`: ${cause}`,
+} satisfies ErrorContext;
+
 export const UnsupportedDictionaryFileFormat = {
 	name: 'UnsupportedDictionaryFileFormat',
 	title: 'An unsupported file format was found.',

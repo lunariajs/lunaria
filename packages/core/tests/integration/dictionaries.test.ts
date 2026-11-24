@@ -150,7 +150,11 @@ describe('Dictionaries', () => {
 
 			repo.writeFile('src/i18n/es.json', JSON.stringify({ hello: 'Hola' }));
 			repo.commitAllChanges('add the base dictionary', '2024-01-02');
-			await assert.rejects(lunaria.getFileStatus('src/i18n/en.json'), /JSON/);
+
+			await assert.rejects(
+				lunaria.getFileStatus('src/i18n/en.json'),
+				/Could not read the dictionary `src\/i18n\/es-LAT\.json` as `json`: .*JSON/,
+			);
 		});
 	});
 
