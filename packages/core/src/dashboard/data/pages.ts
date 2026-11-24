@@ -1,6 +1,5 @@
 import type { LunariaConfig } from '../../config/types.ts';
 import type { Lunaria } from '../../index.ts';
-import { diffSource } from '../../status/diff.ts';
 import type { LunariaStatus } from '../../status/types.ts';
 import type {
 	DashboardOptions,
@@ -23,60 +22,18 @@ import {
 
 const rtlScripts = ['Adlm', 'Arab', 'Hebr', 'Nkoo', 'Rohg', 'Syrc', 'Thaa'];
 
-export async function readHistory(git: Lunaria['git'], status: LunariaStatus) {
+export async function readHistory(
+	lunaria: Lunaria,
+	status: LunariaStatus,
+	{ dictionariesOnly = false } = {},
+) {
 	return Promise.all(
 		status.map(async (entry) => {
-			const commits = await git.getFileCommits(entry.source.path);
-			// Shared by locales last updated at the same commit, since diffing a long file is slow.
-			const sources = new Map<
-				string,
-				Promise<{ base: string; diff: ReturnType<typeof diffSource> } | undefined>
-			>();
+			if (dictionariesOnly && entry.type !== 'dictionary') return undefined;
 
 			return {
-				added: commits.at(-1)?.date,
-				localizations: Object.fromEntries(
-					await Promise.all(
-						entry.localizations.map(async (localization) => {
-							if (localization.status === 'missing') return [localization.lang, undefined] as const;
-
-							const updated = localization.git.latestTrackedCommit.date;
-							const since = commits
-								.filter((commit) => commit.date > updated)
-								.map((commit) => ({
-									commit,
-									tracked: git.isTrackedCommit(entry.source.path, commit),
-								}));
-							const baseCommit = commits.find((commit) => commit.date <= updated);
-
-							// Ignored commits ask nothing of the localization, so only tracked ones are worth
-							// a diff.
-							if (baseCommit && since.some(({ tracked }) => tracked)) {
-								sources.set(
-									baseCommit.hash,
-									sources.get(baseCommit.hash) ??
-										// A file is not in every commit of its history, like the one that removed it.
-										git.getFileContentsAt(entry.source.path, baseCommit.hash).then(
-											(base) => ({ base, diff: diffSource(base, entry.source.contents) }),
-											() => undefined,
-										),
-								);
-							}
-
-							const compared = await sources.get(baseCommit?.hash ?? '');
-
-							return [
-								localization.lang,
-								{
-									since,
-									base: compared?.base,
-									diff: compared?.diff,
-									lines: Math.max(compared?.diff.added ?? 0, compared?.diff.removed ?? 0),
-								},
-							] as const;
-						}),
-					),
-				),
+				added: (await lunaria.git.getFileCommits(entry.source.path)).at(-1)?.date,
+				changes: await lunaria.getSourceChanges(entry),
 			};
 		}),
 	);
@@ -99,7 +56,7 @@ export async function readKeys(
 			return Object.fromEntries(
 				await Promise.all(
 					entry.localizations.map(async (localization) => {
-						const base = history[index]?.localizations[localization.lang]?.base;
+						const base = history[index]?.changes[localization.lang]?.base;
 
 						const localizationKeys =
 							localization.status === 'missing'
@@ -221,8 +178,8 @@ export function localeData({
 		if (!localization) return [];
 
 		const entryHistory = history[index];
+		const changes = entryHistory?.changes[lang];
 		const entryKeys = keys[index]?.[lang];
-		const changes = entryHistory?.localizations[lang];
 		const path = collapsePath(
 			entry.type === 'dictionary' ? localization.path : entry.source.path,
 			options.basesToHide,
@@ -234,8 +191,8 @@ export function localeData({
 			path,
 			folder: topFolder(path),
 			href: pageHref(filePagePath(lang, entry.source.path), home),
-			sourceChanges: changes?.since.filter(({ tracked }) => tracked).length ?? 0,
-			changedLines: changes?.lines ?? 0,
+			sourceChanges: changes?.commits.filter(({ tracked }) => tracked).length ?? 0,
+			changedLines: Math.max(changes?.diff?.added ?? 0, changes?.diff?.removed ?? 0),
 			sourceAdded: entryHistory?.added,
 			outdatedKeys: entryKeys?.filter(({ status }) => status === 'outdated').length ?? 0,
 		};

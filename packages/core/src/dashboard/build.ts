@@ -72,28 +72,17 @@ export async function buildDashboard(
 		if (file) await copyFile(resolve(file), join(assetsDir, `logo${theme}${extname(file)}`));
 	}
 
-	if (options.layout === 'one-page') {
-		// The files link to the repository here, so only dictionaries are compared with their
-		// earlier source, to tell which of their keys changed.
-		const history: Awaited<ReturnType<typeof readHistory>> = [];
-		for (const [index, entry] of status.entries()) {
-			const [entryHistory] =
-				entry.type === 'dictionary' ? await readHistory(lunaria.git, [entry]) : [];
-			if (entryHistory) history[index] = entryHistory;
-		}
-
-		await writePage(
-			overviewData({ config, status, keys: await readKeys(lunaria, status, history) }),
-		);
-		return;
-	}
-
-	const history = await readHistory(lunaria.git, status);
+	// The one-page layout links files to the repository, so it only needs the dictionaries' history.
+	const history = await readHistory(lunaria, status, {
+		dictionariesOnly: options.layout === 'one-page',
+	});
 	const keys = await readKeys(lunaria, status, history);
 	const overview = overviewData({ config, status, keys, url });
-	const filePages: DashboardPage[] = [];
 
 	await writePage(overview);
+	if (options.layout === 'one-page') return;
+
+	const filePages: DashboardPage[] = [];
 
 	for (const locale of overview.locales) {
 		const { page, filePages: localeFilePages } = localeData({

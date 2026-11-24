@@ -1,6 +1,7 @@
 import { strict as assert } from 'node:assert';
 import { describe, it } from 'node:test';
 import { createLunaria } from '../../src/index.ts';
+import { serializeStatus } from '../../src/status/serialize.ts';
 import { getLocalization, sampleValidConfig, withTestRepo } from '../utils.ts';
 
 describe('Status', () => {
@@ -64,6 +65,68 @@ describe('Status', () => {
 			assert.equal(getLocalization(status[0], 'es').status, 'up-to-date');
 			assert.equal(getLocalization(status[1], 'es').status, 'missing');
 			assert.equal(await lunaria.getFileStatus('src/content/en/new.mdx'), undefined);
+		});
+	});
+
+	it('should tell what the source did since each localization was last updated', async () => {
+		await withTestRepo(async (repo) => {
+			repo.writeFileTree({
+				src: {
+					content: {
+						en: { 'guide.mdx': '# Guide\n\nOne.\nTwo.\n' },
+						es: { 'guide.mdx': '# Guía\n' },
+						fr: { 'guide.mdx': '# Guide\n' },
+					},
+				},
+			});
+			repo.commitAllChanges('add the guide', '2024-01-01');
+
+			repo.writeFile('src/content/fr/guide.mdx', '# Guide, à jour\n');
+			repo.commitAllChanges('update the french guide', '2024-02-01');
+
+			repo.writeFile('src/content/en/guide.mdx', '# Guide\n\nOne.\nTwo, rewritten.\nThree.\n');
+			repo.commitAllChanges('rewrite the guide', '2024-03-01');
+
+			repo.writeFile('src/content/en/guide.mdx', '# Guide\n\nOne.\nTwo, rewritten.\nThree!\n');
+			repo.commitAllChanges('fix typo', '2024-04-01');
+
+			const lunaria = await createLunaria({
+				config: {
+					...sampleValidConfig,
+					locales: [
+						{ label: 'Spanish', lang: 'es' },
+						{ label: 'French', lang: 'fr' },
+						{ label: 'Japanese', lang: 'ja' },
+					],
+				},
+				logLevel: 'silent',
+			});
+			const status = await lunaria.getFileStatus('src/content/en/guide.mdx');
+			assert.ok(status);
+			const changes = await lunaria.getSourceChanges(status);
+
+			for (const lang of ['es', 'fr']) {
+				assert.deepEqual(
+					changes[lang]?.commits.map(({ commit, tracked }) => [commit.message, tracked]),
+					[
+						['fix typo', false],
+						['rewrite the guide', true],
+					],
+					lang,
+				);
+			}
+
+			// Both were last updated before the guide was rewritten, so they compare to the same source.
+			assert.equal(changes.es?.diff?.added, 2);
+			assert.equal(changes.es?.diff?.removed, 1);
+			assert.equal(changes.fr?.diff, changes.es?.diff);
+			assert.equal(changes.ja, undefined);
+
+			// An entry read from `status.json` has no contents to compare, and its dates are strings.
+			await assert.rejects(
+				lunaria.getSourceChanges(JSON.parse(JSON.stringify(serializeStatus([status])))[0]),
+				/`src\/content\/en\/guide\.mdx` has no contents, as one read from `status\.json`/,
+			);
 		});
 	});
 

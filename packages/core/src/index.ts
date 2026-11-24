@@ -14,9 +14,15 @@ import {
 import { createPathResolver } from './files/paths.ts';
 import type { PathResolver } from './files/types.ts';
 import { runSetupHook } from './integrations/integrations.ts';
+import { readSourceChanges } from './status/changes.ts';
 import { LunariaGitInstance } from './status/git.ts';
 import { getDictionaryKeys, getMissingDictionaryKeys } from './status/status.ts';
-import type { LunariaStatus, StatusLocalizationEntry } from './status/types.ts';
+import type {
+	LunariaStatus,
+	SourceChanges,
+	StatusEntry,
+	StatusLocalizationEntry,
+} from './status/types.ts';
 import type { LunariaOpts } from './types.ts';
 import { createGitHostingLinks, exists, readTextFile } from './utils/utils.ts';
 
@@ -52,6 +58,7 @@ export class Lunaria {
 	#cwd: string;
 	/** Path resolvers by pattern, so each pattern is only parsed once. */
 	#pathResolvers = new Map<string, PathResolver>();
+	#sourceChanges = new WeakMap<StatusEntry, ReturnType<Lunaria['getSourceChanges']>>();
 
 	constructor(
 		config: LunariaConfig,
@@ -144,6 +151,28 @@ export class Lunaria {
 		await this.git.refreshHistory();
 
 		return this.#getFileStatus(path);
+	}
+
+	/**
+	 * Returns how the source of a file changed since each localization was last updated, by `lang`.
+	 * Takes an entry from `getFullStatus()` or `getFileStatus()`, not one read from `status.json`.
+	 */
+	getSourceChanges(entry: StatusEntry): Promise<
+		Record<
+			string,
+			| (SourceChanges & {
+					/** @internal The source at the last update, when it was compared. */
+					base: string | undefined;
+			  })
+			| undefined
+		>
+	> {
+		const cached = this.#sourceChanges.get(entry);
+		if (cached) return cached;
+
+		const changes = readSourceChanges(this.git, entry);
+		this.#sourceChanges.set(entry, changes);
+		return changes;
 	}
 
 	/** Returns a path resolver for the specified pattern. */

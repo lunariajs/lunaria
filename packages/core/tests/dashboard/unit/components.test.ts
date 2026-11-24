@@ -34,16 +34,15 @@ describe('Dashboard slots and overrides', () => {
 	const history = [
 		{
 			added: new Date('2025-03-04'),
-			localizations: {
+			changes: {
 				ja: {
-					since: [{ commit: status[0]?.source.git.latestCommit, tracked: true }],
+					commits: [{ commit: status[0]?.source.git.latestCommit, tracked: true }],
 					base: 'Before\n',
 					diff: diffSource('Before\n', 'After\n'),
-					lines: 1,
 				},
 			},
 		},
-		{ added: new Date('2025-03-04'), localizations: {} },
+		{ added: new Date('2025-03-04'), changes: {} },
 	] as never;
 
 	const key = {

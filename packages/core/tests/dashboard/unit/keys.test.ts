@@ -46,7 +46,7 @@ describe('Dictionary keys', () => {
 	const history = (base: string | undefined) => [
 		{
 			added: new Date('2025-03-04'),
-			localizations: { es: { since: [], base, lines: 0 }, ja: undefined },
+			changes: { es: { commits: [], base, diff: undefined }, ja: undefined },
 		},
 	];
 

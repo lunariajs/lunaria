@@ -16,7 +16,9 @@ describe('File page', () => {
 		status: 'up-to-date' | 'outdated' | 'missing',
 		history:
 			| Omit<
-					NonNullable<Awaited<ReturnType<typeof readHistory>>[number]['localizations'][string]>,
+					NonNullable<
+						NonNullable<Awaited<ReturnType<typeof readHistory>>[number]>['changes'][string]
+					>,
 					'diff'
 			  >
 			| undefined,
@@ -39,7 +41,7 @@ describe('File page', () => {
 				entry: entry as StatusEntry,
 				history: {
 					added: new Date('2025-03-04'),
-					localizations: {
+					changes: {
 						ja: history && {
 							...history,
 							// The history compares the source with what it was, once for all the locales.
@@ -59,13 +61,12 @@ describe('File page', () => {
 
 	const outdated = () =>
 		render('outdated', {
-			since: [
+			commits: [
 				commit('2026-11-17', 'Switch <locales> to an array'),
 				commit('2026-11-16', 'fix typo', false),
 				commit('2026-11-02', 'Reword the intro'),
 			],
 			base: 'Intro\n\nAdd a `locales` object.\n<Steps>\n',
-			lines: 1,
 		});
 
 	it('should say what the source did since the last update of an outdated file', () => {
@@ -130,9 +131,8 @@ describe('File page', () => {
 
 	it('should show in the source the lines removed at its end', () => {
 		const page = render('outdated', {
-			since: [commit('2026-11-17', 'Remove the last steps')],
+			commits: [commit('2026-11-17', 'Remove the last steps')],
 			base: 'Intro\n\nAdd a `locales` object.\n<Steps>\nGone 1\nGone 2\n',
-			lines: 2,
 		});
 
 		assert.ok(
@@ -145,9 +145,8 @@ describe('File page', () => {
 
 	it('should count a rewritten line and the lines removed after it as one change', () => {
 		const page = render('outdated', {
-			since: [commit('2026-11-17', 'Shorten the intro')],
+			commits: [commit('2026-11-17', 'Shorten the intro')],
 			base: 'Intro\n\nAdd a `locales` object.\nAnd more.\n<Steps>\n',
-			lines: 2,
 		});
 
 		assert.ok(
@@ -183,7 +182,7 @@ describe('File page', () => {
 	});
 
 	it('should have no diff for a file that is up to date', () => {
-		const page = render('up-to-date', { since: [], base: undefined, lines: 0 });
+		const page = render('up-to-date', { commits: [], base: undefined });
 
 		assert.match(page, /ln-pill-up-to-date"><svg[^>]*>.*?<\/svg>Up to date<\/span>/);
 		assert.ok(page.includes('Last updated on Aug 17, 2026.'));
@@ -193,9 +192,8 @@ describe('File page', () => {
 
 	it('should link the commits of an outdated file whose earlier source is not known', () => {
 		const page = render('outdated', {
-			since: [commit('2026-11-17', 'Move the page')],
+			commits: [commit('2026-11-17', 'Move the page')],
 			base: undefined,
-			lines: 0,
 		});
 
 		assert.ok(page.includes('>1 commit behind, last updated on Aug 17, 2026.<'));

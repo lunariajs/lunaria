@@ -71,6 +71,13 @@ export const UncommittedFileFound = {
 		`The file \`${path}\` is being tracked but no commits have been found. Ensure all tracked files in your working branch are committed before running Lunaria.`,
 } satisfies ErrorContext;
 
+export const StatusEntryNotRead = {
+	name: 'StatusEntryNotRead',
+	title: 'The entry of the status was not read by Lunaria.',
+	message: (path: string) =>
+		`The entry of the source \`${path}\` has no contents, as one read from \`status.json\`. Pass an entry of \`getFullStatus()\` or \`getFileStatus()\` instead, which have the contents of the files and the dates of their commits.`,
+} satisfies ErrorContext;
+
 export const InvalidDictionaryStructure = {
 	name: 'InvalidDictionaryStructure',
 	title: 'A file with an invalid dictionary structure was found.',

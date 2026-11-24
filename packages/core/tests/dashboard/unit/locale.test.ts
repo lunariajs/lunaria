@@ -45,22 +45,32 @@ describe('Locale page', () => {
 	const history: Awaited<ReturnType<typeof readHistory>> = [
 		{
 			added: new Date('2025-03-04'),
-			localizations: {
-				ja: { since: [commit('2026-11-01'), commit('2026-10-01')], base: '', lines: 40 },
+			changes: {
+				ja: {
+					commits: [commit('2026-11-01'), commit('2026-10-01')],
+					base: '',
+					diff: { added: 40, removed: 0, lines: [] },
+				},
 			},
 		},
 		{
 			added: new Date('2025-03-04'),
-			localizations: { ja: { since: [commit('2026-11-02')], base: '', lines: 6 } },
+			changes: {
+				ja: {
+					commits: [commit('2026-11-02')],
+					base: '',
+					diff: { added: 6, removed: 0, lines: [] },
+				},
+			},
 		},
-		{ added: new Date('2026-06-06'), localizations: { ja: undefined } },
+		{ added: new Date('2026-06-06'), changes: { ja: undefined } },
 		{
 			added: new Date('2025-03-04'),
-			localizations: { ja: { since: [], base: undefined, lines: 0 } },
+			changes: { ja: { commits: [], base: undefined, diff: undefined } },
 		},
 		{
 			added: new Date('2025-03-04'),
-			localizations: { ja: { since: [], base: undefined, lines: 0 } },
+			changes: { ja: { commits: [], base: undefined, diff: undefined } },
 		},
 	];
 
