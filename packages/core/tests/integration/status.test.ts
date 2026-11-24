@@ -103,12 +103,36 @@ describe('Status', () => {
 		});
 	});
 
+	it('should return the contents of a file at a commit', async () => {
+		await withTestRepo(async (repo) => {
+			repo.writeFileTree({ src: { content: { en: { 'guide.mdx': '# Guide\n' } } } });
+			const firstHash = repo.commitAllChanges('add guide', '2024-03-01');
+
+			repo.writeFile('src/content/en/guide.mdx', '# Guide\n\nUpdated.\n');
+			const secondHash = repo.commitAllChanges('update guide', '2024-04-01');
+
+			const lunaria = await createLunaria({
+				config: sampleValidConfig,
+				logLevel: 'silent',
+			});
+
+			assert.equal(
+				await lunaria.git.getFileContentsAt('src/content/en/guide.mdx', firstHash),
+				'# Guide\n',
+			);
+			assert.equal(
+				await lunaria.git.getFileContentsAt('src/content/en/guide.mdx', secondHash),
+				'# Guide\n\nUpdated.\n',
+			);
+		});
+	});
+
 	it('should leave the byte order mark of a file out of its contents', async () => {
 		await withTestRepo(async (repo) => {
 			const contents = '---\nlocalizable: true\n---\n# Guide\n';
 
 			repo.writeFile('src/content/en/guide.mdx', `\ufeff${contents}`);
-			repo.commitAllChanges('add guide', '2024-03-01');
+			const hash = repo.commitAllChanges('add guide', '2024-03-01');
 
 			const lunaria = await createLunaria({
 				config: { ...sampleValidConfig, tracking: { localizableProperty: 'localizable' } },
@@ -117,6 +141,7 @@ describe('Status', () => {
 			const status = await lunaria.getFileStatus('src/content/en/guide.mdx');
 
 			assert.equal(status?.source.contents, contents);
+			assert.equal(await lunaria.git.getFileContentsAt('src/content/en/guide.mdx', hash), contents);
 		});
 	});
 
@@ -137,6 +162,64 @@ describe('Status', () => {
 			} finally {
 				process.chdir(root);
 			}
+		});
+	});
+
+	it('should read the files asked for together without a process for each', async () => {
+		await withTestRepo(async (repo) => {
+			repo.runInRepo('git', ['config', 'core.autocrlf', 'false']);
+			repo.writeFileTree({
+				src: {
+					content: {
+						en: {
+							'guide.mdx': '# Guide\r\n\r\nWindows line endings.\r\n',
+							'sp ace': { '日本語.mdx': '# 日本語, ünïcödé\n' },
+							'empty.mdx': '',
+						},
+					},
+				},
+			});
+			const firstHash = repo.commitAllChanges('add the pages', '2024-03-01');
+
+			repo.writeFile('src/content/en/guide.mdx', '# Guide\n');
+			repo.writeFile('src/content/en/later.mdx', '# Later\n');
+			const secondHash = repo.commitAllChanges('change the pages', '2024-04-01');
+
+			const lunaria = await createLunaria({
+				config: sampleValidConfig,
+				logLevel: 'silent',
+			});
+
+			lunaria.git.run = () => {
+				throw new Error('A process was started for one file.');
+			};
+
+			const contents = await Promise.allSettled(
+				[
+					['src/content/en/guide.mdx', firstHash],
+					['src/content/en/sp ace/日本語.mdx', firstHash],
+					['src/content/en/empty.mdx', secondHash],
+					// A file is not in every commit, and not every commit exists.
+					['src/content/en/later.mdx', firstHash],
+					['src/content/en/guide.mdx', '0000000000000000000000000000000000000000'],
+					// A requested path is never read as a Git option.
+					['src/content/en/guide.mdx', '--batch-all-objects'],
+					['src/content/en/guide.mdx', secondHash],
+				].map(([path = '', hash = '']) => lunaria.git.getFileContentsAt(path, hash)),
+			);
+
+			assert.deepEqual(
+				contents.map((result) => (result.status === 'fulfilled' ? result.value : result.status)),
+				[
+					'# Guide\r\n\r\nWindows line endings.\r\n',
+					'# 日本語, ünïcödé\n',
+					'',
+					'rejected',
+					'rejected',
+					'rejected',
+					'# Guide\n',
+				],
+			);
 		});
 	});
 

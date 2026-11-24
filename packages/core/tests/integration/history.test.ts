@@ -249,6 +249,15 @@ describe('History', () => {
 					(await lunaria.git.getFileCommits('../shared/en/ui.json')).map(({ message }) => message),
 					['add the files'],
 				);
+				// Their contents at a commit are looked up from that directory too.
+				assert.deepEqual(
+					await Promise.all(
+						['docs/en/guide.md', '../shared/en/ui.json'].map((path) =>
+							lunaria.git.getFileContentsAt(path, 'HEAD'),
+						),
+					),
+					['# Guide\n\nOne.\nTwo.\nThree.\nFour.\n', '{ "hello": "Hello" }\n'],
+				);
 			} finally {
 				process.chdir(root);
 			}

@@ -1,5 +1,6 @@
-import { execFile } from 'node:child_process';
+import { execFile, spawn } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
+import { once } from 'node:events';
 import { availableParallelism } from 'node:os';
 import { sep } from 'node:path';
 import { normalize, relative } from 'node:path/posix';
@@ -27,6 +28,12 @@ export class LunariaGitInstance {
 	#histories = new Map<string, Promise<Map<string, Commit[]>>>();
 	/** The commit the history was last checked at. */
 	#head: string | undefined;
+	#wanted: {
+		path: string;
+		hash: string;
+		resolve: (contents: string) => void;
+		reject: (error: unknown) => void;
+	}[] = [];
 
 	constructor(config: LunariaConfig, logger: ConsolaInstance) {
 		this.#logger = logger;
@@ -69,6 +76,61 @@ export class LunariaGitInstance {
 			branch: branch.trim() === 'HEAD' ? this.#config.repository.branch : branch.trim(),
 			date: new Date(date),
 		};
+	}
+
+	/**
+	 * The contents of a file at a commit, for the dashboard's diffs.
+	 * @internal
+	 */
+	getFileContentsAt(path: string, hash: string) {
+		return new Promise<string>((resolve, reject) => {
+			// Read in one process per batch, since starting a process per file is what's slow.
+			if (this.#wanted.push({ path, hash, resolve, reject }) === 1) {
+				setImmediate(() => this.#readContents());
+			}
+		});
+	}
+
+	async #readContents() {
+		const wanted = this.#wanted.splice(0);
+
+		try {
+			const git = spawn('git', ['cat-file', '--batch'], {
+				cwd: this.cwd,
+				env: this.#env,
+				windowsHide: true,
+			});
+			const chunks: Buffer[] = [];
+
+			git.stdout.on('data', (chunk: Buffer) => chunks.push(chunk));
+			// Git can end early, and then every file is rejected below.
+			git.stdin.on('error', () => {});
+			// One path per line, so line breaks are taken out of paths.
+			git.stdin.end(
+				wanted.map(({ path, hash }) => `${`${hash}:./${path}`.replaceAll('\n', '')}\n`).join(''),
+			);
+
+			await once(git, 'close');
+
+			let output = Buffer.concat(chunks);
+
+			// `cat-file --batch` answers each in order, with a header ending in the size, then the contents.
+			for (const { path, hash, resolve, reject } of wanted) {
+				const end = output.indexOf('\n');
+				const [, type, size] =
+					/^[0-9a-f]+ (\w+) (\d+)$/.exec(output.toString('utf8', 0, Math.max(0, end))) ?? [];
+				const start = end + 1;
+				const contents = output.subarray(start, start + Number(size));
+
+				// Unlike `toString()`, a decoder leaves out the byte order mark some files start with.
+				if (type === 'blob') resolve(new TextDecoder().decode(contents));
+				else reject(new Error(`Could not read \`${path}\` at the commit \`${hash}\`.`));
+
+				output = output.subarray(size === undefined ? start : start + Number(size) + 1);
+			}
+		} catch (error) {
+			for (const { reject } of wanted) reject(error);
+		}
 	}
 
 	isTrackedCommit(path: string, commit: Commit) {
