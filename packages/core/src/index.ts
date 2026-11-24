@@ -310,10 +310,16 @@ export class Lunaria {
 				return { type: 'universal' as const };
 			};
 
+			const typeData = await entryTypeData();
+
 			localizations.push({
 				...localeFileData,
-				status: isOutdated ? 'outdated' : 'up-to-date',
-				...(await entryTypeData()),
+				// A dictionary is also outdated while it misses keys, whichever file changed last.
+				status:
+					isOutdated || (typeData.type === 'dictionary' && typeData.missingKeys.length > 0)
+						? 'outdated'
+						: 'up-to-date',
+				...typeData,
 			});
 		}
 

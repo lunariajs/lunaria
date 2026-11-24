@@ -34,9 +34,41 @@ describe('Dictionaries', () => {
 				assert.fail('Expected Spanish dictionary localization to exist.');
 			}
 
-			assert.equal(localization.status, 'up-to-date');
+			// The dictionaries were committed together, so only the missing key makes it outdated.
+			assert.equal(localization.status, 'outdated');
 			assert.equal(localization.type, 'dictionary');
 			assert.deepEqual(localization.missingKeys, [['bye']]);
+		});
+	});
+
+	it('should keep a dictionary with every key up to date', async () => {
+		await withTestRepo(async (repo) => {
+			repo.writeFile('src/i18n/en.json', JSON.stringify({ hello: 'Hello', bye: 'Bye' }));
+			repo.writeFile('src/i18n/es.json', JSON.stringify({ hello: 'Hola', bye: 'Adiós' }));
+			repo.commitAllChanges('add dictionaries', '2024-01-01');
+
+			const config = {
+				...sampleValidConfig,
+				files: [
+					{
+						include: ['src/i18n/en.json'],
+						pattern: 'src/i18n/@lang.json',
+						type: 'dictionary',
+					},
+				],
+			} satisfies CompleteLunariaUserConfig;
+
+			const lunaria = await createLunaria({ config, logLevel: 'silent' });
+			const status = await lunaria.getFileStatus('src/i18n/en.json');
+			assert.ok(status);
+
+			const localization = getLocalization(status, 'es');
+			if (localization.status === 'missing') {
+				assert.fail('Expected Spanish dictionary localization to exist.');
+			}
+
+			assert.equal(localization.status, 'up-to-date');
+			assert.deepEqual(localization.missingKeys, []);
 		});
 	});
 
