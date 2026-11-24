@@ -15,7 +15,7 @@ import { createPathResolver } from './files/paths.ts';
 import type { PathResolver } from './files/types.ts';
 import { runSetupHook } from './integrations/integrations.ts';
 import { LunariaGitInstance } from './status/git.ts';
-import { getMissingDictionaryKeys } from './status/status.ts';
+import { getDictionaryKeys, getMissingDictionaryKeys } from './status/status.ts';
 import type { LunariaStatus, StatusLocalizationEntry } from './status/types.ts';
 import type { LunariaOpts } from './types.ts';
 import { createGitHostingLinks, exists, readTextFile } from './utils/utils.ts';
@@ -166,6 +166,22 @@ export class Lunaria {
 
 	gitHostingLinks() {
 		return createGitHostingLinks(this.config.repository);
+	}
+
+	/**
+	 * Returns a dictionary file's keys and texts in file order, read from disk unless `contents` is
+	 * given, for example from an earlier commit.
+	 * @internal
+	 */
+	async getDictionaryKeys(path: string, contents?: string) {
+		const entry = this.findFilesEntry(path);
+		const fsPath = this.#getFsPath(path);
+
+		return getDictionaryKeys(
+			{ fsPath, contents: contents ?? (await readTextFile(fsPath)) },
+			entry?.type === 'dictionary' ? entry.optionalKeys : undefined,
+			this.config.dictionary.formats,
+		);
 	}
 
 	/** Gets a file system path compatible with `external: true` repositories. */

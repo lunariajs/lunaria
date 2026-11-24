@@ -119,6 +119,91 @@ describe('Dictionaries', () => {
 		});
 	});
 
+	it('should list the keys of a dictionary with the optional ones marked', async () => {
+		await withTestRepo(async (repo) => {
+			repo.writeFile(
+				'src/i18n/en.json',
+				JSON.stringify({ hello: 'Hello', a11y: { skip: 'Skip', label: 'Label' }, bye: 'Bye' }),
+			);
+			repo.writeFile('src/i18n/es.json', JSON.stringify({ a11y: { skip: 'Saltar' } }));
+			repo.commitAllChanges('add dictionaries', '2024-01-01');
+
+			const config = {
+				...sampleValidConfig,
+				files: [
+					{
+						include: ['src/i18n/en.json'],
+						pattern: 'src/i18n/@lang.json',
+						type: 'dictionary',
+						optionalKeys: { a11y: true, bye: true },
+					},
+				],
+			} satisfies CompleteLunariaUserConfig;
+
+			const lunaria = await createLunaria({ config, logLevel: 'silent' });
+
+			assert.deepEqual(await lunaria.getDictionaryKeys('src/i18n/en.json'), [
+				{ key: ['hello'], text: 'Hello', optional: false },
+				{ key: ['a11y', 'skip'], text: 'Skip', optional: true },
+				{ key: ['a11y', 'label'], text: 'Label', optional: true },
+				{ key: ['bye'], text: 'Bye', optional: true },
+			]);
+			// The path of a localization finds the same `files` entry.
+			assert.deepEqual(await lunaria.getDictionaryKeys('src/i18n/es.json'), [
+				{ key: ['a11y', 'skip'], text: 'Saltar', optional: true },
+			]);
+		});
+	});
+
+	it('should load the keys of a dictionary from other contents than the ones in the file', async () => {
+		await withTestRepo(async (repo) => {
+			repo.writeFile('src/i18n/shared.ts', "export const brand = 'Lunaria';\n");
+			repo.writeFile(
+				'src/i18n/en.ts',
+				"import { brand } from './shared.ts';\n\nexport default { title: brand, hello: 'Hello there' };\n",
+			);
+			repo.writeFile('src/i18n/en.json', JSON.stringify({ hello: 'Hello there' }));
+			repo.commitAllChanges('add dictionaries', '2024-01-01');
+
+			const config = {
+				...sampleValidConfig,
+				files: [
+					{
+						include: ['src/i18n/en.{ts,json}'],
+						pattern: 'src/i18n/@lang.@ext',
+						type: 'dictionary',
+					},
+				],
+			} satisfies CompleteLunariaUserConfig;
+
+			const lunaria = await createLunaria({ config, logLevel: 'silent' });
+
+			// A module's contents from an earlier commit still resolve imports from the file's folder.
+			assert.deepEqual(
+				await lunaria.getDictionaryKeys(
+					'src/i18n/en.ts',
+					"import { brand } from './shared.ts';\n\nexport default { title: brand, hello: 'Hello' };\n",
+				),
+				[
+					{ key: ['title'], text: 'Lunaria', optional: false },
+					{ key: ['hello'], text: 'Hello', optional: false },
+				],
+			);
+			assert.deepEqual(await lunaria.getDictionaryKeys('src/i18n/en.ts'), [
+				{ key: ['title'], text: 'Lunaria', optional: false },
+				{ key: ['hello'], text: 'Hello there', optional: false },
+			]);
+			assert.deepEqual(
+				await lunaria.getDictionaryKeys('src/i18n/en.json', JSON.stringify({ hello: 'Hello' })),
+				[{ key: ['hello'], text: 'Hello', optional: false }],
+			);
+			await assert.rejects(
+				lunaria.getDictionaryKeys('src/i18n/en.json', JSON.stringify({ hello: 1 })),
+				/invalid structure/,
+			);
+		});
+	});
+
 	it('should take the source locale as a base to merge from', async () => {
 		await withTestRepo(async (repo) => {
 			repo.writeFile('src/i18n/en.json', JSON.stringify({ hello: 'Hello', bye: 'Bye' }));
@@ -220,6 +305,8 @@ describe('Dictionaries', () => {
 				assert.ok(localization.status !== 'missing' && localization.type === 'dictionary');
 				assert.deepEqual(localization.missingKeys, []);
 			}
+
+			assert.equal((await lunaria.getDictionaryKeys('src/i18n/en.json')).length, 2);
 		});
 	});
 
@@ -263,6 +350,10 @@ describe('Dictionaries', () => {
 			const localization = getLocalization(status, 'es');
 			assert.ok(localization.status !== 'missing' && localization.type === 'dictionary');
 			assert.deepEqual(localization.missingKeys, [['bye']]);
+			// The keys of a dictionary are read by the same formats.
+			assert.deepEqual(await lunaria.getDictionaryKeys('src/i18n/es.properties'), [
+				{ key: ['hello'], text: 'Hola', optional: false },
+			]);
 		});
 	});
 

@@ -134,6 +134,25 @@ function isOptionalKey(optionalKeys: OptionalKeys | undefined, path: KeyPath) {
 	return path.some((_, index) => valueAt(optionalKeys ?? {}, path.slice(0, index + 1)) === true);
 }
 
+export async function getDictionaryKeys(
+	dictionary: { fsPath: string; contents: string },
+	optionalKeys?: OptionalKeys,
+	configFormats?: DictionaryFormat[],
+) {
+	const parsedDict = DictionarySchema.safeParse(
+		await loadDictionary(dictionary.fsPath, dictionary.contents, configFormats),
+	);
+	if (parsedDict.error) {
+		throw new Error(InvalidDictionaryStructure.message(dictionary.fsPath));
+	}
+
+	return textsOf(parsedDict.data).map(([key, text]) => ({
+		key,
+		text,
+		optional: isOptionalKey(optionalKeys, key),
+	}));
+}
+
 const formats: DictionaryFormat[] = [
 	{
 		name: 'module',
