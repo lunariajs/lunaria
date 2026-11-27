@@ -111,9 +111,11 @@ export class Lunaria {
 
 			if (filteredOutPaths.length > 0) {
 				this.#logger.warn(
-					`The following paths were filtered out by not matching the source pattern: ${filteredOutPaths.map(
-						(path) => `\n- ${path}`,
-					)}\n\nVerify if your \`files\`'s \`pattern\`, \`include\`, and \`exclude\` are correctly set.`,
+					`The following paths were filtered out by not matching the source pattern: ${filteredOutPaths
+						.map((path) => `\n- ${path}`)
+						.join(
+							'',
+						)}\n\nVerify if your \`files\`'s \`pattern\`, \`include\`, and \`exclude\` are correctly set.`,
 				);
 			}
 
