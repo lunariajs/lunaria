@@ -1,9 +1,9 @@
 {
-  "extends": "@total-typescript/tsconfig/tsc/no-dom/library-monorepo",
+  "extends": "@total-typescript/tsconfig/tsc/dom/library",
   "include": ["**/*", "../src/**/*"],
   "compilerOptions": {
     "noEmit": true,
-    "lib": ["es2024"],
+    "lib": ["es2024", "dom", "dom.iterable"],
     "types": ["node"],
     "erasableSyntaxOnly": true,
     "allowImportingTsExtensions": true,

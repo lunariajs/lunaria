@@ -1,8 +1,9 @@
 import { strict as assert } from 'node:assert';
 import { describe, it } from 'node:test';
+import { withTestRepo } from '../../../../test-utils/index.ts';
 import { createLunaria } from '../../src/index.ts';
 import type { CompleteLunariaUserConfig } from '../../src/integrations/types.ts';
-import { getLocalization, sampleValidConfig, withTestRepo } from '../utils.ts';
+import { getLocalization, sampleValidConfig } from '../utils.ts';
 
 describe('Dictionaries', () => {
 	it('should report missing dictionary keys', async () => {
@@ -63,7 +64,7 @@ describe('Dictionaries', () => {
 			assert.ok(status);
 
 			const localization = getLocalization(status, 'es');
-			if (localization.status === 'missing') {
+			if (localization.status === 'missing' || localization.type !== 'dictionary') {
 				assert.fail('Expected Spanish dictionary localization to exist.');
 			}
 

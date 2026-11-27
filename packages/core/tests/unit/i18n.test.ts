@@ -1,10 +1,16 @@
 import { strict as assert } from 'node:assert';
+import { join } from 'node:path';
 import { describe, it } from 'node:test';
+import { checkTexts } from '../../../../test-utils/index.ts';
 import { html } from '../../src/dashboard/html.ts';
 import { createTranslator } from '../../src/i18n/format.ts';
 import { readTexts } from '../../src/i18n/index.ts';
 
 describe('Texts', () => {
+	it('should have the same keys, shapes and placeholders in every language', () => {
+		checkTexts(join(import.meta.dirname, '../../src/i18n'));
+	});
+
 	it('should fall back to the base language, then to English', () => {
 		assert.equal(readTexts('en-GB')['files.title'], 'Files');
 		assert.deepEqual(readTexts('xx'), readTexts('en'));

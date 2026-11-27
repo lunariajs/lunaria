@@ -1,8 +1,9 @@
 import { strict as assert } from 'node:assert';
 import { describe, it } from 'node:test';
+import { withTestRepo } from '../../../../test-utils/index.ts';
 import { findConfigPath, isDefaultConfigPath } from '../../src/config/config.ts';
 import { createLunaria } from '../../src/index.ts';
-import { createConfigFile, getLocalization, sampleValidConfig, withTestRepo } from '../utils.ts';
+import { createConfigFile, getLocalization, sampleValidConfig } from '../utils.ts';
 
 describe('Configuration', () => {
 	it('should load config from a lunaria.config file', async () => {

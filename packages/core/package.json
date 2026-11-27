@@ -50,7 +50,8 @@
   "scripts": {
     "build": "tsc && tsc -p src/dashboard/client",
     "dev": "tsc -p src/dashboard/client && tsc --watch",
-    "test": "tsx --tsconfig tests/tsconfig.json --test \"tests/**/*.test.ts\" \"tests/**/*.test.tsx\""
+    "test": "tsx --tsconfig tests/tsconfig.json --test \"tests/**/*.test.ts\" \"tests/**/*.test.tsx\"",
+    "typecheck": "tsc --noEmit && tsc --noEmit -p src/dashboard/client && tsc --noEmit -p tests/tsconfig.json"
   },
   "dependencies": {
     "consola": "^3.4.2",

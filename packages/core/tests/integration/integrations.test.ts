@@ -1,8 +1,10 @@
 import { strict as assert } from 'node:assert';
 import { describe, it } from 'node:test';
+import { setTimeout as delay } from 'node:timers/promises';
+import { withTestRepo } from '../../../../test-utils/index.ts';
 import { createLunaria } from '../../src/index.ts';
 import type { LunariaIntegration } from '../../src/integrations/types.ts';
-import { getLocalization, sampleValidConfig, withTestRepo } from '../utils.ts';
+import { getLocalization, sampleValidConfig } from '../utils.ts';
 
 describe('Integrations', () => {
 	it('should run setup integrations before creating status', async () => {

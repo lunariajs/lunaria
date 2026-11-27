@@ -1,10 +1,11 @@
 {
-  "extends": "@total-typescript/tsconfig/tsc/no-dom/library-monorepo",
+  "extends": "@total-typescript/tsconfig/tsc/no-dom/library",
   "include": ["src", "src/i18n/*.json"],
   "exclude": ["src/dashboard/client"],
   "compilerOptions": {
     "rootDir": "src",
     "outDir": "dist",
+    "sourceMap": false,
     "lib": ["es2024"],
     "types": ["node"],
     "erasableSyntaxOnly": true,

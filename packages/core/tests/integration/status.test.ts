@@ -1,8 +1,10 @@
 import { strict as assert } from 'node:assert';
 import { describe, it } from 'node:test';
+import { withTestRepo } from '../../../../test-utils/index.ts';
+import type { Locale } from '../../src/config/types.ts';
 import { createLunaria } from '../../src/index.ts';
 import { serializeStatus } from '../../src/status/serialize.ts';
-import { getLocalization, sampleValidConfig, withTestRepo } from '../utils.ts';
+import { getLocalization, sampleValidConfig } from '../utils.ts';
 
 describe('Status', () => {
 	it('should return public git metadata from real commits', async () => {
@@ -62,8 +64,11 @@ describe('Status', () => {
 				status.map(({ source }) => source.path),
 				['src/content/en/guide.mdx', 'src/content/en/other.mdx'],
 			);
-			assert.equal(getLocalization(status[0], 'es').status, 'up-to-date');
-			assert.equal(getLocalization(status[1], 'es').status, 'missing');
+
+			const [guide, other] = status;
+			assert.ok(guide && other);
+			assert.equal(getLocalization(guide, 'es').status, 'up-to-date');
+			assert.equal(getLocalization(other, 'es').status, 'missing');
 			assert.equal(await lunaria.getFileStatus('src/content/en/new.mdx'), undefined);
 		});
 	});
@@ -134,7 +139,6 @@ describe('Status', () => {
 		await withTestRepo(async (repo) => {
 			repo.writeFileTree({ src: { content: { en: { 'guide.mdx': '# Guide\n' } } } });
 			const hash = repo.commitAllChanges('add guide', '2024-03-01T08:15:00Z');
-			repo.runInRepo('git', ['branch', '-M', 'main']);
 
 			const lunaria = await createLunaria({
 				config: sampleValidConfig,
@@ -495,7 +499,10 @@ describe('Status', () => {
 			repo.commitAllChanges('add the guides', '2024-01-01');
 
 			const lunaria = await createLunaria({
-				config: { ...sampleValidConfig, locales: langs.map((lang) => ({ label: lang, lang })) },
+				config: {
+					...sampleValidConfig,
+					locales: langs.map((lang) => ({ label: lang, lang })) as [Locale, ...Locale[]],
+				},
 				logLevel: 'silent',
 			});
 

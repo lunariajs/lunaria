@@ -1,6 +1,7 @@
 packages:
-  - 'packages/**/*'
-  - 'examples/**/*'
+  - 'packages/*'
+  - 'packages/formats/*'
+  - 'examples/*'
   - 'docs'
 
 # @astrojs/astro2tsx depends on @emnapi/core 1.x without declaring @emnapi/runtime, so pnpm can pair it with an

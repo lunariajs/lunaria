@@ -1,9 +1,10 @@
 {
-  "extends": "@total-typescript/tsconfig/tsc/no-dom/library-monorepo",
+  "extends": "@total-typescript/tsconfig/tsc/no-dom/library",
   "include": ["src"],
   "compilerOptions": {
     "rootDir": "src",
     "outDir": "dist",
+    "sourceMap": false,
     "types": ["node"],
     "erasableSyntaxOnly": true,
     "rewriteRelativeImportExtensions": true

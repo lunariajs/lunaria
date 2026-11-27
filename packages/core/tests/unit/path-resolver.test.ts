@@ -1,6 +1,6 @@
 import { strict as assert } from 'node:assert';
 import { describe, it } from 'node:test';
-import type { LunariaConfig } from '../../src/config/types.ts';
+import type { Locale, LunariaConfig } from '../../src/config/types.ts';
 import { createPathResolver } from '../../src/files/paths.ts';
 
 describe('Path resolver', () => {
@@ -189,7 +189,7 @@ describe('Path resolver', () => {
 	});
 
 	it('should only accept parameters named exactly like a placeholder', () => {
-		const locales = [{ label: 'Spanish', lang: 'es' }];
+		const locales: [Locale] = [{ label: 'Spanish', lang: 'es' }];
 
 		assert.throws(
 			() => createPathResolver('docs/:pathname', { label: 'English', lang: 'en' }, locales),
@@ -203,7 +203,7 @@ describe('Path resolver', () => {
 
 	it('should report invalid patterns where they were written', () => {
 		const sourceLocale = { label: 'English', lang: 'en' };
-		const locales = [{ label: 'Spanish', lang: 'es' }];
+		const locales: [Locale] = [{ label: 'Spanish', lang: 'es' }];
 
 		// Positions point to the pattern as written, before `@lang` is replaced.
 		assert.throws(
@@ -280,7 +280,7 @@ describe('Path resolver', () => {
 
 	it('should require the same parameters in the source and locales patterns', () => {
 		const sourceLocale = { label: 'English', lang: 'en', parameters: { tag: 'en' } };
-		const locales = [{ label: 'Spanish', lang: 'es', parameters: { tag: 'es' } }];
+		const locales: [Locale] = [{ label: 'Spanish', lang: 'es', parameters: { tag: 'es' } }];
 
 		assert.throws(
 			() =>

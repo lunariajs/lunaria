@@ -3,9 +3,10 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, it } from 'node:test';
 import { pathToFileURL } from 'node:url';
+import { withTestRepo } from '../../../../test-utils/index.ts';
 import { validateFinalConfig } from '../../src/config/config.ts';
 import { LunariaGitInstance } from '../../src/status/git.ts';
-import { createConfigFile, runCli, sampleValidConfig, withTestRepo } from '../utils.ts';
+import { createConfigFile, runCli, sampleValidConfig } from '../utils.ts';
 
 describe('Shallow repositories', () => {
 	it('should refuse to compute the status until the full history is available', async () => {

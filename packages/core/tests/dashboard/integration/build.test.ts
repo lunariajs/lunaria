@@ -1,34 +1,20 @@
 import { strict as assert } from 'node:assert';
-import { spawnSync } from 'node:child_process';
-import {
-	existsSync,
-	mkdirSync,
-	mkdtempSync,
-	readdirSync,
-	readFileSync,
-	rmSync,
-	writeFileSync,
-} from 'node:fs';
-import { tmpdir } from 'node:os';
-import { dirname, join } from 'node:path';
+import { existsSync, readdirSync, readFileSync, rmSync } from 'node:fs';
+import { join } from 'node:path';
 import { after, describe, it } from 'node:test';
+import { makeTestRepo, withTestRepo } from '../../../../../test-utils/index.ts';
 import { buildDashboard, getFilePageHref } from '../../../src/dashboard/index.ts';
 import { createLunaria } from '../../../src/index.ts';
-import { cliPath, sampleValidConfig, withTestRepo } from '../../utils.ts';
+import { runCli, sampleValidConfig } from '../../utils.ts';
 
 describe('Dashboard build', () => {
-	const project = mkdtempSync(join(tmpdir(), 'lunaria-dashboard-'));
-	const run = (command: string, args: string[]) =>
-		spawnSync(command, args, {
-			cwd: project,
-			encoding: 'utf8',
-			env: { ...process.env, GIT_COMMITTER_DATE: '2026-11-01T00:00:00Z' },
-		});
+	const repo = makeTestRepo();
+	const project = repo.getRepoPath();
 
-	after(() => rmSync(project, { recursive: true, force: true, maxRetries: 5 }));
+	after(() => repo.cleanup());
 
 	it('should build the site with `lunaria build`', () => {
-		for (const [path, contents] of Object.entries({
+		repo.writeFileTree({
 			'src/content/en/guides/a b.mdx': '# A page\n',
 			'src/content/es/guides/a b.mdx': '# Una página\n',
 			'src/content/en/index.mdx': '# Home\n',
@@ -48,19 +34,10 @@ describe('Dashboard build', () => {
 	dashboard: { title: 'Example Docs', basesToHide: ['src/content/en/'], customCss: ['./custom.css'], logo: { light: './brand/light.svg', dark: './brand/dark.svg' }, favicon: './brand/light.svg' },
 };
 `,
-		})) {
-			mkdirSync(dirname(join(project, path)), { recursive: true });
-			writeFileSync(join(project, path), contents);
-		}
+		});
+		repo.commitAllChanges('Add <docs>', '2026-11-01T00:00:00Z');
 
-		run('git', ['init', '--initial-branch', 'main']);
-		run('git', ['config', 'user.name', 'lunaria-test']);
-		run('git', ['config', 'user.email', 'lunaria-test@example.com']);
-		run('git', ['config', 'commit.gpgsign', 'false']);
-		run('git', ['add', '-A']);
-		run('git', ['commit', '-m', 'Add <docs>', '--date', '2026-11-01T00:00:00Z']);
-
-		const build = run(process.execPath, [cliPath, 'build']);
+		const build = runCli(project, ['build']);
 		assert.equal(build.status, 0, build.stderr + build.stdout);
 
 		const outDir = join(project, 'dist', 'lunaria');
@@ -168,13 +145,15 @@ describe('Dashboard build', () => {
 	});
 
 	it('should build everything on one page with the one-page layout', () => {
-		const config = join(project, 'lunaria.config.mjs');
-		writeFileSync(
-			config,
-			readFileSync(config, 'utf8').replace('dashboard: {', "dashboard: { layout: 'one-page',"),
+		repo.writeFile(
+			'lunaria.config.mjs',
+			readFileSync(repo.getFilePath('lunaria.config.mjs'), 'utf8').replace(
+				'dashboard: {',
+				"dashboard: { layout: 'one-page',",
+			),
 		);
 
-		const build = run(process.execPath, [cliPath, 'build']);
+		const build = runCli(project, ['build']);
 		assert.equal(build.status, 0, build.stderr + build.stdout);
 
 		const outDir = join(project, 'dist', 'lunaria');
@@ -200,8 +179,7 @@ describe('Dashboard build', () => {
 	});
 
 	it('should build the slots and overrides of the configuration into its pages', () => {
-		const config = join(project, 'lunaria.config.mjs');
-		// Core is loaded from its source, as it is not installed in the project.
+		// Core isn't installed in the project, so it's imported from its source.
 		const core = JSON.stringify(new URL('../../../src/index.ts', import.meta.url).href);
 
 		const dashboard = (overrides: string) => `import { html } from ${core};
@@ -220,13 +198,13 @@ export default {
 };
 `;
 
-		writeFileSync(
-			config,
+		repo.writeFile(
+			'lunaria.config.mjs',
 			dashboard(`footer: async ({ defaultContent }) => html\`\${defaultContent}<p>Sponsors</p>\`,
 			starters: ({ page }) => \`Start <here>, in \${page.locale.label}\`,`),
 		);
 
-		const build = run(process.execPath, [cliPath, 'build']);
+		const build = runCli(project, ['build']);
 		assert.equal(build.status, 0, build.stderr + build.stdout);
 
 		const outDir = join(project, 'dist', 'lunaria');
@@ -250,30 +228,32 @@ export default {
 		assert.ok(locale.includes('Start &lt;here&gt;, in Español'));
 		assert.ok(!locale.includes('Good files to start with'));
 
-		writeFileSync(
-			config,
+		repo.writeFile(
+			'lunaria.config.mjs',
 			dashboard(`editor: () => {
 				throw new Error('No editor today');
 			},`),
 		);
 
-		const failed = run(process.execPath, [cliPath, 'build']);
+		const failed = runCli(project, ['build']);
 		assert.notEqual(failed.status, 0, failed.stderr + failed.stdout);
 		assert.match(failed.stderr, /editor/);
 		assert.match(failed.stderr, /No editor today/);
 
-		// The status is the one of every page, so a part that puts it in another order is stopped.
-		writeFileSync(config, dashboard(`footer: ({ status }) => String(status.reverse().length),`));
+		// Every page shares the status, so a part that reorders it fails the build.
+		repo.writeFile(
+			'lunaria.config.mjs',
+			dashboard(`footer: ({ status }) => String(status.reverse().length),`),
+		);
 
-		const changed = run(process.execPath, [cliPath, 'build']);
+		const changed = runCli(project, ['build']);
 		assert.notEqual(changed.status, 0, changed.stderr + changed.stdout);
 		assert.match(changed.stderr, /footer/);
 	});
 
 	it('should build the JSX components that the configuration imports', () => {
-		mkdirSync(join(project, 'components'), { recursive: true });
-		writeFileSync(
-			join(project, 'components', 'banner.tsx'),
+		repo.writeFile(
+			'components/banner.tsx',
 			`import type { DashboardContext } from '@lunariajs/core';
 
 const Later = async ({ text }: { text: string }) => <b>{await Promise.resolve(text)}</b>;
@@ -290,8 +270,8 @@ export default function Banner({ page }: DashboardContext) {
 
 		// Node can load an `.mjs` configuration itself, without Lunaria's JSX settings.
 		rmSync(join(project, 'lunaria.config.mjs'), { force: true });
-		writeFileSync(
-			join(project, 'lunaria.config.ts'),
+		repo.writeFile(
+			'lunaria.config.ts',
 			`import Banner from './components/banner.tsx';
 
 export default {
@@ -304,7 +284,7 @@ export default {
 `,
 		);
 
-		const build = run(process.execPath, [cliPath, 'build']);
+		const build = runCli(project, ['build']);
 		assert.equal(build.status, 0, build.stderr + build.stdout);
 
 		const overview = readFileSync(join(project, 'dist', 'lunaria', 'index.html'), 'utf8');

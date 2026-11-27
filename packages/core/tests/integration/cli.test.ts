@@ -7,7 +7,8 @@ import { networkInterfaces } from 'node:os';
 import { join } from 'node:path';
 import { describe, it } from 'node:test';
 import { stripVTControlCharacters } from 'node:util';
-import { createConfigFile, runCli, sampleValidConfig, startPreview, withTestRepo } from '../utils.ts';
+import { withTestRepo } from '../../../../test-utils/index.ts';
+import { createConfigFile, runCli, sampleValidConfig, startPreview } from '../utils.ts';
 
 describe('CLI', () => {
 	it('should build the status and dashboard to disk', async () => {

@@ -1,7 +1,14 @@
 {
   "$schema": "https://biomejs.dev/schemas/2.6.6/schema.json",
   "files": {
-    "includes": ["packages/**", "examples/**", "docs/**", "!dist/", "!**/CHANGELOG.md"]
+    "includes": [
+      "packages/**",
+      "examples/**",
+      "docs/**",
+      "test-utils/**",
+      "!dist/",
+      "!**/CHANGELOG.md"
+    ]
   },
   "assist": { "actions": { "source": { "organizeImports": "on" } } },
   "formatter": {

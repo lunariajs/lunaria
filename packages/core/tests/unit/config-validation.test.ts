@@ -1,6 +1,7 @@
 import { strict as assert } from 'node:assert';
 import { describe, it } from 'node:test';
 import { validateFinalConfig, validateInitialConfig } from '../../src/config/config.ts';
+import type { Locale } from '../../src/config/types.ts';
 import { sampleValidConfig } from '../utils.ts';
 
 describe('Configuration validation', () => {
@@ -40,7 +41,7 @@ describe('Configuration validation', () => {
 					basesToHide: ['src/content/'],
 					customCss: ['./custom.css'],
 					favicon: './favicon.svg',
-					ui: { lang: 'en', dir: 'ltr', 'statusByLocale.heading': 'By locale' },
+					ui: { lang: 'en', dir: 'ltr', 'statusByLocale.heading': 'By locale' } as never,
 				},
 			}),
 		);
@@ -209,7 +210,7 @@ describe('Configuration validation', () => {
 		const withParameters = (parameters: Record<string, string>) => ({
 			...sampleValidConfig,
 			sourceLocale: { lang: 'en', label: 'English', parameters },
-			locales: [{ label: 'Spanish', lang: 'es', parameters }],
+			locales: [{ label: 'Spanish', lang: 'es', parameters }] as [Locale],
 		});
 
 		// `@my-tag` would be read as `@my` followed by `-tag`.

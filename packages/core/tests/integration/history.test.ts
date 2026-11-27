@@ -4,9 +4,10 @@ import { readdirSync } from 'node:fs';
 import { availableParallelism } from 'node:os';
 import { sep } from 'node:path';
 import { describe, it } from 'node:test';
+import { type makeTestRepo, withTestRepo } from '../../../../test-utils/index.ts';
 import { createLunaria } from '../../src/index.ts';
 import type { CompleteLunariaUserConfig } from '../../src/integrations/types.ts';
-import { sampleValidConfig, withTestRepo } from '../utils.ts';
+import { sampleValidConfig } from '../utils.ts';
 
 describe('History', () => {
 	const config = {

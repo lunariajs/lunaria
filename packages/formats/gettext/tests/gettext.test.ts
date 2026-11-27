@@ -1,10 +1,7 @@
 import { strict as assert } from 'node:assert';
-import { spawnSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
 import { describe, it } from 'node:test';
 import { createLunaria } from '@lunariajs/core';
+import { withTestRepo } from '../../../../test-utils/index.ts';
 import gettext from '../src/index.ts';
 
 describe('Gettext', () => {
@@ -311,34 +308,14 @@ describe('Gettext', () => {
 	});
 
 	it('should tell Lunaria which keys a PO dictionary misses', async () => {
-		const repo = realpathSync(mkdtempSync(join(tmpdir(), 'lunaria-gettext-')));
-		const git = (...args: string[]) => {
-			const result = spawnSync('git', args, { cwd: repo, encoding: 'utf8' });
-			assert.equal(result.status, 0, result.stderr);
-		};
-		const root = process.cwd();
-
-		try {
-			for (const [lang, contents] of [
-				// The source has a text for every message, and none of them is fuzzy.
-				['en', template.replace('#, fuzzy\n', '').replaceAll('msgstr ""', 'msgstr "English"')],
-				['es', translation],
-			] as const) {
-				mkdirSync(join(repo, 'locales', lang), { recursive: true });
-				writeFileSync(join(repo, 'locales', lang, 'messages.po'), contents);
-			}
-			git('init');
-			git('add', '-A');
-			git(
-				'-c',
-				'user.name=lunaria-test',
-				'-c',
-				'user.email=test@example.com',
-				'commit',
-				'-m',
-				'add',
+		await withTestRepo(async (repo) => {
+			// The source has a text for every message, and none of them is fuzzy.
+			repo.writeFile(
+				'locales/en/messages.po',
+				template.replace('#, fuzzy\n', '').replaceAll('msgstr ""', 'msgstr "English"'),
 			);
-			process.chdir(repo);
+			repo.writeFile('locales/es/messages.po', translation);
+			repo.commitAllChanges('add', '2024-01-01');
 
 			const lunaria = await createLunaria({
 				logLevel: 'silent',
@@ -361,10 +338,6 @@ describe('Gettext', () => {
 
 			assert.ok(localization?.status !== 'missing' && localization?.type === 'dictionary');
 			assert.deepEqual(localization.missingKeys, [['Untranslated'], ['Maybe']]);
-		} finally {
-			process.chdir(root);
-			// A Git process that just ended can hold its folder for a moment on Windows.
-			rmSync(repo, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
-		}
+		});
 	});
 });
