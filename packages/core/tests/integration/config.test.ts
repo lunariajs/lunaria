@@ -1,7 +1,7 @@
 import { strict as assert } from 'node:assert';
 import { describe, it } from 'node:test';
 import { withTestRepo } from '../../../../test-utils/index.ts';
-import { findConfigPath, isDefaultConfigPath } from '../../src/config/config.ts';
+import { findConfigPath, isDefaultConfigPath, loadConfig } from '../../src/config/config.ts';
 import { createLunaria } from '../../src/index.ts';
 import { createConfigFile, getLocalization, sampleValidConfig } from '../utils.ts';
 
@@ -40,6 +40,28 @@ describe('Configuration', () => {
 			);
 		});
 	});
+
+	it('should read the config and what it imports again on each load', async () => {
+		await withTestRepo(async (repo) => {
+			// Like a dev server reloading a changed config in the same process.
+			const writeLocales = (label: string) =>
+				repo.writeFile(
+					'locales.ts',
+					`export const locales = [{ label: ${JSON.stringify(label)}, lang: 'es' }];\n`,
+				);
+
+			writeLocales('Spanish');
+			repo.writeFile(
+				'lunaria.config.ts',
+				`import { locales } from './locales.ts';\nexport default { ...${JSON.stringify(sampleValidConfig)}, locales };\n`,
+			);
+
+			assert.equal((await loadConfig()).locales?.[0]?.label, 'Spanish');
+			writeLocales('Español');
+			assert.equal((await loadConfig()).locales?.[0]?.label, 'Español');
+		});
+	});
+
 	it('should find the config file that is loaded automatically', async () => {
 		await withTestRepo(async (repo) => {
 			assert.equal(await findConfigPath(), undefined);

@@ -54,6 +54,8 @@ export async function loadConfig(customPath?: string) {
 	const jiti = createJiti(import.meta.url, {
 		// Bun would load components with its own JSX settings, often React's.
 		tryNative: false,
+		// A dev server loads the config again after a change.
+		moduleCache: false,
 		jsx: { runtime: 'automatic', importSource: '@lunariajs/core', throwIfNamespace: false },
 		alias: {
 			'@lunariajs/core/jsx-runtime': fileURLToPath(
