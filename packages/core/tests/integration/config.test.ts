@@ -69,7 +69,7 @@ describe('Configuration', () => {
 			repo.writeFile('lunaria.config.ts', createConfigFile(sampleValidConfig));
 			repo.writeFile('lunaria.config.mjs', createConfigFile(sampleValidConfig));
 
-			// The most likely extensions take precedence, in the same order used by `loadConfig()`.
+			// The most likely extensions come first, in the same order `loadConfig()` uses.
 			assert.equal(await findConfigPath(), repo.getFilePath('lunaria.config.mjs'));
 			assert.equal(
 				await findConfigPath('./lunaria.config.ts'),

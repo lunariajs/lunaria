@@ -15,9 +15,15 @@ import { createPathResolver } from './files/paths.ts';
 import type { PathResolver } from './files/types.ts';
 import { runSetupHook } from './integrations/integrations.ts';
 import { readSourceChanges } from './status/changes.ts';
-import { LunariaGitInstance } from './status/git.ts';
-import { getDictionaryKeys, getMissingDictionaryKeys } from './status/status.ts';
+import { findLatestTrackedCommit, LunariaGitInstance } from './status/git.ts';
+import {
+	findMissingKeys,
+	getDictionaryKeys,
+	mergeBaseDictionaries,
+	readDictionary,
+} from './status/status.ts';
 import type {
+	Dictionary,
 	LunariaStatus,
 	SourceChanges,
 	StatusEntry,
@@ -55,32 +61,21 @@ export class Lunaria {
 	readonly config: LunariaConfig;
 	git: LunariaGitInstance;
 	#logger: ConsolaInstance;
-	#cwd: string;
-	/** Path resolvers by pattern, so each pattern is only parsed once. */
 	#pathResolvers = new Map<string, PathResolver>();
 	#sourceChanges = new WeakMap<StatusEntry, ReturnType<Lunaria['getSourceChanges']>>();
 
-	constructor(
-		config: LunariaConfig,
-		git: LunariaGitInstance,
-		logger: ConsolaInstance,
-		cwd: string,
-	) {
+	/** @internal Use `createLunaria()`. */
+	constructor(config: LunariaConfig, git: LunariaGitInstance, logger: ConsolaInstance) {
 		this.config = config;
 		this.git = git;
 		this.#logger = logger;
-		this.#cwd = cwd;
 	}
 
-	/** Returns an array of the source path of all tracked files. */
+	/** Returns an array with the source path of every tracked file. */
 	async getSourcePaths() {
-		const { files } = this.config;
-
 		const sourcePaths: string[] = [];
 
-		for (const entry of files) {
-			const { include, exclude, pattern } = entry;
-
+		for (const { include, exclude, pattern } of this.config.files) {
 			this.#logger.debug(
 				`Processing files with pattern: ${
 					typeof pattern === 'string'
@@ -89,25 +84,14 @@ export class Lunaria {
 				}`,
 			);
 
-			// Paths that were filtered out by not matching the source pattern.
-			// We keep track of those to warn the user about them.
-			const filteredOutPaths: string[] = [];
-
 			const { isSourcePath } = this.getPathResolver(pattern);
-
-			const globbedPaths = (
-				await glob(include, {
-					expandDirectories: false,
-					ignore: exclude,
-					cwd: this.#cwd,
-				})
-			).filter((path) => {
-				if (!isSourcePath(path)) {
-					filteredOutPaths.push(path);
-					return false;
-				}
-				return true;
+			const paths = await glob(include, {
+				expandDirectories: false,
+				ignore: exclude,
+				cwd: this.git.cwd,
 			});
+
+			const filteredOutPaths = paths.filter((path) => !isSourcePath(path));
 
 			if (filteredOutPaths.length > 0) {
 				this.#logger.warn(
@@ -119,10 +103,9 @@ export class Lunaria {
 				);
 			}
 
-			const sortedPaths = globbedPaths.sort((a, b) => a.localeCompare(b));
-			for (const path of sortedPaths) {
-				sourcePaths.push(path);
-			}
+			sourcePaths.push(
+				...paths.filter((path) => isSourcePath(path)).sort((a, b) => a.localeCompare(b)),
+			);
 		}
 
 		// More than one entry can match a file.
@@ -137,7 +120,7 @@ export class Lunaria {
 
 		// Kept in source path order, so the status is stable between builds. Ten files at a time,
 		// since all at once can open more files than the system allows a process.
-		const entries = new Array<Awaited<ReturnType<Lunaria['getFileStatus']>>>(sourcePaths.length);
+		const entries = new Array<StatusEntry | undefined>(sourcePaths.length);
 		const paths = sourcePaths.entries();
 
 		await Promise.all(
@@ -149,6 +132,10 @@ export class Lunaria {
 		return entries.filter((entry) => entry !== undefined);
 	}
 
+	/**
+	 * Takes the path of a source or a localization. Returns `undefined` when no `files` entry matches
+	 * it, or when its source is missing, not localizable or not committed.
+	 */
 	async getFileStatus(path: string) {
 		await this.git.refreshHistory();
 
@@ -193,10 +180,8 @@ export class Lunaria {
 		return this.config.files.find((file) => {
 			const { isSourcePath, isLocalesPath, toPath } = this.getPathResolver(file.pattern);
 
-			// To certify an entry matches fully, we have to first check if the path does match the existing
-			// pattern for that entry, then we convert the path to the source path and check if it matches
-			// against `include` and `exclude` properties. Otherwise, patterns could be matched incorrectly
-			// by matching only partially.
+			// A pattern can match only part of a path, so we also check its source path against `include`
+			// and `exclude`.
 			try {
 				if (!isSourcePath(path) && !isLocalesPath(path)) return false;
 
@@ -205,7 +190,6 @@ export class Lunaria {
 					ignore: file.exclude,
 				});
 			} catch {
-				// If it fails to match, we assume it's not the respective `files` config and return false.
 				return false;
 			}
 		});
@@ -225,18 +209,17 @@ export class Lunaria {
 		const fsPath = this.#getFsPath(path);
 
 		return getDictionaryKeys(
-			{ fsPath, contents: contents ?? (await readTextFile(fsPath)) },
+			await readDictionary(
+				fsPath,
+				contents ?? (await readTextFile(fsPath)),
+				this.config.dictionary.formats,
+			),
 			entry?.type === 'dictionary' ? entry.optionalKeys : undefined,
-			this.config.dictionary.formats,
 		);
 	}
 
-	/** Gets a file system path compatible with `external: true` repositories. */
 	#getFsPath(path: string) {
-		if (this.config.external) {
-			return join(this.#cwd, path);
-		}
-		return path;
+		return this.config.external ? join(this.git.cwd, path) : path;
 	}
 
 	#isFileLocalizable(path: string, contents: string) {
@@ -244,7 +227,6 @@ export class Lunaria {
 		if (!/\.(md|markdown|mdx|mdoc)$/.test(path)) return true;
 
 		const localizableProperty = this.config.tracking.localizableProperty;
-		// If no localizableProperty is specified, all files are supposed to be localizable.
 		if (!localizableProperty) return true;
 
 		const [, frontmatter = ''] = /^---\r?\n([\s\S]*?)\r?\n---/.exec(contents) ?? [];
@@ -259,140 +241,130 @@ export class Lunaria {
 	}
 
 	async #getFileData(path: string, lang: string) {
-		const { sourceLocale } = this.config;
-		const fsPath = this.#getFsPath(path);
+		const isSource = lang === this.config.sourceLocale.lang;
+		const contents = await readTextFile(this.#getFsPath(path)).catch((error: unknown) => {
+			if ((error as NodeJS.ErrnoException).code === 'ENOENT') return undefined;
+			throw error;
+		});
 
-		// In case a source path is passed, we error out if the file doesn't exist
-		// since otherwise there's no way any status can be made out of it.
-		if (!(await exists(fsPath))) {
-			if (lang === sourceLocale.lang) this.#logger.debug(FileNotFound.message(path));
+		// A localization that isn't there is missing, and a source that isn't there has no status.
+		if (contents === undefined) {
+			if (isSource) this.#logger.debug(FileNotFound(path));
 			return undefined;
 		}
 
-		const contents = await readTextFile(fsPath);
-		// We only check if the source file is localizable, all other locales are automatically considered localizable.
-		const isLocalizable =
-			lang === sourceLocale.lang ? this.#isFileLocalizable(path, contents) : true;
-
-		if (!isLocalizable) {
+		// Only the source decides whether a file is localizable.
+		if (isSource && !this.#isFileLocalizable(path, contents)) {
 			this.#logger.debug(
 				`The file \`${path}\` is being tracked but is not localizable. The frontmatter property \`${this.config.tracking.localizableProperty}\` needs to be \`true\` to get a status for this file.`,
 			);
 			return undefined;
 		}
 
+		const commits = await this.git.getFileCommits(path);
+		const [latestCommit] = commits;
+
 		// A file with no commits has no history to compare yet, like one just added in a dev server.
-		if ((await this.git.getFileCommits(path)).length === 0) {
+		if (!latestCommit) {
 			this.#logger.warn(
-				`The file \`${path}\` is tracked but not committed yet, so it is left out of the status until it is.${lang === sourceLocale.lang ? '' : ' Until then, its locale counts it as missing.'}`,
+				`The file \`${path}\` is tracked but not committed yet, so it is left out of the status until it is.${isSource ? '' : ' Until then, its locale counts it as missing.'}`,
 			);
 			return undefined;
 		}
 
-		const git = await this.git.getFileLatestCommits(path);
-
-		return { path, contents, lang, git };
+		return {
+			path,
+			contents,
+			lang,
+			git: {
+				latestCommit,
+				// When every commit of the file was ignored, its latest one counts as tracked.
+				latestTrackedCommit:
+					findLatestTrackedCommit(this.config.tracking, path, commits) ?? latestCommit,
+			},
+		};
 	}
 
-	async #getFileStatus(path: string) {
+	async #getFileStatus(path: string): Promise<StatusEntry | undefined> {
 		const entry = this.findFilesEntry(path);
-
 		if (!entry) {
-			this.#logger.debug(FilesEntryNotFound.message(path));
+			this.#logger.debug(FilesEntryNotFound(path));
 			return undefined;
 		}
 
-		// The method accepts a path for either the source or another locale's path,
-		// therefore we have to make sure to convert the `path` to the source locale's `path`.
+		const { sourceLocale, locales, dictionary } = this.config;
 		const { isSourcePath, toPath } = this.getPathResolver(entry.pattern);
-		const sourcePath = isSourcePath(path) ? path : toPath(path, this.config.sourceLocale.lang);
+		const sourcePath = isSourcePath(path) ? path : toPath(path, sourceLocale.lang);
+		const source = await this.#getFileData(sourcePath, sourceLocale.lang);
+		if (!source) return undefined;
 
-		const sourceFileData = await this.#getFileData(sourcePath, this.config.sourceLocale.lang);
-		if (!sourceFileData) return undefined;
+		// The source of a dictionary is read once for all its locales, and so is each merge base.
+		const sourceDictionary =
+			entry.type === 'dictionary'
+				? await readDictionary(this.#getFsPath(sourcePath), source.contents, dictionary.formats)
+				: undefined;
+		const bases = new Map<string, Promise<Dictionary>>();
 
-		const localizations: StatusLocalizationEntry[] = [];
+		const localizations = await Promise.all(
+			locales.map(async ({ lang }): Promise<StatusLocalizationEntry> => {
+				const localePath = toPath(sourcePath, lang);
+				const localization = await this.#getFileData(localePath, lang);
+				if (!localization) return { lang, path: localePath, status: 'missing' };
 
-		// One after the other, so they are listed in the order of the locales.
-		for (const { lang } of this.config.locales) {
-			const localePath = toPath(sourcePath, lang);
-			const localeFileData = await this.#getFileData(localePath, lang);
+				const isOutdated =
+					source.git.latestTrackedCommit.date > localization.git.latestTrackedCommit.date;
 
-			if (!localeFileData) {
-				localizations.push({
-					lang: lang,
-					path: localePath,
-					status: 'missing',
-				});
-				continue;
-			}
-
-			// Outdatedness is defined when the latest tracked (that is, considered by Lunaria)
-			// commit in the source file is newer than the latest tracked commit in the localized file.
-			const isOutdated =
-				sourceFileData.git.latestTrackedCommit.date > localeFileData.git.latestTrackedCommit.date;
-
-			const entryTypeData = async () => {
-				if (entry.type === 'dictionary') {
-					// Resolve base locale dictionaries needed for merging, if set.
-					const baseLangs = entry.merge?.[lang];
-					const baseDictionaries = baseLangs
-						? await Promise.all(
-								baseLangs.map(async (baseLang) => {
-									const basePath = toPath(sourcePath, baseLang);
-									const baseFsPath = this.#getFsPath(basePath);
-
-									if (!(await exists(baseFsPath))) {
-										throw new Error(FileNotFound.message(basePath));
-									}
-
-									const baseContents = await readTextFile(baseFsPath);
-									return { fsPath: baseFsPath, contents: baseContents };
-								}),
-							)
-						: undefined;
-
-					const missingKeys = await getMissingDictionaryKeys(
-						{
-							fsPath: this.#getFsPath(sourceFileData.path),
-							contents: sourceFileData.contents,
-						},
-						{
-							fsPath: this.#getFsPath(localeFileData.path),
-							contents: localeFileData.contents,
-						},
-						baseDictionaries,
-						entry.optionalKeys,
-						this.config.dictionary.formats,
-					);
-
+				if (entry.type !== 'dictionary' || !sourceDictionary) {
 					return {
-						type: 'dictionary' as const,
-						missingKeys,
+						...localization,
+						status: isOutdated ? 'outdated' : 'up-to-date',
+						type: 'universal',
 					};
 				}
-				return { type: 'universal' as const };
-			};
 
-			const typeData = await entryTypeData();
+				// The keys of the locales it is merged with count as its own, like those of `es` for `es-419`.
+				const merged = await Promise.all(
+					(entry.merge?.[lang] ?? []).map((baseLang) => {
+						const basePath = toPath(sourcePath, baseLang);
+						const baseFsPath = this.#getFsPath(basePath);
+						const base =
+							bases.get(baseLang) ??
+							readTextFile(baseFsPath).then(
+								(contents) => readDictionary(baseFsPath, contents, dictionary.formats),
+								() => {
+									throw new Error(FileNotFound(basePath));
+								},
+							);
 
-			localizations.push({
-				...localeFileData,
-				// A dictionary is also outdated while it misses keys, whichever file changed last.
-				status:
-					isOutdated || (typeData.type === 'dictionary' && typeData.missingKeys.length > 0)
-						? 'outdated'
-						: 'up-to-date',
-				...typeData,
-			});
-		}
+						bases.set(baseLang, base);
+						return base;
+					}),
+				);
 
-		return {
-			...entry,
-			source: {
-				...sourceFileData,
-			},
-			localizations,
-		};
+				const missingKeys = findMissingKeys(
+					entry.optionalKeys,
+					sourceDictionary,
+					mergeBaseDictionaries(
+						await readDictionary(
+							this.#getFsPath(localePath),
+							localization.contents,
+							dictionary.formats,
+						),
+						merged,
+					),
+				);
+
+				return {
+					...localization,
+					// A dictionary is also outdated while it misses keys, whichever file changed last.
+					status: isOutdated || missingKeys.length > 0 ? 'outdated' : 'up-to-date',
+					type: 'dictionary',
+					missingKeys,
+				};
+			}),
+		);
+
+		return { ...entry, source, localizations };
 	}
 }
 
@@ -406,70 +378,41 @@ export async function createLunaria(opts?: LunariaOpts) {
 		logger,
 	);
 
-	const lunariaGit = new LunariaGitInstance(config);
+	const git = new LunariaGitInstance(config);
 
-	// Shallow clones don't contain the commit history needed to compare source and localized files.
-	// Lunaria intentionally does not unshallow given some hosting platforms disallow it, and instead
-	// we automatically handle it on a per-platform basis.
-	if (!config.external && (await lunariaGit.isShallowRepository())) {
-		throw new Error(ShallowRepositoryFound.message);
-	}
+	if (config.external) {
+		const { cloneDir, repository } = config;
+		// `owner/name` as a folder name.
+		const clonePath = resolve(cloneDir, repository.name.replace('/', '-'));
+		const rootPath = join(clonePath, repository.rootDir);
 
-	// TODO: Refactor this so its easier to add new platforms later.
-	// Netlify does a blobless clone, meaning we have to fetch the blobs to ensure it can access all files.
-	if (process.env.NETLIFY) {
-		logger.info('Netlify deployment detected. Missing blobs will be fetched.');
-		await lunariaGit.run(['fetch', '--refetch', '--no-filter']);
-	}
+		// A full clone, since the status reads the contents of the files, like for `localizableProperty`.
+		if (await exists(clonePath)) {
+			git.cwd = clonePath;
+			await git.run(['pull']);
+		} else {
+			logger.start("External repository is enabled. Cloning repository's contents...");
+			await git.run(['clone', createGitHostingLinks(repository).clone(), clonePath]);
+		}
 
-	if (process.env.VERCEL) {
-		logger.info('Vercel deployment detected. Missing blobs will be fetched.');
-		await lunariaGit.run(['fetch', '--refetch', '--no-filter']);
-	}
+		// Git fails in a folder that isn't there as if Git itself were missing.
+		if (!(await exists(rootPath))) {
+			throw new Error(RootDirNotFound(repository.rootDir, clonePath));
+		}
 
-	const cwd = config.external
-		? await handleExternalRepository(config, logger, lunariaGit)
-		: process.cwd();
-
-	return new Lunaria(config, lunariaGit, logger, cwd);
-}
-
-// TODO: Using an external repo seems to introduce some sort of performance gains, this should be tested to ensure
-// its not a bug e.g. not being able to read certain files or the git history not being complete and missing commits
-// that are necessary for the status to be accurate.
-async function handleExternalRepository(
-	config: LunariaConfig,
-	logger: ConsolaInstance,
-	git: LunariaGitInstance,
-) {
-	const { cloneDir, repository } = config;
-	const { name, hosting, rootDir } = repository;
-
-	// The name can contain a slash, which is not allowed in a directory name.
-	const safeName = name.replace('/', '-');
-	const clonePath = resolve(cloneDir, safeName);
-
-	// We need to prepend the root directory so it works in monorepos.
-	// TODO: Test if this causes any issues in non-monorepo contexts.
-	const monorepoSafePath = join(clonePath, rootDir);
-
-	// The external repository has to be a full clone since we need the source contents for features like using `localizableProperty`.
-	if (!(await exists(clonePath))) {
-		// TODO: Implement a way to support private repositories.
-		logger.start("External repository is enabled. Cloning repository's contents...");
-		await git.run(['clone', `https://${hosting}.com/${name}.git`, clonePath]);
+		git.cwd = rootPath;
 	} else {
-		git.cwd = clonePath;
-		await git.run(['pull']);
+		// Shallow clones don't have the commit history we need. We don't unshallow them, since some
+		// hosting platforms don't allow it.
+		if (await git.isShallowRepository()) throw new Error(ShallowRepositoryFound);
+
+		// Netlify and Vercel clone without the contents of files.
+		const platform = process.env.NETLIFY ? 'Netlify' : process.env.VERCEL ? 'Vercel' : undefined;
+		if (platform) {
+			logger.info(`${platform} deployment detected. Missing blobs will be fetched.`);
+			await git.run(['fetch', '--refetch', '--no-filter']);
+		}
 	}
 
-	// Git can't run in a directory that is not there, and fails as if Git itself was missing.
-	if (!(await exists(monorepoSafePath))) {
-		throw new Error(RootDirNotFound.message(rootDir, clonePath));
-	}
-
-	// We need to change the working directory to the cloned repository, so all git commands are executed in the correct context.
-	git.cwd = monorepoSafePath;
-
-	return monorepoSafePath;
+	return new Lunaria(config, git, logger);
 }

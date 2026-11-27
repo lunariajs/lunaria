@@ -25,7 +25,7 @@ describe('Source history', () => {
 	} as unknown as Lunaria['git'];
 
 	// `getSourceChanges()` only reads this from the instance.
-	const withGit = (answers: Lunaria['git']) => new Lunaria({} as never, answers, {} as never, '');
+	const withGit = (answers: Lunaria['git']) => new Lunaria({} as never, answers, {} as never);
 
 	it('should list the source commits since each localization was last updated', async () => {
 		const entry = makeEntry({

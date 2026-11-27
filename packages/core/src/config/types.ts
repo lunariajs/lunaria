@@ -10,18 +10,14 @@ type BaseFile = {
 	pattern: Pattern;
 };
 
-export type UniversalFileEntry = 'universal';
-export type DictionaryFileEntry = 'dictionary';
-export type EntryFileType = UniversalFileEntry | DictionaryFileEntry;
-
-export type Merge = Record<string, [string, ...string[]]>;
 export type OptionalKeys = { [k: string]: boolean | OptionalKeys };
 
 export type File =
-	| (BaseFile & { type: UniversalFileEntry })
+	| (BaseFile & { type: 'universal' })
 	| (BaseFile & {
-			type: DictionaryFileEntry;
-			merge?: Merge;
+			type: 'dictionary';
+			/** For each `lang`, the locales whose keys also count for it, like `{ 'es-419': ['es'] }`. */
+			merge?: Record<string, [string, ...string[]]>;
 			optionalKeys?: OptionalKeys;
 	  });
 

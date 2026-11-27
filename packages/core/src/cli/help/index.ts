@@ -1,8 +1,8 @@
 import { colors } from 'consola/utils';
 import { logger } from '../console.ts';
-import type { CLI } from '../types.ts';
+import type { Command, Option } from '../types.ts';
 
-export function help(cli: CLI, command?: string) {
+export function help(cli: { commands: Command[]; options: Option[] }, command?: string) {
 	const output = [];
 
 	const linebreak = () => '';
@@ -68,16 +68,11 @@ function calculateTablePadding(rows: [string, string][]) {
 
 function table(rows: [string, string][], { padding }: { padding: number }) {
 	const split = process.stdout.columns < 60;
-	let raw = '';
 
-	for (const row of rows) {
-		if (split) {
-			raw += `    ${row[0]}\n    `;
-		} else {
-			raw += `${row[0]}`.padStart(padding);
-		}
-		raw += `  ${colors.dim(row[1])}\n`;
-	}
-
-	return raw.slice(0, -1); // Remove latest \n
+	return rows
+		.map(
+			([name, description]) =>
+				`${split ? `    ${name}\n    ` : name.padStart(padding)}  ${colors.dim(description)}`,
+		)
+		.join('\n');
 }

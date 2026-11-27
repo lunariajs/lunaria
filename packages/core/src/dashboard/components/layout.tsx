@@ -102,7 +102,7 @@ export async function renderPage(
 			return await html`${await render()}`;
 		} catch (error) {
 			throw new Error(
-				DashboardComponentFailed.message(
+				DashboardComponentFailed(
 					kind,
 					name,
 					path,

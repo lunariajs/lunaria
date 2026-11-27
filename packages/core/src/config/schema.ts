@@ -38,7 +38,7 @@ const OptionalKeysSchema: z.ZodType<OptionalKeys> = z.lazy(() =>
 	z.record(z.string(), z.union([z.boolean(), OptionalKeysSchema])),
 );
 
-export const FileSchema = z.discriminatedUnion('type', [
+const FileSchema = z.discriminatedUnion('type', [
 	BaseFileSchema.extend({ type: z.literal('universal') }),
 	BaseFileSchema.extend({
 		type: z.literal('dictionary'),
@@ -81,7 +81,7 @@ const DictionaryFormatSchema = z.object({
 		.optional(),
 });
 
-export const LocaleSchema = z.object({
+const LocaleSchema = z.object({
 	label: z.string(),
 	lang: z.string(),
 	parameters: z
@@ -100,9 +100,7 @@ export const LocaleSchema = z.object({
 		.optional(),
 });
 
-// We need both of these schemas so that we can extend the Lunaria config
-// e.g. to validate integrations
-export const BaseLunariaConfigSchema = z.object({
+const BaseLunariaConfigSchema = z.object({
 	repository: RepositorySchema,
 	sourceLocale: LocaleSchema,
 	locales: z
@@ -145,8 +143,14 @@ export const BaseLunariaConfigSchema = z.object({
 	outDir: z.string().default('./dist/lunaria'),
 });
 
+/** The config before the setup hooks run, which can still add these. */
+export const LunariaPreSetupSchema = BaseLunariaConfigSchema.partial({
+	sourceLocale: true,
+	locales: true,
+	files: true,
+});
+
 export const LunariaConfigSchema = BaseLunariaConfigSchema.superRefine((config, ctx) => {
-	// Adds an validation issue if any locales share the same value.
 	const locales = new Set();
 	for (const locale of [config.sourceLocale.lang, ...config.locales.map((locale) => locale.lang)]) {
 		if (locales.has(locale)) {
@@ -158,36 +162,16 @@ export const LunariaConfigSchema = BaseLunariaConfigSchema.superRefine((config, 
 		locales.add(locale);
 	}
 
-	const sourceParameterKeys = config.sourceLocale.parameters
-		? Object.keys(config.sourceLocale.parameters).sort()
-		: undefined;
+	const parameterKeys = ({ parameters }: Locale) =>
+		Object.keys(parameters ?? {})
+			.sort()
+			.join();
 
-	for (const { parameters, lang } of [config.sourceLocale, ...config.locales]) {
-		const parameterKeys = parameters ? Object.keys(parameters).sort() : undefined;
-
-		if (!sourceParameterKeys && parameterKeys) {
+	for (const locale of config.locales) {
+		if (parameterKeys(locale) !== parameterKeys(config.sourceLocale)) {
 			ctx.addIssue({
 				code: 'custom',
-				message: 'All locales must have the same `parameters` keys',
-			});
-		}
-
-		if (sourceParameterKeys && !parameterKeys) {
-			ctx.addIssue({
-				code: 'custom',
-				message: `All locales must have the same \`parameters\` keys. Locale ${lang} does not have \`parameters\``,
-			});
-		}
-
-		if (
-			sourceParameterKeys &&
-			parameterKeys &&
-			(sourceParameterKeys.length !== parameterKeys.length ||
-				!sourceParameterKeys.every((parameter, index) => parameter === parameterKeys[index]))
-		) {
-			ctx.addIssue({
-				code: 'custom',
-				message: 'All locales must have the same `parameters` keys',
+				message: `All locales must have the same \`parameters\` keys as the source locale, and \`${locale.lang}\` does not`,
 			});
 		}
 	}

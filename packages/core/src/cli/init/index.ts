@@ -5,16 +5,15 @@ import { findConfigPath, isDefaultConfigPath } from '../../config/config.ts';
 import type { GitHostingOptions } from '../../config/types.ts';
 import { isRelative } from '../../utils/utils.ts';
 import { bold, createCommandLogger, exitOnCancel, highlight } from '../console.ts';
-import { DEFAULT_CONFIG_PATH } from '../helpers.ts';
-import type { InitOptions, PackageJson } from '../types.ts';
+import type { CommandOptions, PackageJson } from '../types.ts';
 
-export async function init(options: InitOptions) {
+export async function init(options: CommandOptions) {
 	const logger = createCommandLogger('init');
-	const configPath = resolve(options.config ?? DEFAULT_CONFIG_PATH);
+	const configPath = resolve(options.config ?? './lunaria.config.mjs');
 	const packageJsonPath = resolve('./package.json');
 
-	// The new file replaces the one at its path or, when it is one of the files found automatically,
-	// any other `lunaria.config.*` file, which would otherwise be loaded instead of the new one.
+	// The new file replaces the one at its path. When its path is one of those found automatically,
+	// it also replaces any other `lunaria.config.*` file, since that one would be loaded instead.
 	const existingConfigPath = existsSync(configPath)
 		? configPath
 		: isDefaultConfigPath(configPath)
@@ -84,8 +83,6 @@ export async function init(options: InitOptions) {
 	mkdirSync(dirname(configPath), { recursive: true });
 	writeFileSync(configPath, createConfigFile({ hosting, name, branch, rootDir }));
 
-	// The first `lunaria.config.*` file found is the one loaded, so a previous configuration with
-	// another extension is removed to ensure the new one is used.
 	if (existingConfigPath && existingConfigPath !== configPath) {
 		rmSync(existingConfigPath);
 		logger.info(`Removed the previous configuration at ${highlight(existingConfigPath)}.`);
@@ -116,7 +113,6 @@ export async function init(options: InitOptions) {
 	logger.info(bold('Complete!'));
 }
 
-/** Prompts for a text value until it passes validation, exiting if the prompt is cancelled. */
 async function promptRequiredText(
 	logger: ConsolaInstance,
 	message: string,
@@ -152,10 +148,8 @@ function createConfigFile(answers: {
 }) {
 	const repository = [
 		`\t\tname: ${JSON.stringify(answers.name)},`,
-		// "main" is the default value, can be omitted.
 		...(answers.branch !== 'main' ? [`\t\tbranch: ${JSON.stringify(answers.branch)},`] : []),
 		...(answers.rootDir ? [`\t\trootDir: ${JSON.stringify(answers.rootDir)},`] : []),
-		// "github" is the default value, can be omitted.
 		...(answers.hosting !== 'github' ? [`\t\thosting: ${JSON.stringify(answers.hosting)},`] : []),
 	];
 

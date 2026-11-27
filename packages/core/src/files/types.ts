@@ -1,7 +1,7 @@
 export interface PathResolver {
-	/** Checks if a path matches an source locale path. */
+	/** Checks if a path matches a source locale path. */
 	isSourcePath: (path: string) => boolean;
-	/** Checks if a path matches an localized path. */
+	/** Checks if a path matches a localized path. */
 	isLocalesPath: (path: string) => boolean;
 	/** Creates a path from one locale to the equivalent of another. */
 	toPath: (fromPath: string, toLang: string) => string;

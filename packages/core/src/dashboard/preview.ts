@@ -19,7 +19,7 @@ export const contentTypes: Record<string, string> = {
 };
 
 export async function preview({ outDir, port = 3000 }: { outDir: string; port?: number }) {
-	if (!existsSync(join(outDir, 'index.html'))) throw new Error(DashboardNotFound.message(resolve(outDir)));
+	if (!existsSync(join(outDir, 'index.html'))) throw new Error(DashboardNotFound(resolve(outDir)));
 
 	if (!Number.isInteger(port) || port < 0 || port > 65535) {
 		throw new Error('The port to preview on should be a whole number between 0 and 65535.');

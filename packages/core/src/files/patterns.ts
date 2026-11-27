@@ -7,11 +7,7 @@
  * Copyright (c) 2014 Blake Embrey (hello@blakeembrey.com) — MIT License.
  */
 
-const PREFIXES = './';
-const DELIMITER = '/';
-
-/** A parameter found in a pattern. */
-export interface Key {
+interface Key {
 	name: string | number;
 	prefix: string;
 	suffix: string;
@@ -19,20 +15,11 @@ export interface Key {
 	modifier: string;
 }
 
-export type Token = string | Key;
+type Token = string | Key;
 
-export interface MatchResult<P extends object = object> {
-	path: string;
-	index: number;
-	params: P;
-}
+/** Repeated parameters have a list of values. */
+type Params = Record<string | number, string | string[]>;
 
-export type Match<P extends object = object> = false | MatchResult<P>;
-
-export type MatchFunction<P extends object = object> = (path: string) => Match<P>;
-export type PathFunction<P extends object = object> = (data?: P) => string;
-
-/** An invalid pattern, with the index where the problem was found. */
 export class PatternError extends TypeError {
 	readonly reason: string;
 	readonly index: number;
@@ -51,12 +38,11 @@ interface LexToken {
 	value: string;
 }
 
-/** Escapes a string so it can be used literally inside a regular expression. */
 export function escapeString(str: string) {
 	return str.replace(/([.+*?=^!:${}()[\]|/\\])/g, '\\$1');
 }
 
-/** Returns if a group in a parameter's regular expression captures (including named groups), is a lookbehind, or neither. */
+/** Named groups count as capturing. */
 function groupKind(str: string, index: number): 'capturing' | 'lookbehind' | 'other' {
 	if (str.charAt(index + 1) !== '?') return 'capturing';
 	if (str.charAt(index + 2) !== '<') return 'other';
@@ -64,7 +50,6 @@ function groupKind(str: string, index: number): 'capturing' | 'lookbehind' | 'ot
 	return next === '=' || next === '!' ? 'lookbehind' : 'capturing';
 }
 
-/** Tokenizes the pattern string. */
 function lexer(str: string): LexToken[] {
 	const tokens: LexToken[] = [];
 	let i = 0;
@@ -72,8 +57,16 @@ function lexer(str: string): LexToken[] {
 	while (i < str.length) {
 		const char = str.charAt(i);
 
-		if (char === '*' || char === '+' || char === '?') {
-			tokens.push({ type: 'MODIFIER', index: i, value: char });
+		const type = '*+?'.includes(char)
+			? 'MODIFIER'
+			: char === '{'
+				? 'OPEN'
+				: char === '}'
+					? 'CLOSE'
+					: undefined;
+
+		if (type) {
+			tokens.push({ type, index: i, value: char });
 			i++;
 			continue;
 		}
@@ -87,33 +80,15 @@ function lexer(str: string): LexToken[] {
 			continue;
 		}
 
-		if (char === '{') {
-			tokens.push({ type: 'OPEN', index: i, value: char });
-			i++;
-			continue;
-		}
-
-		if (char === '}') {
-			tokens.push({ type: 'CLOSE', index: i, value: char });
-			i++;
-			continue;
-		}
-
 		if (char === ':') {
-			let name = '';
-			let j = i + 1;
-
-			while (j < str.length && /[A-Za-z0-9_]/.test(str.charAt(j))) {
-				name += str.charAt(j);
-				j++;
-			}
+			const name = /^\w*/.exec(str.slice(i + 1))?.[0] ?? '';
 
 			if (!name) {
 				throw new PatternError('Missing parameter name after ":"', i);
 			}
 
 			tokens.push({ type: 'NAME', index: i, value: name });
-			i = j;
+			i += name.length + 1;
 			continue;
 		}
 
@@ -175,7 +150,6 @@ function lexer(str: string): LexToken[] {
 	return tokens;
 }
 
-/** Returns how a token was written in the pattern, for error messages. */
 function displayToken(token: LexToken) {
 	if (token.type === 'NAME') return `:${token.value}`;
 	if (token.type === 'PATTERN') return `(${token.value})`;
@@ -183,7 +157,6 @@ function displayToken(token: LexToken) {
 	return token.value;
 }
 
-/** Parses a pattern string into its tokens. */
 export function parse(str: string): Token[] {
 	const tokens = lexer(str);
 	const result: Token[] = [];
@@ -212,7 +185,7 @@ export function parse(str: string): Token[] {
 	};
 
 	const safePattern = (prefix: string, index: number) => {
-		const prev = result[result.length - 1];
+		const prev = result.at(-1);
 		const prevText = prefix || (typeof prev === 'string' ? prev : '');
 
 		if (typeof prev === 'object' && !prevText) {
@@ -222,8 +195,13 @@ export function parse(str: string): Token[] {
 			);
 		}
 
-		if (!prevText || prevText.includes(DELIMITER)) return `[^${escapeString(DELIMITER)}]+?`;
-		return `(?:(?!${escapeString(prevText)})[^${escapeString(DELIMITER)}])+?`;
+		if (!prevText || prevText.includes('/')) return '[^\\/]+?';
+		return `(?:(?!${escapeString(prevText)})[^\\/])+?`;
+	};
+
+	const pushPath = () => {
+		if (path) result.push(path);
+		path = '';
 	};
 
 	const pushKey = (token: Key, index: number) => {
@@ -244,18 +222,10 @@ export function parse(str: string): Token[] {
 		const pattern = tryConsume('PATTERN');
 
 		if (name || pattern) {
-			let prefix = char || '';
+			const prefix = char === '.' || char === '/' ? char : '';
+			if (char && !prefix) path += char;
 
-			if (!PREFIXES.includes(prefix)) {
-				path += prefix;
-				prefix = '';
-			}
-
-			if (path) {
-				result.push(path);
-				path = '';
-			}
-
+			pushPath();
 			pushKey(
 				{
 					name: name || key++,
@@ -275,10 +245,7 @@ export function parse(str: string): Token[] {
 			continue;
 		}
 
-		if (path) {
-			result.push(path);
-			path = '';
-		}
+		pushPath();
 
 		const openIndex = nextIndex();
 		if (tryConsume('OPEN')) {
@@ -333,127 +300,84 @@ export function parse(str: string): Token[] {
 	return result;
 }
 
-/** Transforms tokens into a regular expression, collecting the parameters found into `keys`. */
-function tokensToRegexp(tokens: Token[], keys: Key[]): RegExp {
-	let route = '^';
+export function match(tokens: Token[]) {
+	const keys = tokens.filter((token) => typeof token !== 'string');
+	const route = tokens.map((token) => {
+		if (typeof token === 'string') return escapeString(token);
 
-	for (const token of tokens) {
-		if (typeof token === 'string') {
-			route += escapeString(token);
-			continue;
-		}
-
-		keys.push(token);
-
+		const { pattern, modifier } = token;
 		const prefix = escapeString(token.prefix);
 		const suffix = escapeString(token.suffix);
 
-		if (prefix || suffix) {
-			if (token.modifier === '+' || token.modifier === '*') {
-				const mod = token.modifier === '*' ? '?' : '';
-				route += `(?:${prefix}((?:${token.pattern})(?:${suffix}${prefix}(?:${token.pattern}))*)${suffix})${mod}`;
-			} else {
-				route += `(?:${prefix}(${token.pattern})${suffix})${token.modifier}`;
-			}
-			continue;
-		}
+		if (!prefix && !suffix) return `(${pattern})${modifier}`;
+		if (!isRepeated(token)) return `(?:${prefix}(${pattern})${suffix})${modifier}`;
 
-		route += `(${token.pattern})${token.modifier}`;
-	}
-
-	route += '$';
-
-	return new RegExp(route);
-}
-
-/** Creates a function that returns the parameters of a path matching the pattern, or `false` if it doesn't match. */
-export function match<P extends object = object>(str: string | Token[]): MatchFunction<P> {
-	const keys: Key[] = [];
-	const regexp = tokensToRegexp(typeof str === 'string' ? parse(str) : str, keys);
+		return `(?:${prefix}((?:${pattern})(?:${suffix}${prefix}(?:${pattern}))*)${suffix})${modifier === '*' ? '?' : ''}`;
+	});
+	const regexp = new RegExp(`^${route.join('')}$`);
 
 	return (path: string) => {
 		const result = regexp.exec(path);
-		if (!result) return false;
+		if (!result) return undefined;
 
-		const params: Record<string | number, string | string[]> = Object.create(null);
+		const params: Params = Object.create(null);
 
-		keys.forEach((key, index) => {
+		for (const [index, key] of keys.entries()) {
 			const value = result[index + 1];
-			if (value === undefined) return;
+			if (value === undefined) continue;
 
 			// Repeated values are matched as `value(suffix + prefix + value)*`, so that's the separator.
-			params[key.name] =
-				key.modifier === '*' || key.modifier === '+' ? value.split(key.suffix + key.prefix) : value;
-		});
+			params[key.name] = isRepeated(key) ? value.split(key.suffix + key.prefix) : value;
+		}
 
-		return { path: result[0], index: result.index, params: params as P };
+		return params;
 	};
 }
 
-/** Creates a function that builds a path from the pattern, filling in its parameters with the given data. */
-export function compile<P extends object = object>(str: string | Token[]): PathFunction<P> {
-	const tokens = (typeof str === 'string' ? parse(str) : str).map((token) =>
+export function compile(tokens: Token[]) {
+	const parts = tokens.map((token) =>
 		typeof token === 'string'
 			? token
 			: { key: token, regexp: new RegExp(`^(?:${token.pattern})$`) },
 	);
 
-	return (data?: P) => {
+	return (params: Params) => {
 		let path = '';
 
-		for (const token of tokens) {
-			if (typeof token === 'string') {
-				path += token;
+		for (const part of parts) {
+			if (typeof part === 'string') {
+				path += part;
 				continue;
 			}
 
-			const { key, regexp } = token;
-			const value = data ? (data as Record<string | number, unknown>)[key.name] : undefined;
-			const optional = key.modifier === '?' || key.modifier === '*';
-			const repeat = key.modifier === '*' || key.modifier === '+';
+			const { key, regexp } = part;
+			const value = params[key.name];
+			const values = [value ?? []].flat();
 
-			if (Array.isArray(value)) {
-				if (!repeat) {
-					throw new TypeError(`Expected "${key.name}" to not repeat, but got an array`);
-				}
-
-				if (value.length === 0) {
-					if (optional) continue;
-					throw new TypeError(`Expected "${key.name}" to not be empty`);
-				}
-
-				for (const item of value) {
-					const segment = String(item);
-
-					if (!regexp.test(segment)) {
-						throw new TypeError(
-							`Expected all "${key.name}" to match "${key.pattern}", but got "${segment}"`,
-						);
-					}
-
-					path += key.prefix + segment + key.suffix;
-				}
-				continue;
+			if (Array.isArray(value) && !isRepeated(key)) {
+				throw new TypeError(`Expected "${key.name}" to not repeat, but got an array`);
 			}
 
-			if (typeof value === 'string' || typeof value === 'number') {
-				const segment = String(value);
+			if (values.length === 0 && !['?', '*'].includes(key.modifier)) {
+				const expected = value ? 'not be empty' : `be ${isRepeated(key) ? 'an array' : 'a string'}`;
+				throw new TypeError(`Expected "${key.name}" to ${expected}`);
+			}
 
-				if (!regexp.test(segment)) {
+			for (const item of values) {
+				if (!regexp.test(item)) {
 					throw new TypeError(
-						`Expected "${key.name}" to match "${key.pattern}", but got "${segment}"`,
+						`Expected "${key.name}" to match "${key.pattern}", but got "${item}"`,
 					);
 				}
 
-				path += key.prefix + segment + key.suffix;
-				continue;
+				path += key.prefix + item + key.suffix;
 			}
-
-			if (optional) continue;
-
-			throw new TypeError(`Expected "${key.name}" to be ${repeat ? 'an array' : 'a string'}`);
 		}
 
 		return path;
 	};
+}
+
+function isRepeated({ modifier }: Key) {
+	return modifier === '*' || modifier === '+';
 }

@@ -67,7 +67,7 @@ describe('Integrations', () => {
 				name: '@lunariajs/test',
 				hooks: {
 					setup: async ({ updateConfig }) => {
-						await new Promise((resolve) => setTimeout(resolve, 10));
+						await delay(10);
 						updateConfig({ locales: [{ label: 'Spanish', lang: 'es' }] });
 					},
 				},

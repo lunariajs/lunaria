@@ -59,7 +59,7 @@ describe('Integration setup hook', async () => {
 			hooks: { setup: ({ updateConfig }) => updateConfig(addedConfigFields) },
 		};
 
-		// Here we ignore `integrations` since it causes an nasty non-reference equality error.
+		// `integrations` is left out since it causes a non-reference equality error.
 		const { integrations, ...resultingConfig } = await runSetupHook(
 			{
 				repository: {

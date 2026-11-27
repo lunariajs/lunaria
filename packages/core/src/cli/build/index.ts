@@ -20,14 +20,15 @@ import { createLunaria } from '../../index.ts';
 import { serializeStatus } from '../../status/serialize.ts';
 import { isUrl } from '../../utils/utils.ts';
 import { bold, createCommandLogger, highlight } from '../console.ts';
-import { createLunariaFromOptions, getFormattedTime } from '../helpers.ts';
-import type { BuildOptions } from '../types.ts';
+import type { CommandOptions } from '../types.ts';
 
-export async function build(options: BuildOptions) {
+export async function build(options: CommandOptions) {
 	const logger = createCommandLogger('build');
 	const buildStartTime = performance.now();
 
-	const lunaria = await createLunariaFromOptions(options);
+	const lunaria = await createLunaria({
+		config: options.config ? await loadConfig(options.config) : undefined,
+	});
 
 	// The folder a linked output directory leads to, so it's that one that is emptied and written to.
 	const outDir = existsSync(lunaria.config.outDir)
@@ -43,23 +44,21 @@ export async function build(options: BuildOptions) {
 		return fromOutDir !== '..' && !fromOutDir.startsWith(`..${sep}`) && !isAbsolute(fromOutDir);
 	};
 
-	if (isInOutDir(cwd)) throw new Error(OutDirContainsProject.message(outDir));
+	if (isInOutDir(cwd)) throw new Error(OutDirContainsProject(outDir));
 
 	// Check dashboard assets before anything is deleted, so a missing one keeps the last output.
-	for (const path of dashboard
-		? [
-				...dashboard.customCss,
-				// An image on another site has no file.
-				...dashboard.favicon.filter((path) => !isUrl(path)),
-				...logoImages(dashboard.logo).map(({ file }) => file),
-			]
-		: []) {
-		if (path && !existsSync(resolve(path))) throw new Error(AssetNotFound.message(resolve(path)));
+	if (dashboard) {
+		for (const path of [
+			...dashboard.customCss,
+			...dashboard.favicon.filter((path) => !isUrl(path)),
+			...logoImages(dashboard.logo).map(({ file }) => file),
+		]) {
+			if (path && !existsSync(resolve(path))) throw new Error(AssetNotFound(resolve(path)));
+		}
 	}
 
 	logger.info(`Output directory: ${highlight(outDir)}`);
 
-	/** Status */
 	const statusStartTime = performance.now();
 	logger.info('Building status...');
 
@@ -72,7 +71,7 @@ export async function build(options: BuildOptions) {
 				.flatMap((entry) => [entry.source.path, ...entry.localizations.map(({ path }) => path)])
 				.find(isInOutDir);
 	if (trackedInOutDir) {
-		throw new Error(OutDirContainsTrackedFile.message(outDir, trackedInOutDir));
+		throw new Error(OutDirContainsTrackedFile(outDir, trackedInOutDir));
 	}
 
 	// Empty the output only once the status is built, so a failed build keeps the last one.
@@ -107,7 +106,6 @@ export async function build(options: BuildOptions) {
 
 	logger.success(`Completed in ${getFormattedTime(statusStartTime, performance.now())}`);
 
-	/** Dashboard */
 	const dashboardStartTime = performance.now();
 	if (dashboard) logger.info('Building dashboard...');
 
@@ -127,8 +125,12 @@ export async function build(options: BuildOptions) {
 		logger.success(`Completed in ${getFormattedTime(dashboardStartTime, performance.now())}`);
 	}
 
-	/** End build */
 	logger.info(
 		`${bold('Complete!')} Built in ${getFormattedTime(buildStartTime, performance.now())}`,
 	);
+}
+
+function getFormattedTime(start: number, end: number) {
+	const seconds = (end - start) / 1000;
+	return `${seconds.toFixed(2)}s`;
 }

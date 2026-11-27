@@ -1,9 +1,17 @@
 import { strict as assert } from 'node:assert';
 import { describe, it } from 'node:test';
-import { compile, type Match, match, PatternError, parse } from '../../src/files/patterns.ts';
+import * as patterns from '../../src/files/patterns.ts';
 
-/** Returns the params of a match as a plain object, or `false` if it did not match. */
-const params = <P extends object>(result: Match<P>) => (result ? { ...result.params } : result);
+const { PatternError, parse } = patterns;
+const compile = (pattern: string) => patterns.compile(parse(pattern));
+const match = (pattern: string) => {
+	const matcher = patterns.match(parse(pattern));
+
+	return (path: string) => {
+		const params = matcher(path);
+		return params && { ...params };
+	};
+};
 
 describe('Patterns', () => {
 	describe('parse', () => {
@@ -119,74 +127,71 @@ describe('Patterns', () => {
 
 			const result = matcher('src/content/i18n/es/guides/example.mdx');
 
-			assert.ok(result);
-			assert.equal(result.path, 'src/content/i18n/es/guides/example.mdx');
-			assert.equal(result.index, 0);
-			assert.deepEqual(params(result), { lang: 'es', path: 'guides/example.mdx' });
-			assert.equal(matcher('src/content/i18n/de/guides/example.mdx'), false);
-			assert.equal(matcher('not/src/content/i18n/es/guides/example.mdx'), false);
-			assert.equal(matcher('src/content/i18n/es'), false);
+			assert.deepEqual(result, { lang: 'es', path: 'guides/example.mdx' });
+			assert.equal(matcher('src/content/i18n/de/guides/example.mdx'), undefined);
+			assert.equal(matcher('not/src/content/i18n/es/guides/example.mdx'), undefined);
+			assert.equal(matcher('src/content/i18n/es'), undefined);
 		});
 
 		it('should match the entire path', () => {
 			const matcher = match('/users/:id');
 
-			assert.deepEqual(params(matcher('/users/123')), { id: '123' });
-			assert.equal(matcher('/users'), false);
-			assert.equal(matcher('/users/123/456'), false);
+			assert.deepEqual(matcher('/users/123'), { id: '123' });
+			assert.equal(matcher('/users'), undefined);
+			assert.equal(matcher('/users/123/456'), undefined);
 			// Unlike with URLs, a trailing delimiter makes it a different path.
-			assert.equal(matcher('/users/123/'), false);
+			assert.equal(matcher('/users/123/'), undefined);
 		});
 
 		it('should be case-sensitive', () => {
 			const matcher = match('docs/:lang(en|pt-BR)/:path(.*)');
 
-			assert.deepEqual(params(matcher('docs/pt-BR/Guide.md')), { lang: 'pt-BR', path: 'Guide.md' });
-			assert.equal(matcher('docs/EN/guide.md'), false);
-			assert.equal(matcher('docs/pt-br/guide.md'), false);
-			assert.equal(matcher('Docs/en/guide.md'), false);
+			assert.deepEqual(matcher('docs/pt-BR/Guide.md'), { lang: 'pt-BR', path: 'Guide.md' });
+			assert.equal(matcher('docs/EN/guide.md'), undefined);
+			assert.equal(matcher('docs/pt-br/guide.md'), undefined);
+			assert.equal(matcher('Docs/en/guide.md'), undefined);
 		});
 
 		it('should only treat `/` as a delimiter', () => {
 			const matcher = match('src/:lang(en|es)/:name.md');
 
 			// Characters that are delimiters in URLs are regular characters in file paths.
-			assert.deepEqual(params(matcher('src/en/c#.md')), { lang: 'en', name: 'c#' });
-			assert.deepEqual(params(matcher('src/es/what?.md')), { lang: 'es', name: 'what?' });
-			assert.equal(matcher('src/en/nested/file.md'), false);
-			assert.equal(matcher('src/en/file.md#'), false);
-			assert.equal(matcher('src/en/file.md?'), false);
+			assert.deepEqual(matcher('src/en/c#.md'), { lang: 'en', name: 'c#' });
+			assert.deepEqual(matcher('src/es/what?.md'), { lang: 'es', name: 'what?' });
+			assert.equal(matcher('src/en/nested/file.md'), undefined);
+			assert.equal(matcher('src/en/file.md#'), undefined);
+			assert.equal(matcher('src/en/file.md?'), undefined);
 		});
 
 		it('should handle optional and repeated parameters', () => {
 			const optional = match('/:lang?/docs/:path(.*)');
-			assert.deepEqual(params(optional('/en/docs/a/b')), { lang: 'en', path: 'a/b' });
-			assert.deepEqual(params(optional('/docs/a/b')), { path: 'a/b' });
+			assert.deepEqual(optional('/en/docs/a/b'), { lang: 'en', path: 'a/b' });
+			assert.deepEqual(optional('/docs/a/b'), { path: 'a/b' });
 
 			const repeated = match('pages/:path+.:lang(en|pt).mdx');
-			assert.deepEqual(params(repeated('pages/guides/deep/intro.pt.mdx')), {
+			assert.deepEqual(repeated('pages/guides/deep/intro.pt.mdx'), {
 				path: ['guides', 'deep', 'intro'],
 				lang: 'pt',
 			});
-			assert.equal(repeated('pages/intro.de.mdx'), false);
+			assert.equal(repeated('pages/intro.de.mdx'), undefined);
 
 			const zeroOrMore = match('/files/:path*');
-			assert.deepEqual(params(zeroOrMore('/files/a/b/c')), { path: ['a', 'b', 'c'] });
-			assert.deepEqual(params(zeroOrMore('/files')), {});
+			assert.deepEqual(zeroOrMore('/files/a/b/c'), { path: ['a', 'b', 'c'] });
+			assert.deepEqual(zeroOrMore('/files'), {});
 		});
 
 		it('should split repeated parameters with both a prefix and a suffix', () => {
 			const matcher = match('src{/:path.}+:lang(en|es).md');
 
-			assert.deepEqual(params(matcher('src/a./b.en.md')), { path: ['a', 'b'], lang: 'en' });
-			assert.deepEqual(params(matcher('src/a.es.md')), { path: ['a'], lang: 'es' });
+			assert.deepEqual(matcher('src/a./b.en.md'), { path: ['a', 'b'], lang: 'en' });
+			assert.deepEqual(matcher('src/a.es.md'), { path: ['a'], lang: 'es' });
 		});
 
 		it('should number unnamed parameters', () => {
 			const matcher = match('/(apple|orange)/:id(\\d+)');
 
-			assert.deepEqual(params(matcher('/apple/12')), { 0: 'apple', id: '12' });
-			assert.equal(matcher('/apple/x'), false);
+			assert.deepEqual(matcher('/apple/12'), { 0: 'apple', id: '12' });
+			assert.equal(matcher('/apple/x'), undefined);
 		});
 
 		it('should reject repeating a parameter without a prefix or suffix', () => {
@@ -196,18 +201,11 @@ describe('Patterns', () => {
 			);
 			assert.throws(() => compile('a-{:foo}*'), /Cannot repeat the parameter "foo"/);
 		});
-
-		it('should accept already parsed tokens', () => {
-			const tokens = parse('docs/:lang(en|pt)/:path(.*)');
-
-			assert.deepEqual(params(match(tokens)('docs/pt/a/b.md')), { lang: 'pt', path: 'a/b.md' });
-			assert.equal(compile(tokens)({ lang: 'en', path: 'a/b.md' }), 'docs/en/a/b.md');
-		});
 	});
 
 	describe('compile', () => {
 		it('should build paths from parameters', () => {
-			const toPath = compile<{ lang: string; path: string }>('docs/:lang(es|pt)/:path(.*)');
+			const toPath = compile('docs/:lang(es|pt)/:path(.*)');
 
 			assert.equal(
 				toPath({ lang: 'es', path: 'guides/example.mdx' }),
@@ -216,7 +214,7 @@ describe('Patterns', () => {
 		});
 
 		it('should validate parameters against their pattern', () => {
-			const toPath = compile<{ lang: string; path: string }>('docs/:lang(es|pt)/:path(.*)');
+			const toPath = compile('docs/:lang(es|pt)/:path(.*)');
 
 			assert.throws(
 				() => toPath({ lang: 'de', path: 'x' }),
@@ -226,38 +224,38 @@ describe('Patterns', () => {
 				() => toPath({ lang: 'ES', path: 'x' }),
 				/Expected "lang" to match "es\|pt", but got "ES"/,
 			);
-			assert.throws(() => toPath({ lang: 'es' } as never), /Expected "path" to be a string/);
+			assert.throws(() => toPath({ lang: 'es' }), /Expected "path" to be a string/);
 		});
 
 		it('should handle optional and repeated parameters', () => {
-			const optional = compile<{ lang?: string; path: string }>('/:lang?/docs/:path(.*)');
+			const optional = compile('/:lang?/docs/:path(.*)');
 			assert.equal(optional({ lang: 'en', path: 'a/b' }), '/en/docs/a/b');
 			assert.equal(optional({ path: 'a/b' }), '/docs/a/b');
 
-			const repeated = compile<{ path: string[]; lang: string }>('pages/:path+.:lang(en|pt).mdx');
+			const repeated = compile('pages/:path+.:lang(en|pt).mdx');
 			assert.equal(
 				repeated({ path: ['guides', 'intro'], lang: 'pt' }),
 				'pages/guides/intro.pt.mdx',
 			);
 			assert.throws(() => repeated({ path: [], lang: 'pt' }), /Expected "path" to not be empty/);
 			assert.throws(
-				() => compile<{ lang: string[] }>('/:lang')({ lang: ['a'] }),
+				() => compile('/:lang')({ lang: ['a'] }),
 				/Expected "lang" to not repeat, but got an array/,
 			);
 		});
 
 		it('should round-trip parameters extracted by match', () => {
 			const pattern = 'pages/:path+.:lang(en|pt).mdx';
-			const matched = match<{ path: string[]; lang: string }>(pattern)('pages/a/b/c.en.mdx');
+			const matched = match(pattern)('pages/a/b/c.en.mdx');
 
 			assert.ok(matched);
-			assert.equal(compile(pattern)({ ...matched.params, lang: 'pt' }), 'pages/a/b/c.pt.mdx');
+			assert.equal(compile(pattern)({ ...matched, lang: 'pt' }), 'pages/a/b/c.pt.mdx');
 
 			const affixed = 'src{/:path.}+:lang(en|es).md';
-			const affixedMatch = match<{ path: string[]; lang: string }>(affixed)('src/a./b.en.md');
+			const affixedMatch = match(affixed)('src/a./b.en.md');
 
 			assert.ok(affixedMatch);
-			assert.equal(compile(affixed)({ ...affixedMatch.params, lang: 'es' }), 'src/a./b.es.md');
+			assert.equal(compile(affixed)({ ...affixedMatch, lang: 'es' }), 'src/a./b.es.md');
 		});
 	});
 });

@@ -5,9 +5,6 @@ import { createPathResolver } from '../../src/files/paths.ts';
 
 describe('Path resolver', () => {
 	it('should replace placeholders with their parameters', () => {
-		/**
-		 * Case 1
-		 */
 		const firstPattern = {
 			source: 'src/content/docs/@path',
 			locales: 'src/content/i18n/@lang/@path',
@@ -18,14 +15,9 @@ describe('Path resolver', () => {
 			{ label: 'Portuguese', lang: 'pt' },
 		]);
 
-		// Checks if the patterns are correctly converted in a double-string pattern.
 		assert.equal(firstResolver.sourcePattern, 'src/content/docs/:path(.*)');
-		// Also checks if the pattern for when `@lang/` (@lang but directory) is correctly converted.
 		assert.equal(firstResolver.localesPattern, 'src/content/i18n/:lang(es|pt)/:path(.*)');
 
-		/**
-		 * Case 2
-		 */
 		const secondPattern = 'pages/:path+.@lang.mdx';
 
 		const secondResolver = createPathResolver(secondPattern, { label: 'English', lang: 'en' }, [
@@ -33,8 +25,6 @@ describe('Path resolver', () => {
 			{ label: 'Portuguese', lang: 'pt' },
 		]);
 
-		// Checks if the pattern is correctly converted in a single-string pattern.
-		// Also checks if the pattern for when `@lang` is correctly converted.
 		assert.equal(secondResolver.sourcePattern, 'pages/:path+.:lang(en).mdx');
 		assert.equal(secondResolver.localesPattern, 'pages/:path+.:lang(es|pt).mdx');
 	});
@@ -163,7 +153,6 @@ describe('Path resolver', () => {
 		assert.equal(isLocalesPath('src/es/what?.md'), true);
 		assert.equal(toPath('src/en/c#.md', 'es'), 'src/es/c#.md');
 
-		// The path has to match entirely, without anything trailing it.
 		assert.equal(isSourcePath('src/en/c#.md/'), false);
 		assert.equal(isSourcePath('src/en/c#.md#'), false);
 	});

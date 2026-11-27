@@ -12,8 +12,6 @@ export interface LunariaIntegration {
 	};
 }
 
-// This type exists to ensure it's a Lunaria user config that has all necessary fields.
-// We use this to improve types for the Lunaria config during the setup hook.
 export interface CompleteLunariaUserConfig extends LunariaUserConfig {
 	sourceLocale: Locale;
 	locales: [Locale, ...Locale[]];

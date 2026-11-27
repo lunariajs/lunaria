@@ -5,9 +5,9 @@ import { join } from 'node:path';
 import { describe, it } from 'node:test';
 import {
 	findMissingKeys,
-	getMissingDictionaryKeys,
 	loadDictionary,
 	mergeBaseDictionaries,
+	readDictionary,
 } from '../../src/status/status.ts';
 
 describe('findMissingKeys', () => {
@@ -151,8 +151,6 @@ describe('mergeBaseDictionaries', () => {
 		const base1 = { key2: 'base1-key2', key3: 'base1-key3' };
 		const base2 = { key2: 'base2-key2', key4: 'base2-key4' };
 		const result = mergeBaseDictionaries(locale, [base1, base2]);
-		// key2 comes from base1 (first base wins over second base)
-		// key4 comes from base2 (only present in base2)
 		assert.deepEqual(result, {
 			key1: 'locale1',
 			key2: 'base1-key2',
@@ -166,10 +164,8 @@ describe('mergeBaseDictionaries', () => {
 		const locale = { key1: 'locale1' };
 		const base = { key2: 'base2' };
 
-		// Without merge: key2 and key3 are missing.
 		assert.deepEqual(findMissingKeys(undefined, source, locale), [['key2'], ['key3']]);
 
-		// With merge: key2 is covered by the base, only key3 is still missing.
 		const effective = mergeBaseDictionaries(locale, [base]);
 		assert.deepEqual(findMissingKeys(undefined, source, effective), [['key3']]);
 	});
@@ -179,10 +175,8 @@ describe('mergeBaseDictionaries', () => {
 		const locale = { ns: { a: 'localeA' } };
 		const base = { ns: { b: 'baseB' } };
 
-		// Without merge: ns.b is missing.
 		assert.deepEqual(findMissingKeys(undefined, source, locale), [['ns', 'b']]);
 
-		// With merge: ns.b is covered by base, nothing missing.
 		const effective = mergeBaseDictionaries(locale, [base]);
 		assert.deepEqual(findMissingKeys(undefined, source, effective), []);
 	});
@@ -190,8 +184,8 @@ describe('mergeBaseDictionaries', () => {
 	it('should chain: each successive base only fills what prior bases and locale did not cover', () => {
 		const source = { a: 'srcA', b: 'srcB', c: 'srcC', d: 'srcD' };
 		const locale = { a: 'localeA' };
-		const base1 = { b: 'base1B' }; // covers b
-		const base2 = { c: 'base2C' }; // covers c; d still missing
+		const base1 = { b: 'base1B' };
+		const base2 = { c: 'base2C' };
 
 		const effective = mergeBaseDictionaries(locale, [base1, base2]);
 		assert.deepEqual(findMissingKeys(undefined, source, effective), [['d']]);
@@ -252,39 +246,13 @@ describe('loadDictionary', () => {
 	});
 });
 
-describe('getMissingDictionaryKeys', () => {
-	it('should throw for invalid source dictionaries', async () => {
-		await assert.rejects(
-			() =>
-				getMissingDictionaryKeys(
-					{ fsPath: 'source.json', contents: JSON.stringify({ hello: 1 }) },
-					{ fsPath: 'locale.json', contents: JSON.stringify({ hello: 'Hola' }) },
-				),
-			{ message: /source\.json.*invalid structure/ },
-		);
-	});
-
-	it('should throw for invalid locale dictionaries', async () => {
-		await assert.rejects(
-			() =>
-				getMissingDictionaryKeys(
-					{ fsPath: 'source.json', contents: JSON.stringify({ hello: 'Hello' }) },
-					{ fsPath: 'locale.json', contents: JSON.stringify({ hello: false }) },
-				),
-			{ message: /locale\.json.*invalid structure/ },
-		);
-	});
-
-	it('should throw for invalid base dictionaries', async () => {
-		await assert.rejects(
-			() =>
-				getMissingDictionaryKeys(
-					{ fsPath: 'source.json', contents: JSON.stringify({ hello: 'Hello' }) },
-					{ fsPath: 'locale.json', contents: JSON.stringify({}) },
-					[{ fsPath: 'base.json', contents: JSON.stringify({ hello: null }) }],
-				),
-			{ message: /base\.json.*invalid structure/ },
-		);
+describe('readDictionary', () => {
+	it('should throw for a file that is not a dictionary, naming it', async () => {
+		for (const dictionary of [{ hello: 1 }, { hello: false }, { hello: null }]) {
+			await assert.rejects(readDictionary('locale.json', JSON.stringify(dictionary)), {
+				message: /locale.json.*invalid structure/,
+			});
+		}
 	});
 });
 

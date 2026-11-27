@@ -1,5 +1,4 @@
-// Logging levels available for the console.
-// Used to translate consola's numeric values into human-readable strings.
+// Used to turn consola's numeric values into readable names.
 export const CONSOLE_LEVELS = Object.freeze({
 	error: 0,
 	warn: 1,

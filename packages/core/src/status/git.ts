@@ -7,7 +7,6 @@ import { normalize, relative } from 'node:path/posix';
 import { promisify } from 'node:util';
 import picomatch from 'picomatch';
 import type { LunariaConfig } from '../config/types.ts';
-import { UncommittedFileFound } from '../errors/errors.ts';
 import type { Commit } from './types.ts';
 
 export class LunariaGitInstance {
@@ -291,31 +290,8 @@ export class LunariaGitInstance {
 		// The path is looked up the way Git writes it.
 		return (await history).get(normalize(path.split(sep).join('/'))) ?? [];
 	}
-
-	async getFileLatestCommits(path: string) {
-		const commits = await this.getFileCommits(path);
-		const latestCommit = commits[0];
-
-		// Edge case: sometimes all the changes for a file (or the only one)
-		// have been purposefully ignored in Lunaria, therefore we need to
-		// define the latest change as the latest tracked change.
-		const latestTrackedCommit =
-			findLatestTrackedCommit(this.#config.tracking, path, commits) ?? latestCommit;
-
-		if (!latestCommit || !latestTrackedCommit) {
-			throw new Error(UncommittedFileFound.message(path));
-		}
-
-		return { latestCommit, latestTrackedCommit };
-	}
 }
 
-/**
- * Finds the latest tracked commit in a list of commits, tracked means
- * the latest commit that wasn't ignored from Lunaria's tracking system,
- * either by the use of a tracker directive or the inclusion of a ignored
- * keyword in the commit's name.
- */
 export function findLatestTrackedCommit(
 	tracking: LunariaConfig['tracking'],
 	path: string,

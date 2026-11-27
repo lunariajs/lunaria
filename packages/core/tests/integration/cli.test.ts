@@ -32,6 +32,7 @@ describe('CLI', () => {
 
 			const statusPath = repo.getFilePath(join('dist', 'lunaria', 'status.json'));
 			const dashboardPath = repo.getFilePath(join('dist', 'lunaria', 'index.html'));
+
 			assert.ok(existsSync(statusPath));
 			assert.ok(existsSync(dashboardPath));
 			assert.ok(existsSync(repo.getFilePath(join('dist', 'lunaria', '_lunaria', 'dashboard.css'))));
@@ -43,7 +44,6 @@ describe('CLI', () => {
 				status.map((entry: { source: { path: string } }) => entry.source.path),
 				['src/content/en/guide.mdx', 'src/content/en/missing.mdx'],
 			);
-			// The files' contents are not written to disk.
 			assert.equal(status[0].source.contents, undefined);
 			assert.equal(status[0].localizations[0].contents, undefined);
 
@@ -433,6 +433,7 @@ describe('CLI', () => {
 			}
 		});
 	});
+
 	it('should fail on unknown commands and options', async () => {
 		await withTestRepo(async (repo) => {
 			const unknownCommand = runCli(repo.getRepoPath(), ['bulid']);

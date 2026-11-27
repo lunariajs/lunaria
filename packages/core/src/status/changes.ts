@@ -7,7 +7,7 @@ export async function readSourceChanges(
 	entry: StatusEntry,
 ): Promise<Record<string, (SourceChanges & { base: string | undefined }) | undefined>> {
 	if (typeof entry.source.contents !== 'string') {
-		throw new Error(StatusEntryNotRead.message(entry.source.path));
+		throw new Error(StatusEntryNotRead(entry.source.path));
 	}
 
 	// A build of only the status doesn't need the diffing code.
