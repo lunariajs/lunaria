@@ -265,7 +265,7 @@ export class Lunaria {
 		// In case a source path is passed, we error out if the file doesn't exist
 		// since otherwise there's no way any status can be made out of it.
 		if (!(await exists(fsPath))) {
-			if (lang === sourceLocale.lang) this.#logger.error(FileNotFound.message(path));
+			if (lang === sourceLocale.lang) this.#logger.debug(FileNotFound.message(path));
 			return undefined;
 		}
 
@@ -298,7 +298,7 @@ export class Lunaria {
 		const entry = this.findFilesEntry(path);
 
 		if (!entry) {
-			this.#logger.error(FilesEntryNotFound.message(path));
+			this.#logger.debug(FilesEntryNotFound.message(path));
 			return undefined;
 		}
 
