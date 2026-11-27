@@ -8,7 +8,6 @@ import { promisify } from 'node:util';
 import picomatch from 'picomatch';
 import type { LunariaConfig } from '../config/types.ts';
 import { UncommittedFileFound } from '../errors/errors.ts';
-import type { RegExpGroups } from '../utils/types.ts';
 import type { Commit } from './types.ts';
 
 export class LunariaGitInstance {
@@ -322,16 +321,6 @@ export function findLatestTrackedCommit(
 	path: string,
 	commits: readonly Commit[],
 ) {
-	/** Regex that matches a `'@lunaria-track'` or `'@lunaria-ignore'` group
-	 * and a sequence of paths separated by semicolons till a line break.
-	 *
-	 * This means whenever a valid tracker directive is found, the tracking system
-	 * lets the user take over and cherry-pick which files' changes should be tracked
-	 * or ignored.
-	 */
-	const trackerDirectivesRe =
-		/(?<directive>@lunaria-track|@lunaria-ignore):(?<pathsOrGlobs>[^\n]+)?/;
-
 	return commits.find((commit) => {
 		// Ignored keywords win over tracker directives. They are matched as plain text, ignoring case.
 		// As a pattern, a keyword like `[i18nIgnore]` would match about any commit.
@@ -343,32 +332,27 @@ export function findLatestTrackedCommit(
 			return false;
 		}
 
-		const trackerDirectiveMatch: RegExpGroups<'directive' | 'pathsOrGlobs'> =
-			commit.body.match(trackerDirectivesRe);
+		// A directive applies to the paths or globs after its colon, or to every file without one.
+		const directive = [
+			...commit.body.matchAll(/(@lunaria-track|@lunaria-ignore)(?::([^\n]*)|(?![\w-]))/g),
+		]
+			.map(([, name, list]) => ({
+				name,
+				// An invisible mark that is copied along with a path from GitHub.
+				globs: list
+					?.replaceAll('\u200e', '')
+					.split(';')
+					.map((glob) => glob.trim())
+					.filter(Boolean),
+			}))
+			.find(({ globs }) => globs === undefined || globs.length > 0);
+		if (!directive) return true;
 
-		// If no tracker directive is found, we consider the commit as tracked.
-		if (!trackerDirectiveMatch?.groups) return true;
+		const listed =
+			directive.globs === undefined ||
+			directive.globs.some((glob) => picomatch.isMatch(path, glob));
 
-		const { directive, pathsOrGlobs } = trackerDirectiveMatch.groups;
-
-		const foundPath = pathsOrGlobs
-			// GitHub shows a path between two of these invisible marks, and they are copied with it.
-			.replaceAll('\u200e', '')
-			.split(';')
-			// We filter here to avoid empty strings if an extra semicolon is added at the end.
-			.filter((val) => val.length > 0)
-			.find((pathOrGlob) => {
-				// We trim here since there might be added extra spaces by accident.
-				if (directive === '@lunaria-track') return picomatch.isMatch(path, pathOrGlob.trim());
-				if (directive === '@lunaria-ignore') return picomatch.isMatch(path, pathOrGlob.trim());
-				return false;
-			});
-
-		// If we find the path and it's a `track` directive, we consider the commit as the latest tracked.
-		// Otherwise, we consider the commit as ignored.
-		if (foundPath) return directive === '@lunaria-track';
-
-		// If we don't find the path (undefined), for a `track` directive, we consider the commit as ignored, and for `ignore` as tracked.
-		return directive === '@lunaria-ignore';
+		// `@lunaria-track` tracks only the listed files, and `@lunaria-ignore` only the others.
+		return listed === (directive.name === '@lunaria-track');
 	});
 }

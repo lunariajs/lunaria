@@ -79,6 +79,24 @@ describe('Tracking', () => {
 		assert.deepEqual(findLatestTrackedCommit(tracking, path, commits), commits[2]);
 	});
 
+	it('should take a tracker directive without a colon to be for every file', () => {
+		for (const body of ['@lunaria-ignore', 'Format the files.\n\n@lunaria-ignore\n']) {
+			assert.equal(latest(body), undefined, body);
+		}
+
+		assert.equal(latest('@lunaria-track')?.body, '@lunaria-track');
+		// A word that only starts like one is not a directive.
+		assert.equal(latest('@lunaria-ignored by mistake')?.body, '@lunaria-ignored by mistake');
+	});
+
+	it('should leave out a tracker directive whose colon lists nothing', () => {
+		for (const body of ['@lunaria-ignore:', '@lunaria-ignore: ; \nMore text', '@lunaria-track:']) {
+			assert.equal(latest(body)?.body, body, body);
+		}
+
+		assert.equal(latest('@lunaria-track:\n@lunaria-ignore:src/**'), undefined);
+	});
+
 	it('should read the paths of a tracker directive copied from GitHub', () => {
 		// GitHub shows a path between invisible marks, and copying it can take either of them along.
 		for (const copied of [`\u200e${path}\u200e`, `\u200e${path}`, `${path}\u200e`]) {
