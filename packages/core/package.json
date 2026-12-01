@@ -58,7 +58,7 @@
     "neotraverse": "^1.0.1",
     "p-all": "^5.0.1",
     "picomatch": "^4.0.7",
-    "simple-git": "^4.0.2",
+    "simple-git": "^4.1.0",
     "tinyglobby": "^0.2.17",
     "ultramatter": "^0.0.4",
     "yaml": "^2.9.1",
