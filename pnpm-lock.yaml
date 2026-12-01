@@ -36,19 +36,19 @@ importers:
     dependencies:
       '@astrojs/starlight':
         specifier: ^0.42.10
-        version: 0.42.10(@astrojs/markdown-remark@7.3.1)(astro@7.4.7(@astrojs/markdown-remark@7.3.1)(@netlify/blobs@10.7.0)(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.33.0)(tsx@4.19.2)(yaml@2.9.1))(typescript@7.0.2)
+        version: 0.42.10(@astrojs/markdown-remark@7.3.1)(astro@7.4.7(@astrojs/markdown-remark@7.3.1)(@netlify/blobs@10.7.0)(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.33.0)(tsx@4.19.2)(yaml@2.9.1))(typescript@7.0.2)
       astro:
         specifier: ^7.4.7
-        version: 7.4.7(@astrojs/markdown-remark@7.3.1)(@netlify/blobs@10.7.0)(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.33.0)(tsx@4.19.2)(yaml@2.9.1)
+        version: 7.4.7(@astrojs/markdown-remark@7.3.1)(@netlify/blobs@10.7.0)(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.33.0)(tsx@4.19.2)(yaml@2.9.1)
       sharp:
         specifier: ^0.35.5
-        version: 0.35.5(@types/node@26.6.6)
+        version: 0.35.5(@types/node@26.6.11)
       starlight-blog:
         specifier: ^0.30.2
-        version: 0.30.2(@astrojs/markdown-satteri@0.4.7)(@astrojs/starlight@0.42.10(@astrojs/markdown-remark@7.3.1)(astro@7.4.7(@astrojs/markdown-remark@7.3.1)(@netlify/blobs@10.7.0)(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.33.0)(tsx@4.19.2)(yaml@2.9.1))(typescript@7.0.2))(astro@7.4.7(@astrojs/markdown-remark@7.3.1)(@netlify/blobs@10.7.0)(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.33.0)(tsx@4.19.2)(yaml@2.9.1))(typescript@7.0.2)
+        version: 0.30.2(@astrojs/markdown-satteri@0.4.7)(@astrojs/starlight@0.42.10(@astrojs/markdown-remark@7.3.1)(astro@7.4.7(@astrojs/markdown-remark@7.3.1)(@netlify/blobs@10.7.0)(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.33.0)(tsx@4.19.2)(yaml@2.9.1))(typescript@7.0.2))(astro@7.4.7(@astrojs/markdown-remark@7.3.1)(@netlify/blobs@10.7.0)(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.33.0)(tsx@4.19.2)(yaml@2.9.1))(typescript@7.0.2)
       starlight-links-validator:
         specifier: ^0.27.0
-        version: 0.27.0(@astrojs/starlight@0.42.10(@astrojs/markdown-remark@7.3.1)(astro@7.4.7(@astrojs/markdown-remark@7.3.1)(@netlify/blobs@10.7.0)(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.33.0)(tsx@4.19.2)(yaml@2.9.1))(typescript@7.0.2))(astro@7.4.7(@astrojs/markdown-remark@7.3.1)(@netlify/blobs@10.7.0)(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.33.0)(tsx@4.19.2)(yaml@2.9.1))
+        version: 0.27.0(@astrojs/starlight@0.42.10(@astrojs/markdown-remark@7.3.1)(astro@7.4.7(@astrojs/markdown-remark@7.3.1)(@netlify/blobs@10.7.0)(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.33.0)(tsx@4.19.2)(yaml@2.9.1))(typescript@7.0.2))(astro@7.4.7(@astrojs/markdown-remark@7.3.1)(@netlify/blobs@10.7.0)(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.33.0)(tsx@4.19.2)(yaml@2.9.1))
 
   examples/external:
     dependencies:
@@ -63,16 +63,16 @@ importers:
         version: 0.9.12(prettier-plugin-astro@0.12.0)(prettier@3.9.6)(typescript@6.0.3)
       '@astrojs/starlight':
         specifier: ^0.42.10
-        version: 0.42.10(@astrojs/markdown-remark@7.3.1)(astro@7.4.7(@astrojs/markdown-remark@7.3.1)(@netlify/blobs@10.7.0)(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.33.0)(tsx@4.19.2)(yaml@2.9.1))(typescript@6.0.3)
+        version: 0.42.10(@astrojs/markdown-remark@7.3.1)(astro@7.4.7(@astrojs/markdown-remark@7.3.1)(@netlify/blobs@10.7.0)(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.33.0)(tsx@4.19.2)(yaml@2.9.1))(typescript@6.0.3)
       '@lunariajs/core':
         specifier: workspace:^
         version: link:../../packages/core
       astro:
         specifier: ^7.4.7
-        version: 7.4.7(@astrojs/markdown-remark@7.3.1)(@netlify/blobs@10.7.0)(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.33.0)(tsx@4.19.2)(yaml@2.9.1)
+        version: 7.4.7(@astrojs/markdown-remark@7.3.1)(@netlify/blobs@10.7.0)(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.33.0)(tsx@4.19.2)(yaml@2.9.1)
       sharp:
         specifier: ^0.35.5
-        version: 0.35.5(@types/node@26.6.6)
+        version: 0.35.5(@types/node@26.6.11)
       typescript:
         specifier: ^6.0.3
         version: 6.0.3
@@ -117,8 +117,8 @@ importers:
         specifier: ^9.0.0
         version: 9.0.0
       '@types/node':
-        specifier: ^26.6.6
-        version: 26.6.6
+        specifier: ^26.6.11
+        version: 26.6.11
       '@types/picomatch':
         specifier: ^4.0.3
         version: 4.0.3
@@ -939,8 +939,8 @@ packages:
   '@expressive-code/plugin-text-markers@0.44.2':
     resolution: {integrity: sha512-SNI7EgUSiADqbqUzzMbj1ZeC/r2pa5eg3KyFOGAd3a7EsIA4qzjXQLp+ODWQtHVDKFCdGs4J3ovSJUqvKIK96g==}
 
-  '@fastify/busboy@3.2.2':
-    resolution: {integrity: sha512-yXSS27qPExaXeuLvMRMXOLtpipzfQYNjG3FkunDWKGfMYjKuhFXko9CVzqxm8jcF+lmtS9Fd89QNdh9XDjnbNg==}
+  '@fastify/busboy@3.2.6':
+    resolution: {integrity: sha512-UPXdyAMbz/gNvjS8HONpJR2TDaHM3wQKMtSRPFkoh2LTeRRtnm+ICVYKgBYkTwlPOVzDNynOd34EH8qapwfelQ==}
 
   '@img/colour@1.1.0':
     resolution: {integrity: sha512-Td76q7j57o/tLVdgS746cYARfSyxk8iEfRxewL9h4OMzYhbW4TAcppl0mT4eyqXddh6L/jwoM75mo7ixa/pCeQ==}
@@ -1107,8 +1107,8 @@ packages:
   '@jridgewell/gen-mapping@0.3.13':
     resolution: {integrity: sha512-2kkt/7niJ6MgEPxF0bYdQ6etZaA+fQvDcLKckhy1yIQOzaoKjBBjSj63/aLVjYE3qhRt5dvM+uUyfCg6UKCBbA==}
 
-  '@jridgewell/resolve-uri@3.1.2':
-    resolution: {integrity: sha512-bRISgCIjP20/tbWSPWMEi54QVPRZExkuD9lJL+UIxUKtwVJA8wW1Trb1jMs1RFXo1CBTNZ/5hpC9QvmKWdopKw==}
+  '@jridgewell/resolve-uri@3.1.3':
+    resolution: {integrity: sha512-lhTtjtoEArWBjismtfS761S9Hlyn+nIZqOZVYoZ1Xn82PMNMVnk+jj/NhC4fAXGTs7ydONcJiR5vyQBTMDu27g==}
     engines: {node: '>=6.0.0'}
 
   '@jridgewell/source-map@0.3.11':
@@ -1216,6 +1216,7 @@ packages:
   '@opentelemetry/propagator-jaeger@1.30.1':
     resolution: {integrity: sha512-Pj/BfnYEKIOImirH76M4hDaBSx6HyZ2CXUqk+Kj02m6BB80c/yo4BdWkn/1gDFfU+YPY+bPR2U0DKBfdxCKwmg==}
     engines: {node: '>=14'}
+    deprecated: Package no longer supported. See https://github.com/open-telemetry/opentelemetry-js/pull/7077
     peerDependencies:
       '@opentelemetry/api': '>=1.0.0 <1.10.0'
 
@@ -1228,12 +1229,14 @@ packages:
   '@opentelemetry/sdk-trace-base@1.30.1':
     resolution: {integrity: sha512-jVPgBbH1gCy2Lb7X0AVQ8XAfgg0pJ4nvl8/IiQA6nxOsPvS+0zMJaFSs2ltXe0J6C8dqjcnpyqINDJmU30+uOg==}
     engines: {node: '>=14'}
+    deprecated: Use @opentelemetry/sdk-trace package
     peerDependencies:
       '@opentelemetry/api': '>=1.0.0 <1.10.0'
 
   '@opentelemetry/sdk-trace-node@1.30.1':
     resolution: {integrity: sha512-cBjYOINt1JxXdpw1e5MlHmFRc5fgj4GW/86vsKFxJCJ8AL4PdVtYH41gWwl4qd4uQjqEL1oJVrXkSy5cnduAnQ==}
     engines: {node: '>=14'}
+    deprecated: Use @opentelemetry/sdk-trace package
     peerDependencies:
       '@opentelemetry/api': '>=1.0.0 <1.10.0'
 
@@ -1626,11 +1629,11 @@ packages:
   '@types/nlcst@2.0.3':
     resolution: {integrity: sha512-vSYNSDe6Ix3q+6Z7ri9lyWqgGhJTmzRjZRqyq15N0Z/1/UnVsno9G/N40NBijoYx2seFDIl0+B2mgAb9mezUCA==}
 
-  '@types/node@24.19.0':
-    resolution: {integrity: sha512-zY+5tKxXdhGh1PYI0ac+7juvEu4OI6vWtVVoj5i2m42jxAY1U+zHGt6QCyOFwykdP62sM3MJ9stoYYUw5aCWew==}
+  '@types/node@24.19.4':
+    resolution: {integrity: sha512-s04odlR3ksJrLu7QLi+pddkWLD0RmSbcP9KuWn2/ozQKAp/YgwBC/6x9kJj8yAzZnGPfxePm7zm7nysVPCRagw==}
 
-  '@types/node@26.6.6':
-    resolution: {integrity: sha512-MzQj+8Kx3XI40OmUAE6Qoh58ZMNstNNMwn2nfd3qWsfe7nDNSqJNzes4njhz6AHwrSHOffSLwXU6yb474Q4aog==}
+  '@types/node@26.6.11':
+    resolution: {integrity: sha512-uUyQ2XLEz+EXh34lmS3GhKrkqn/8FU7KUiKRpk347At2bmnMVWss45yz8b4FG/tUtmV1tV/+TVkITItPROyeeQ==}
 
   '@types/picomatch@4.0.3':
     resolution: {integrity: sha512-iG0T6+nYJ9FAPmx9SsUlnwcq1ZVRuCXcVEvWnntoPlrOpwtSTKNDC9uVAxTsC3PUvJ+99n4RpAcNgBbHX3JSnQ==}
@@ -1829,6 +1832,11 @@ packages:
     engines: {node: '>=0.4.0'}
     hasBin: true
 
+  acorn@8.19.0:
+    resolution: {integrity: sha512-oJlA3XiRm7Cyk6qFD2Jn8ak9B7jSy0qy00ADO3+8dpT0LSjFihQYv4C02LFCSYJV3Q37xYwwRy5m+IpIiUzqWw==}
+    engines: {node: '>=0.4.0'}
+    hasBin: true
+
   ajv-draft-04@1.0.0:
     resolution: {integrity: sha512-mv00Te6nmYbRp5DCwclxtt7yV/joXJPGS7nM+97GdxvuttCOfgI3K4U25zboyeX0O+myI8ERluxQe5wljMmVIw==}
     peerDependencies:
@@ -1861,8 +1869,8 @@ packages:
     resolution: {integrity: sha512-4Dj6M28JB+oAH8kFkTLUo+a2jwOFkuqb3yucU0CANcRRUbxS0cP0nZYCGjcc3BNXwRIsUVmDGgzawme7zvJHvg==}
     engines: {node: '>=12'}
 
-  ansis@4.4.0:
-    resolution: {integrity: sha512-9k3v7xcHwgdO/DruxGIg4HtjvlAZlcnsX/mzqUb1t3NkYnl9kK2UJ+Gq0io+vQf7iT//BD/HB/NBkUR1LWxoeA==}
+  ansis@4.5.0:
+    resolution: {integrity: sha512-KwIVkfFfJSSzBmZhDGuTmkhWqTdyB5oNVzzznBJbBZ5bZtHiqSrcugRF0RKJKT4Ss3d7ZrcjnlFVDlQNmtWfWw==}
     engines: {node: '>=14'}
 
   anymatch@3.1.3:
@@ -2372,9 +2380,9 @@ packages:
     resolution: {integrity: sha512-4fCk79wshMdzMp2rH06qWrJE4iolqLhCUH+OiuIgU++RB0+94NlDL81atO7GX55uUKueo0txHNtvEyI6D7WdMw==}
     engines: {node: '>=0.10.0'}
 
-  image-size@2.0.4:
-    resolution: {integrity: sha512-QRUkFFsRV/6fuESxb9Vkq+a0LkSrgKXuc2NEqfikiXxxN/G3tjWt5EVUlMaImRBZRZK/jRBEbYvpPYZL8t08Zw==}
-    engines: {node: '>=18'}
+  image-size@2.2.0:
+    resolution: {integrity: sha512-93QTtmEv0UD26RTJfmxQvWzhlauWO1TizNPjCumqzlACXYmI7TlwRWWT2+M4at7kZwnj+WkMOW9XKI76eX0dWw==}
+    engines: {node: '>=22'}
     hasBin: true
 
   import-in-the-middle@1.15.0:
@@ -2403,8 +2411,8 @@ packages:
   is-alphanumerical@2.0.1:
     resolution: {integrity: sha512-hmbYhX/9MUMF5uh7tOXyK/n0ZvWpad5caBA17GsC6vyuCqaWliRG5K1qS9inmUhEMaOBIW7/whAnSwveW/LtZw==}
 
-  is-core-module@2.17.0:
-    resolution: {integrity: sha512-J/vG0zBCbIKOQFfufSwyXdMrsohyJIUNkrnmo6WZGzoM7tr/lsbfW5b2BvisL6zsyMzK9UxV9L6c7AoFbyXHOA==}
+  is-core-module@2.18.0:
+    resolution: {integrity: sha512-qyax9fgaKOEC4qK8WZn7Q4IcoZC9RC1O1fFxRcRTq/oMMkWT/uXpqpXa12kzWR409zAt1drYN9N9BO26UmBCmw==}
     engines: {node: '>= 0.4'}
 
   is-decimal@2.0.1:
@@ -2979,8 +2987,8 @@ packages:
   resolve-pkg-maps@1.0.0:
     resolution: {integrity: sha512-seS2Tj26TBVOC2NIc2rOe2y2ZO7efxITtLZcGSOnHHNOQ7CkiUBfw0Iw2ck6xkIhPwLhKNLS8BO+hEpngQlqzw==}
 
-  resolve@1.22.12:
-    resolution: {integrity: sha512-TyeJ1zif53BPfHootBGwPRYT1RUt6oGWsaQr8UyZW/eAm9bKoijtvruSDEmZHm92CwS9nj7/fWttqPCgzep8CA==}
+  resolve@1.22.14:
+    resolution: {integrity: sha512-1ZjYvR9sbkiwC5+9QHetqW5HmA2pHRMaoupD01t2HlYnV/vydC2zPwLixhsMieSWVZt0JJRg5LVIk0Ow1D/TrA==}
     engines: {node: '>= 0.4'}
     hasBin: true
 
@@ -3036,6 +3044,11 @@ packages:
 
   semver@7.8.5:
     resolution: {integrity: sha512-Y7/KDsb8LjooZpwaqGyulO6DQlksgCncchHGk+sZIY4SBvUocMBEFH5Ur1fI4dV+Jvl0w6cjvucaIi40puRioA==}
+    engines: {node: '>=10'}
+    hasBin: true
+
+  semver@7.8.6:
+    resolution: {integrity: sha512-9lpSSU4Mly3mrtruwLs1eLK6+gzbzqeBFwRNjIjE+9LuDpWdYctrQlQ3ej1Ilgi7gknpsTRnPoLP8DpCHqHIJw==}
     engines: {node: '>=10'}
     hasBin: true
 
@@ -3205,6 +3218,9 @@ packages:
 
   tslib@2.8.1:
     resolution: {integrity: sha512-oJFu94HQb+KVduSUQL7wnpmqnfmLsOA/nAh6b6EH0wCEoK0/mPeXU6c3wKDV83MkOuHPRHtSXKKU99IBazS/2w==}
+
+  tslib@2.9.1:
+    resolution: {integrity: sha512-a4Ux9VKuIMHsOS7ENbEq6hK2ZGYIT27Rtl0E4eD9KqwxhKiQeMZE/9xb3IdYwWaSOyIBQLExhQgXDTYoiCxnWA==}
 
   tsx@4.19.2:
     resolution: {integrity: sha512-pOUl6Vo2LUq/bSa8S5q7b91cgNSjctn9ugq/+Mvow99qW6x/UZYwzxy/3NmqoT66eHYfCVvFvACC58UBPFf28g==}
@@ -3746,20 +3762,20 @@ snapshots:
       github-slugger: 2.0.0
       satteri: 0.11.7
 
-  '@astrojs/mdx@8.0.2(@astrojs/markdown-remark@7.3.1)(@astrojs/markdown-satteri@0.4.7)(astro@7.4.7(@astrojs/markdown-remark@7.3.1)(@netlify/blobs@10.7.0)(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.33.0)(tsx@4.19.2)(yaml@2.9.1))':
+  '@astrojs/mdx@8.0.2(@astrojs/markdown-remark@7.3.1)(@astrojs/markdown-satteri@0.4.7)(astro@7.4.7(@astrojs/markdown-remark@7.3.1)(@netlify/blobs@10.7.0)(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.33.0)(tsx@4.19.2)(yaml@2.9.1))':
     dependencies:
       '@astrojs/internal-helpers': 0.11.0
       '@astrojs/markdown-satteri': 0.4.7
-      astro: 7.4.7(@astrojs/markdown-remark@7.3.1)(@netlify/blobs@10.7.0)(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.33.0)(tsx@4.19.2)(yaml@2.9.1)
+      astro: 7.4.7(@astrojs/markdown-remark@7.3.1)(@netlify/blobs@10.7.0)(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.33.0)(tsx@4.19.2)(yaml@2.9.1)
       es-module-lexer: 2.3.2
     optionalDependencies:
       '@astrojs/markdown-remark': 7.3.1
 
-  '@astrojs/mdx@8.1.3(@astrojs/markdown-remark@7.3.1)(@astrojs/markdown-satteri@0.4.7)(astro@7.4.7(@astrojs/markdown-remark@7.3.1)(@netlify/blobs@10.7.0)(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.33.0)(tsx@4.19.2)(yaml@2.9.1))':
+  '@astrojs/mdx@8.1.3(@astrojs/markdown-remark@7.3.1)(@astrojs/markdown-satteri@0.4.7)(astro@7.4.7(@astrojs/markdown-remark@7.3.1)(@netlify/blobs@10.7.0)(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.33.0)(tsx@4.19.2)(yaml@2.9.1))':
     dependencies:
       '@astrojs/internal-helpers': 0.13.1
       '@astrojs/markdown-satteri': 0.4.7
-      astro: 7.4.7(@astrojs/markdown-remark@7.3.1)(@netlify/blobs@10.7.0)(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.33.0)(tsx@4.19.2)(yaml@2.9.1)
+      astro: 7.4.7(@astrojs/markdown-remark@7.3.1)(@netlify/blobs@10.7.0)(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.33.0)(tsx@4.19.2)(yaml@2.9.1)
       es-module-lexer: 3.0.4
     optionalDependencies:
       '@astrojs/markdown-remark': 7.3.1
@@ -3783,16 +3799,16 @@ snapshots:
       sitemap: 9.0.1
       zod: 4.6.7
 
-  '@astrojs/starlight@0.42.10(@astrojs/markdown-remark@7.3.1)(astro@7.4.7(@astrojs/markdown-remark@7.3.1)(@netlify/blobs@10.7.0)(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.33.0)(tsx@4.19.2)(yaml@2.9.1))(typescript@6.0.3)':
+  '@astrojs/starlight@0.42.10(@astrojs/markdown-remark@7.3.1)(astro@7.4.7(@astrojs/markdown-remark@7.3.1)(@netlify/blobs@10.7.0)(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.33.0)(tsx@4.19.2)(yaml@2.9.1))(typescript@6.0.3)':
     dependencies:
       '@astrojs/markdown-satteri': 0.4.7
-      '@astrojs/mdx': 8.1.3(@astrojs/markdown-remark@7.3.1)(@astrojs/markdown-satteri@0.4.7)(astro@7.4.7(@astrojs/markdown-remark@7.3.1)(@netlify/blobs@10.7.0)(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.33.0)(tsx@4.19.2)(yaml@2.9.1))
+      '@astrojs/mdx': 8.1.3(@astrojs/markdown-remark@7.3.1)(@astrojs/markdown-satteri@0.4.7)(astro@7.4.7(@astrojs/markdown-remark@7.3.1)(@netlify/blobs@10.7.0)(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.33.0)(tsx@4.19.2)(yaml@2.9.1))
       '@astrojs/sitemap': 3.7.4
       '@pagefind/default-ui': 1.5.2
       '@types/hast': 3.0.5
       '@types/mdast': 4.0.4
-      astro: 7.4.7(@astrojs/markdown-remark@7.3.1)(@netlify/blobs@10.7.0)(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.33.0)(tsx@4.19.2)(yaml@2.9.1)
-      astro-expressive-code: 0.44.2(astro@7.4.7(@astrojs/markdown-remark@7.3.1)(@netlify/blobs@10.7.0)(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.33.0)(tsx@4.19.2)(yaml@2.9.1))
+      astro: 7.4.7(@astrojs/markdown-remark@7.3.1)(@netlify/blobs@10.7.0)(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.33.0)(tsx@4.19.2)(yaml@2.9.1)
+      astro-expressive-code: 0.44.2(astro@7.4.7(@astrojs/markdown-remark@7.3.1)(@netlify/blobs@10.7.0)(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.33.0)(tsx@4.19.2)(yaml@2.9.1))
       bcp-47: 2.1.1
       hast-util-format: 1.1.0
       hast-util-select: 6.0.4
@@ -3819,16 +3835,16 @@ snapshots:
       - supports-color
       - typescript
 
-  '@astrojs/starlight@0.42.10(@astrojs/markdown-remark@7.3.1)(astro@7.4.7(@astrojs/markdown-remark@7.3.1)(@netlify/blobs@10.7.0)(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.33.0)(tsx@4.19.2)(yaml@2.9.1))(typescript@7.0.2)':
+  '@astrojs/starlight@0.42.10(@astrojs/markdown-remark@7.3.1)(astro@7.4.7(@astrojs/markdown-remark@7.3.1)(@netlify/blobs@10.7.0)(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.33.0)(tsx@4.19.2)(yaml@2.9.1))(typescript@7.0.2)':
     dependencies:
       '@astrojs/markdown-satteri': 0.4.7
-      '@astrojs/mdx': 8.1.3(@astrojs/markdown-remark@7.3.1)(@astrojs/markdown-satteri@0.4.7)(astro@7.4.7(@astrojs/markdown-remark@7.3.1)(@netlify/blobs@10.7.0)(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.33.0)(tsx@4.19.2)(yaml@2.9.1))
+      '@astrojs/mdx': 8.1.3(@astrojs/markdown-remark@7.3.1)(@astrojs/markdown-satteri@0.4.7)(astro@7.4.7(@astrojs/markdown-remark@7.3.1)(@netlify/blobs@10.7.0)(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.33.0)(tsx@4.19.2)(yaml@2.9.1))
       '@astrojs/sitemap': 3.7.4
       '@pagefind/default-ui': 1.5.2
       '@types/hast': 3.0.5
       '@types/mdast': 4.0.4
-      astro: 7.4.7(@astrojs/markdown-remark@7.3.1)(@netlify/blobs@10.7.0)(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.33.0)(tsx@4.19.2)(yaml@2.9.1)
-      astro-expressive-code: 0.44.2(astro@7.4.7(@astrojs/markdown-remark@7.3.1)(@netlify/blobs@10.7.0)(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.33.0)(tsx@4.19.2)(yaml@2.9.1))
+      astro: 7.4.7(@astrojs/markdown-remark@7.3.1)(@netlify/blobs@10.7.0)(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.33.0)(tsx@4.19.2)(yaml@2.9.1)
+      astro-expressive-code: 0.44.2(astro@7.4.7(@astrojs/markdown-remark@7.3.1)(@netlify/blobs@10.7.0)(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.33.0)(tsx@4.19.2)(yaml@2.9.1))
       bcp-47: 2.1.1
       hast-util-format: 1.1.0
       hast-util-select: 6.0.4
@@ -4204,7 +4220,7 @@ snapshots:
   '@envelop/instrumentation@1.0.1':
     dependencies:
       '@whatwg-node/promise-helpers': 1.3.2
-      tslib: 2.8.1
+      tslib: 2.9.1
     optional: true
 
   '@esbuild/aix-ppc64@0.23.1':
@@ -4382,7 +4398,7 @@ snapshots:
     dependencies:
       '@expressive-code/core': 0.44.2
 
-  '@fastify/busboy@3.2.2':
+  '@fastify/busboy@3.2.6':
     optional: true
 
   '@img/colour@1.1.0': {}
@@ -4497,7 +4513,7 @@ snapshots:
       '@jridgewell/trace-mapping': 0.3.31
     optional: true
 
-  '@jridgewell/resolve-uri@3.1.2':
+  '@jridgewell/resolve-uri@3.1.3':
     optional: true
 
   '@jridgewell/source-map@0.3.11':
@@ -4510,7 +4526,7 @@ snapshots:
 
   '@jridgewell/trace-mapping@0.3.31':
     dependencies:
-      '@jridgewell/resolve-uri': 3.1.2
+      '@jridgewell/resolve-uri': 3.1.3
       '@jridgewell/sourcemap-codec': 1.6.0
     optional: true
 
@@ -4613,17 +4629,17 @@ snapshots:
   '@netlify/dev-utils@4.3.3':
     dependencies:
       '@whatwg-node/server': 0.10.18
-      ansis: 4.4.0
+      ansis: 4.5.0
       chokidar: 4.0.3
       decache: 4.6.2
       dettle: 1.0.5
       dot-prop: 9.0.0
       empathic: 2.1.0
       env-paths: 3.0.0
-      image-size: 2.0.4
+      image-size: 2.2.0
       js-image-generator: 1.0.4
       parse-gitignore: 2.0.0
-      semver: 7.8.5
+      semver: 7.8.6
       tmp-promise: 3.0.3
       uuid: 13.0.2
       write-file-atomic: 5.0.1
@@ -4709,7 +4725,7 @@ snapshots:
       '@opentelemetry/propagator-b3': 1.30.1(@opentelemetry/api@1.9.0)
       '@opentelemetry/propagator-jaeger': 1.30.1(@opentelemetry/api@1.9.0)
       '@opentelemetry/sdk-trace-base': 1.30.1(@opentelemetry/api@1.9.0)
-      semver: 7.8.5
+      semver: 7.8.6
     optional: true
 
   '@opentelemetry/semantic-conventions@1.28.0':
@@ -4971,7 +4987,7 @@ snapshots:
 
   '@types/gettext-parser@9.0.0':
     dependencies:
-      '@types/node': 26.6.6
+      '@types/node': 26.6.11
 
   '@types/hast@3.0.5':
     dependencies:
@@ -4989,11 +5005,11 @@ snapshots:
     dependencies:
       '@types/unist': 3.0.3
 
-  '@types/node@24.19.0':
+  '@types/node@24.19.4':
     dependencies:
       undici-types: 7.24.6
 
-  '@types/node@26.6.6':
+  '@types/node@26.6.11':
     dependencies:
       undici-types: 8.9.0
 
@@ -5001,7 +5017,7 @@ snapshots:
 
   '@types/sax@1.2.7':
     dependencies:
-      '@types/node': 26.6.6
+      '@types/node': 26.6.11
 
   '@types/unist@2.0.11': {}
 
@@ -5122,7 +5138,7 @@ snapshots:
   '@whatwg-node/disposablestack@0.0.6':
     dependencies:
       '@whatwg-node/promise-helpers': 1.3.2
-      tslib: 2.8.1
+      tslib: 2.9.1
     optional: true
 
   '@whatwg-node/fetch@0.10.13':
@@ -5133,15 +5149,15 @@ snapshots:
 
   '@whatwg-node/node-fetch@0.8.6':
     dependencies:
-      '@fastify/busboy': 3.2.2
+      '@fastify/busboy': 3.2.6
       '@whatwg-node/disposablestack': 0.0.6
       '@whatwg-node/promise-helpers': 1.3.2
-      tslib: 2.8.1
+      tslib: 2.9.1
     optional: true
 
   '@whatwg-node/promise-helpers@1.3.2':
     dependencies:
-      tslib: 2.8.1
+      tslib: 2.9.1
     optional: true
 
   '@whatwg-node/server@0.10.18':
@@ -5150,12 +5166,12 @@ snapshots:
       '@whatwg-node/disposablestack': 0.0.6
       '@whatwg-node/fetch': 0.10.13
       '@whatwg-node/promise-helpers': 1.3.2
-      tslib: 2.8.1
+      tslib: 2.9.1
     optional: true
 
-  acorn-import-attributes@1.9.5(acorn@8.18.0):
+  acorn-import-attributes@1.9.5(acorn@8.19.0):
     dependencies:
-      acorn: 8.18.0
+      acorn: 8.19.0
     optional: true
 
   acorn-jsx@5.3.2(acorn@8.18.0):
@@ -5163,6 +5179,9 @@ snapshots:
       acorn: 8.18.0
 
   acorn@8.18.0: {}
+
+  acorn@8.19.0:
+    optional: true
 
   ajv-draft-04@1.0.0(ajv@8.17.1):
     optionalDependencies:
@@ -5191,7 +5210,7 @@ snapshots:
 
   ansi-styles@6.2.3: {}
 
-  ansis@4.4.0:
+  ansis@4.5.0:
     optional: true
 
   anymatch@3.1.3:
@@ -5211,13 +5230,13 @@ snapshots:
 
   astring@1.8.6: {}
 
-  astro-expressive-code@0.44.2(astro@7.4.7(@astrojs/markdown-remark@7.3.1)(@netlify/blobs@10.7.0)(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.33.0)(tsx@4.19.2)(yaml@2.9.1)):
+  astro-expressive-code@0.44.2(astro@7.4.7(@astrojs/markdown-remark@7.3.1)(@netlify/blobs@10.7.0)(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.33.0)(tsx@4.19.2)(yaml@2.9.1)):
     dependencies:
-      astro: 7.4.7(@astrojs/markdown-remark@7.3.1)(@netlify/blobs@10.7.0)(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.33.0)(tsx@4.19.2)(yaml@2.9.1)
+      astro: 7.4.7(@astrojs/markdown-remark@7.3.1)(@netlify/blobs@10.7.0)(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.33.0)(tsx@4.19.2)(yaml@2.9.1)
       rehype-expressive-code: 0.44.2
       url-extras: 0.1.0
 
-  astro@7.4.7(@astrojs/markdown-remark@7.3.1)(@netlify/blobs@10.7.0)(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.33.0)(tsx@4.19.2)(yaml@2.9.1):
+  astro@7.4.7(@astrojs/markdown-remark@7.3.1)(@netlify/blobs@10.7.0)(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.33.0)(tsx@4.19.2)(yaml@2.9.1):
     dependencies:
       '@astrojs/compiler-rs': 0.5.2
       '@astrojs/internal-helpers': 0.13.1
@@ -5266,14 +5285,14 @@ snapshots:
       unifont: 1.0.3
       unstorage: 1.17.6(@netlify/blobs@10.7.0)
       verkit: 0.5.0
-      vite: 8.3.6(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.33.0)(tsx@4.19.2)(yaml@2.9.1)
-      vitefu: 1.1.3(vite@8.3.6(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.33.0)(tsx@4.19.2)(yaml@2.9.1))
+      vite: 8.3.6(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.33.0)(tsx@4.19.2)(yaml@2.9.1)
+      vitefu: 1.1.3(vite@8.3.6(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.33.0)(tsx@4.19.2)(yaml@2.9.1))
       xxhash-wasm: 1.1.0
       yargs-parser: 22.0.0
       zod: 4.6.7
     optionalDependencies:
       '@astrojs/markdown-remark': 7.3.1
-      sharp: 0.35.5(@types/node@26.6.6)
+      sharp: 0.35.5(@types/node@26.6.11)
     transitivePeerDependencies:
       - '@azure/app-configuration'
       - '@azure/cosmos'
@@ -5939,13 +5958,13 @@ snapshots:
     dependencies:
       safer-buffer: 2.1.2
 
-  image-size@2.0.4:
+  image-size@2.2.0:
     optional: true
 
   import-in-the-middle@1.15.0:
     dependencies:
-      acorn: 8.18.0
-      acorn-import-attributes: 1.9.5(acorn@8.18.0)
+      acorn: 8.19.0
+      acorn-import-attributes: 1.9.5(acorn@8.19.0)
       cjs-module-lexer: 1.4.3
       module-details-from-path: 1.0.4
     optional: true
@@ -5968,7 +5987,7 @@ snapshots:
       is-alphabetical: 2.0.1
       is-decimal: 2.0.1
 
-  is-core-module@2.17.0:
+  is-core-module@2.18.0:
     dependencies:
       hasown: 2.0.4
     optional: true
@@ -6844,17 +6863,17 @@ snapshots:
     dependencies:
       debug: 4.4.3
       module-details-from-path: 1.0.4
-      resolve: 1.22.12
+      resolve: 1.22.14
     transitivePeerDependencies:
       - supports-color
     optional: true
 
   resolve-pkg-maps@1.0.0: {}
 
-  resolve@1.22.12:
+  resolve@1.22.14:
     dependencies:
       es-errors: 1.3.0
-      is-core-module: 2.17.0
+      is-core-module: 2.18.0
       path-parse: 1.0.7
       supports-preserve-symlinks-flag: 1.0.0
     optional: true
@@ -6987,7 +7006,10 @@ snapshots:
 
   semver@7.8.5: {}
 
-  sharp@0.35.5(@types/node@26.6.6):
+  semver@7.8.6:
+    optional: true
+
+  sharp@0.35.5(@types/node@26.6.11):
     dependencies:
       '@img/colour': 1.1.0
       detect-libc: 2.1.2
@@ -7018,7 +7040,7 @@ snapshots:
       '@img/sharp-win32-arm64': 0.35.5
       '@img/sharp-win32-ia32': 0.35.5
       '@img/sharp-win32-x64': 0.35.5
-      '@types/node': 26.6.6
+      '@types/node': 26.6.11
 
   shell-quote@1.10.0: {}
 
@@ -7061,7 +7083,7 @@ snapshots:
 
   sitemap@9.0.1:
     dependencies:
-      '@types/node': 24.19.0
+      '@types/node': 24.19.4
       '@types/sax': 1.2.7
       arg: 5.0.2
       sax: 1.6.1
@@ -7087,12 +7109,12 @@ snapshots:
 
   space-separated-tokens@2.0.2: {}
 
-  starlight-blog@0.30.2(@astrojs/markdown-satteri@0.4.7)(@astrojs/starlight@0.42.10(@astrojs/markdown-remark@7.3.1)(astro@7.4.7(@astrojs/markdown-remark@7.3.1)(@netlify/blobs@10.7.0)(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.33.0)(tsx@4.19.2)(yaml@2.9.1))(typescript@7.0.2))(astro@7.4.7(@astrojs/markdown-remark@7.3.1)(@netlify/blobs@10.7.0)(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.33.0)(tsx@4.19.2)(yaml@2.9.1))(typescript@7.0.2):
+  starlight-blog@0.30.2(@astrojs/markdown-satteri@0.4.7)(@astrojs/starlight@0.42.10(@astrojs/markdown-remark@7.3.1)(astro@7.4.7(@astrojs/markdown-remark@7.3.1)(@netlify/blobs@10.7.0)(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.33.0)(tsx@4.19.2)(yaml@2.9.1))(typescript@7.0.2))(astro@7.4.7(@astrojs/markdown-remark@7.3.1)(@netlify/blobs@10.7.0)(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.33.0)(tsx@4.19.2)(yaml@2.9.1))(typescript@7.0.2):
     dependencies:
       '@astrojs/markdown-remark': 7.3.1
-      '@astrojs/mdx': 8.0.2(@astrojs/markdown-remark@7.3.1)(@astrojs/markdown-satteri@0.4.7)(astro@7.4.7(@astrojs/markdown-remark@7.3.1)(@netlify/blobs@10.7.0)(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.33.0)(tsx@4.19.2)(yaml@2.9.1))
+      '@astrojs/mdx': 8.0.2(@astrojs/markdown-remark@7.3.1)(@astrojs/markdown-satteri@0.4.7)(astro@7.4.7(@astrojs/markdown-remark@7.3.1)(@netlify/blobs@10.7.0)(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.33.0)(tsx@4.19.2)(yaml@2.9.1))
       '@astrojs/rss': 4.0.19
-      '@astrojs/starlight': 0.42.10(@astrojs/markdown-remark@7.3.1)(astro@7.4.7(@astrojs/markdown-remark@7.3.1)(@netlify/blobs@10.7.0)(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.33.0)(tsx@4.19.2)(yaml@2.9.1))(typescript@7.0.2)
+      '@astrojs/starlight': 0.42.10(@astrojs/markdown-remark@7.3.1)(astro@7.4.7(@astrojs/markdown-remark@7.3.1)(@netlify/blobs@10.7.0)(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.33.0)(tsx@4.19.2)(yaml@2.9.1))(typescript@7.0.2)
       github-slugger: 2.0.0
       hast-util-from-html: 2.0.3
       hast-util-to-html: 9.0.5
@@ -7109,11 +7131,11 @@ snapshots:
       - supports-color
       - typescript
 
-  starlight-links-validator@0.27.0(@astrojs/starlight@0.42.10(@astrojs/markdown-remark@7.3.1)(astro@7.4.7(@astrojs/markdown-remark@7.3.1)(@netlify/blobs@10.7.0)(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.33.0)(tsx@4.19.2)(yaml@2.9.1))(typescript@7.0.2))(astro@7.4.7(@astrojs/markdown-remark@7.3.1)(@netlify/blobs@10.7.0)(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.33.0)(tsx@4.19.2)(yaml@2.9.1)):
+  starlight-links-validator@0.27.0(@astrojs/starlight@0.42.10(@astrojs/markdown-remark@7.3.1)(astro@7.4.7(@astrojs/markdown-remark@7.3.1)(@netlify/blobs@10.7.0)(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.33.0)(tsx@4.19.2)(yaml@2.9.1))(typescript@7.0.2))(astro@7.4.7(@astrojs/markdown-remark@7.3.1)(@netlify/blobs@10.7.0)(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.33.0)(tsx@4.19.2)(yaml@2.9.1)):
     dependencies:
       '@astrojs/markdown-satteri': 0.4.2
-      '@astrojs/starlight': 0.42.10(@astrojs/markdown-remark@7.3.1)(astro@7.4.7(@astrojs/markdown-remark@7.3.1)(@netlify/blobs@10.7.0)(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.33.0)(tsx@4.19.2)(yaml@2.9.1))(typescript@7.0.2)
-      astro: 7.4.7(@astrojs/markdown-remark@7.3.1)(@netlify/blobs@10.7.0)(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.33.0)(tsx@4.19.2)(yaml@2.9.1)
+      '@astrojs/starlight': 0.42.10(@astrojs/markdown-remark@7.3.1)(astro@7.4.7(@astrojs/markdown-remark@7.3.1)(@netlify/blobs@10.7.0)(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.33.0)(tsx@4.19.2)(yaml@2.9.1))(typescript@7.0.2)
+      astro: 7.4.7(@astrojs/markdown-remark@7.3.1)(@netlify/blobs@10.7.0)(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.33.0)(tsx@4.19.2)(yaml@2.9.1)
       github-slugger: 2.0.0
       hast-util-from-html: 2.0.3
       is-absolute-url: 5.0.0
@@ -7194,7 +7216,7 @@ snapshots:
   terser@5.33.0:
     dependencies:
       '@jridgewell/source-map': 0.3.11
-      acorn: 8.18.0
+      acorn: 8.19.0
       commander: 2.20.3
       source-map-support: 0.5.21
     optional: true
@@ -7225,6 +7247,9 @@ snapshots:
   trough@2.2.0: {}
 
   tslib@2.8.1: {}
+
+  tslib@2.9.1:
+    optional: true
 
   tsx@4.19.2:
     dependencies:
@@ -7400,7 +7425,7 @@ snapshots:
       '@types/unist': 3.0.3
       vfile-message: 4.0.3
 
-  vite@8.3.6(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.33.0)(tsx@4.19.2)(yaml@2.9.1):
+  vite@8.3.6(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.33.0)(tsx@4.19.2)(yaml@2.9.1):
     dependencies:
       lightningcss: 1.33.0
       picomatch: 4.0.7
@@ -7408,7 +7433,7 @@ snapshots:
       rolldown: 1.2.16
       tinyglobby: 0.2.17
     optionalDependencies:
-      '@types/node': 26.6.6
+      '@types/node': 26.6.11
       esbuild: 0.28.2
       fsevents: 2.3.3
       jiti: 2.7.0
@@ -7416,9 +7441,9 @@ snapshots:
       tsx: 4.19.2
       yaml: 2.9.1
 
-  vitefu@1.1.3(vite@8.3.6(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.33.0)(tsx@4.19.2)(yaml@2.9.1)):
+  vitefu@1.1.3(vite@8.3.6(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.33.0)(tsx@4.19.2)(yaml@2.9.1)):
     optionalDependencies:
-      vite: 8.3.6(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.33.0)(tsx@4.19.2)(yaml@2.9.1)
+      vite: 8.3.6(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.33.0)(tsx@4.19.2)(yaml@2.9.1)
 
   volar-service-css@0.0.71(@volar/language-service@2.4.28):
     dependencies:
