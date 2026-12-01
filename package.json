@@ -16,7 +16,7 @@
     "@changesets/changelog-github": "^1.0.1",
     "@changesets/cli": "^3.0.3",
     "@total-typescript/tsconfig": "^1.0.4",
-    "pkg-pr-new": "^0.0.93",
+    "pkg-pr-new": "^0.0.95",
     "turbo": "^2.11.10",
     "typescript": "^7.0.2"
   },
