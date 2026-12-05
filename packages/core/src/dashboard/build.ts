@@ -82,15 +82,13 @@ export async function buildDashboard({
 		if (file) await copyFile(resolve(file), join(assetsDir, `logo${theme}${extname(file)}`));
 	}
 
-	// The one-page layout links files to the repository, so it only needs the dictionaries' history.
-	const history = await readHistory(lunaria, status, {
-		dictionariesOnly: options.layout === 'one-page',
-	});
-	const keys = await readKeys(lunaria, status, history);
+	const keys = await readKeys(lunaria, status);
 	const overview = overviewData({ config, status, keys, url });
 
 	await writePage(overview);
 	if (options.layout === 'one-page') return;
+
+	const history = await readHistory(lunaria, status);
 
 	const filePages: DashboardPage[] = [];
 

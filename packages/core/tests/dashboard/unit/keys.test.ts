@@ -13,16 +13,17 @@ describe('Dictionary keys', () => {
 
 	// Stands in for core. The contents passed in are the keys, as JSON.
 	const lunaria = {
-		getDictionaryKeys: async (_path: string, contents: string) => {
-			if (contents === 'broken') throw new Error('The dictionary has an invalid structure.');
-			return JSON.parse(contents);
-		},
-	} as Lunaria;
+		getDictionaryKeys: async (_path: string, contents: string) => JSON.parse(contents),
+		getKeyChanges: () => new Map([['["title"]', { previous: 'Last updated:' }]]),
+	} as unknown as Lunaria;
 
 	const entry = makeEntry({
 		path: 'src/i18n/en/ui.json',
 		type: 'dictionary',
-		localizations: { es: { status: 'outdated', missingKeys: [['bye']] }, ja: 'missing' },
+		localizations: {
+			es: { status: 'outdated', missingKeys: [['bye']], outdatedKeys: [['title']] },
+			ja: 'missing',
+		},
 	});
 	entry.source.contents = JSON.stringify([
 		key('hello', 'Hello'),
@@ -43,21 +44,8 @@ describe('Dictionary keys', () => {
 		}
 	}
 
-	const history = (base: string | undefined) => [
-		{
-			added: new Date('2025-03-04'),
-			changes: { es: { commits: [], base, diff: undefined }, ja: undefined },
-		},
-	];
-
 	it('should tell where each key of the source stands in a localization', async () => {
-		const [keys] = await readKeys(
-			lunaria,
-			[entry],
-			history(
-				JSON.stringify([key('hello', 'Hello'), key('title', 'Last updated:'), key('gone', 'Gone')]),
-			),
-		);
+		const [keys] = await readKeys(lunaria, [entry]);
 
 		// Every page shares the list.
 		assert.ok(Object.isFrozen(keys?.es));
@@ -115,7 +103,7 @@ describe('Dictionary keys', () => {
 	});
 
 	it('should have every key missing in a locale without the file', async () => {
-		const [keys] = await readKeys(lunaria, [entry], history(undefined));
+		const [keys] = await readKeys(lunaria, [entry]);
 
 		assert.deepEqual(
 			keys?.ja?.map(({ status }) => status),
@@ -123,18 +111,9 @@ describe('Dictionary keys', () => {
 		);
 	});
 
-	it('should mark no key as changed when the earlier source can not be read', async () => {
-		const [keys] = await readKeys(lunaria, [entry], history('broken'));
-
-		assert.deepEqual(
-			keys?.es?.map(({ status }) => status),
-			['up-to-date', 'up-to-date', 'missing', 'optional', 'up-to-date', 'up-to-date'],
-		);
-	});
-
 	it('should have no keys for a file that is not a dictionary', async () => {
 		const page = makeEntry({ path: 'src/content/en/a.mdx', localizations: { es: 'missing' } });
 
-		assert.deepEqual(await readKeys(lunaria, [page], history(undefined)), [undefined]);
+		assert.deepEqual(await readKeys(lunaria, [page]), [undefined]);
 	});
 });

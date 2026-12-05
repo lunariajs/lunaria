@@ -101,7 +101,7 @@
     "one": "{count} commit behind, last updated on {date}.",
     "other": "{count} commits behind, last updated on {date}."
   },
-  "file.outdatedSince": "Source changed since the last update on {date}.",
+  "file.keysToUpdate": "Last updated on {date}, with keys left to update.",
   "file.updatedOn": "Last updated on {date}.",
   "file.addedOn": "Source added on {date}, not localized yet.",
   "file.sourceOn": "Source on {hosting}",

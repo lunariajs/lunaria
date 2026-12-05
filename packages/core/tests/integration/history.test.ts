@@ -381,6 +381,45 @@ describe('History', () => {
 		});
 	});
 
+	it('should keep the order of the commits when one is made during a read', async () => {
+		await withTestRepo(async (repo) => {
+			repo.writeFile('docs/en/guide.md', '# Guide\n');
+			repo.writeFile('docs/es/guide.md', '# Guía\n');
+			repo.commitAllChanges('add the guide', '2024-01-01');
+			repo.writeFile('docs/en/guide.md', '# Guide, changed\n');
+			repo.commitAllChanges('change the guide', '2024-02-01');
+
+			const lunaria = await createLunaria({ config, logLevel: 'silent' });
+			const { run } = lunaria.git;
+			const isLogRead = Promise.withResolvers<void>();
+			const canFinish = Promise.withResolvers<void>();
+
+			// The first log finishes after the second.
+			lunaria.git.run = async (args) => {
+				if (!args.includes('log')) return run.call(lunaria.git, args);
+
+				lunaria.git.run = run;
+				const log = await lunaria.git.run(args);
+				isLogRead.resolve();
+				await canFinish.promise;
+				return log;
+			};
+
+			const first = lunaria.getFileStatus('docs/en/guide.md');
+			await isLogRead.promise;
+
+			repo.writeFile('README.md', '# Docs\n');
+			repo.commitAllChanges('add a file', '2024-03-01');
+			await lunaria.getFileStatus('docs/en/guide.md');
+
+			canFinish.resolve();
+			assert.equal((await first)?.localizations[0]?.status, 'outdated');
+
+			const last = await lunaria.getFileStatus('docs/en/guide.md');
+			assert.equal(last?.localizations[0]?.status, 'outdated');
+		});
+	});
+
 	it('should not keep a log that failed', async () => {
 		await withTestRepo(async (repo) => {
 			repo.writeFile('docs/en/guide.md', '# Guide\n');

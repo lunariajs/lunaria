@@ -24,6 +24,11 @@ export class LunariaGitInstance {
 	#histories = new Map<string, Promise<Map<string, Commit[]>>>();
 	/** The commit the history was last checked at. */
 	#head: string | undefined;
+	/** The path a file had at a commit, by the commit's hash and the file's current path. */
+	#renamedPaths = new Map<string, string>();
+	/** The index of each commit in the history, latest first. */
+	#positions = new Map<string, number>();
+	#isReading = false;
 	#wanted: {
 		path: string;
 		hash: string;
@@ -73,59 +78,88 @@ export class LunariaGitInstance {
 		};
 	}
 
-	/**
-	 * The contents of a file at a commit, for the dashboard's diffs.
-	 * @internal
-	 */
+	/** @internal */
 	getFileContentsAt(path: string, hash: string) {
+		// Where the file was at the commit, if it was renamed since.
+		const pathAtCommit = this.#renamedPaths.get(`${hash}:${normalize(path.split(sep).join('/'))}`);
+
 		return new Promise<string>((resolve, reject) => {
-			// Read in one process per batch, since starting a process per file is what's slow.
-			if (this.#wanted.push({ path, hash, resolve, reject }) === 1) {
+			this.#wanted.push({ path: pathAtCommit ?? path, hash, resolve, reject });
+
+			// Files asked for together are read together, since a process per file is slow.
+			if (!this.#isReading) {
+				this.#isReading = true;
 				setImmediate(() => this.#readContents());
 			}
 		});
 	}
 
 	async #readContents() {
-		const wanted = this.#wanted.splice(0);
+		while (this.#wanted.length > 0) {
+			// Each path stays in one process, which reuses what it unpacked for its other versions.
+			const allWanted = this.#wanted.splice(0);
+			const paths = [...new Set(allWanted.map(({ path }) => path))];
+			const parts = Math.min(8, availableParallelism(), paths.length);
 
-		try {
-			const git = spawn('git', ['cat-file', '--batch'], {
-				cwd: this.cwd,
-				env: this.#env,
-				windowsHide: true,
-			});
-			const chunks: Buffer[] = [];
+			await Promise.all(
+				Array.from({ length: parts }, async (_, part) => {
+					const partPaths = new Set(paths.filter((_, index) => index % parts === part));
+					const wanted = allWanted.filter(({ path }) => partPaths.has(path));
 
-			git.stdout.on('data', (chunk: Buffer) => chunks.push(chunk));
-			// Git can end early, and then every file is rejected below.
-			git.stdin.on('error', () => {});
-			// One path per line, so line breaks are taken out of paths.
-			git.stdin.end(
-				wanted.map(({ path, hash }) => `${`${hash}:./${path}`.replaceAll('\n', '')}\n`).join(''),
+					try {
+						const git = spawn('git', ['cat-file', '--batch'], {
+							cwd: this.cwd,
+							env: this.#env,
+							windowsHide: true,
+						});
+						const chunks: Buffer[] = [];
+
+						git.stdout.on('data', (chunk: Buffer) => chunks.push(chunk));
+						// Git can close early, and every file is then rejected below.
+						git.stdin.on('error', () => {});
+						// Git takes one path per line.
+						git.stdin.end(
+							wanted.map(({ path, hash }) => `${hash}:./${path.replaceAll('\n', '')}\n`).join(''),
+						);
+
+						await once(git, 'close');
+
+						let output = Buffer.concat(chunks);
+
+						// Each answer is a header that ends in the size, then the contents.
+						for (const { path, hash, resolve, reject } of wanted) {
+							const start = output.indexOf('\n') + 1;
+							const header = output.toString('utf8', 0, start);
+							const [, type, size] = /^[0-9a-f]+ (\w+) (\d+)\n$/.exec(header) ?? [];
+							const contents = output.subarray(start, start + Number(size));
+
+							// Unlike `toString()`, this drops the byte order mark.
+							if (type === 'blob') resolve(new TextDecoder().decode(contents));
+							else reject(new Error(`Could not read \`${path}\` at the commit \`${hash}\`.`));
+
+							output = output.subarray(size === undefined ? start : start + Number(size) + 1);
+						}
+					} catch (error) {
+						for (const { reject } of wanted) reject(error);
+					}
+				}),
 			);
-
-			await once(git, 'close');
-
-			let output = Buffer.concat(chunks);
-
-			// `cat-file --batch` answers each in order, with a header ending in the size, then the contents.
-			for (const { path, hash, resolve, reject } of wanted) {
-				const end = output.indexOf('\n');
-				const [, type, size] =
-					/^[0-9a-f]+ (\w+) (\d+)$/.exec(output.toString('utf8', 0, Math.max(0, end))) ?? [];
-				const start = end + 1;
-				const contents = output.subarray(start, start + Number(size));
-
-				// Unlike `toString()`, a decoder leaves out the byte order mark some files start with.
-				if (type === 'blob') resolve(new TextDecoder().decode(contents));
-				else reject(new Error(`Could not read \`${path}\` at the commit \`${hash}\`.`));
-
-				output = output.subarray(size === undefined ? start : start + Number(size) + 1);
-			}
-		} catch (error) {
-			for (const { reject } of wanted) reject(error);
 		}
+
+		this.#isReading = false;
+	}
+
+	/**
+	 * Follows the order of the log, since a rebased commit keeps its old date.
+	 * @internal
+	 */
+	isLaterCommit(commit: Commit, than: Commit) {
+		const position = this.#positions.get(commit.hash);
+		const thanPosition = this.#positions.get(than.hash);
+
+		// Commits read from a range have no position.
+		if (position === undefined || thanPosition === undefined) return commit.date > than.date;
+		return position < thanPosition;
 	}
 
 	isTrackedCommit(path: string, commit: Commit) {
@@ -143,7 +177,12 @@ export class LunariaGitInstance {
 			() => undefined,
 		);
 
-		if (head !== this.#head) this.#histories.clear();
+		if (head !== this.#head) {
+			this.#histories.clear();
+			this.#renamedPaths.clear();
+			this.#positions.clear();
+		}
+
 		this.#head = head;
 	}
 
@@ -200,6 +239,9 @@ export class LunariaGitInstance {
 			),
 		]);
 
+		// `HEAD` can change while the log is read.
+		const isCurrent = !range && (this.#head === undefined || this.#head === revision[0]);
+
 		const history = new Map<string, Commit[]>();
 		// The paths a path was renamed to later on, whose history its older commits belong to.
 		const renamedTo = new Map<string, string[]>();
@@ -233,6 +275,7 @@ export class LunariaGitInstance {
 				hash,
 				refs,
 			});
+			if (isCurrent) this.#positions.set(hash, this.#positions.size);
 
 			const fields = files.filter(Boolean);
 			const followers = new Set<string>();
@@ -248,10 +291,18 @@ export class LunariaGitInstance {
 				const path = fromCwd(fields[index++]) ?? '';
 				const pathFollowers = renamedTo.get(path) ?? [path];
 
-				for (const follower of pathFollowers) followers.add(follower);
+				// The whole history notes where each file was before a rename, to read it there.
+				for (const follower of pathFollowers) {
+					followers.add(follower);
+					if (isCurrent && follower !== path) this.#renamedPaths.set(`${hash}:${follower}`, path);
+				}
 
 				if (from !== undefined) {
-					for (const follower of renamedTo.get(from) ?? [from]) followers.add(follower);
+					for (const follower of renamedTo.get(from) ?? [from]) {
+						followers.add(follower);
+						if (!range && follower !== from) this.#renamedPaths.set(`${hash}:${follower}`, from);
+					}
+
 					renames.set(from, [...(renames.get(from) ?? []), ...pathFollowers]);
 					taken.push(path);
 				}

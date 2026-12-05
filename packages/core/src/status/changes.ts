@@ -5,7 +5,7 @@ import type { SourceChanges, StatusEntry } from './types.ts';
 export async function readSourceChanges(
 	git: LunariaGitInstance,
 	entry: StatusEntry,
-): Promise<Record<string, (SourceChanges & { base: string | undefined }) | undefined>> {
+): Promise<Record<string, SourceChanges | undefined>> {
 	if (typeof entry.source.contents !== 'string') {
 		throw new Error(StatusEntryNotRead(entry.source.path));
 	}
@@ -15,10 +15,7 @@ export async function readSourceChanges(
 	const commits = await git.getFileCommits(entry.source.path);
 
 	// Locales last updated at the same commit share a diff.
-	const sources = new Map<
-		string,
-		Promise<{ base: string; diff: ReturnType<typeof diffSource> } | undefined>
-	>();
+	const diffs = new Map<string, Promise<ReturnType<typeof diffSource> | undefined>>();
 
 	return Object.fromEntries(
 		await Promise.all(
@@ -35,23 +32,19 @@ export async function readSourceChanges(
 				const baseCommit = commits.find((commit) => commit.date <= updated);
 
 				if (!baseCommit || !since.some(({ tracked }) => tracked)) {
-					return [localization.lang, { commits: since, base: undefined, diff: undefined }] as const;
+					return [localization.lang, { commits: since, diff: undefined }] as const;
 				}
 
-				const source =
-					sources.get(baseCommit.hash) ??
+				const diff =
+					diffs.get(baseCommit.hash) ??
 					// The commit can be the one that removed the file.
 					git.getFileContentsAt(entry.source.path, baseCommit.hash).then(
-						(base) => ({ base, diff: diffSource(base, entry.source.contents) }),
+						(base) => diffSource(base, entry.source.contents),
 						() => undefined,
 					);
-				sources.set(baseCommit.hash, source);
-				const compared = await source;
+				diffs.set(baseCommit.hash, diff);
 
-				return [
-					localization.lang,
-					{ commits: since, base: compared?.base, diff: compared?.diff },
-				] as const;
+				return [localization.lang, { commits: since, diff: await diff }] as const;
 			}),
 		),
 	);

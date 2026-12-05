@@ -8,7 +8,7 @@ import {
 	loadDictionary,
 	mergeBaseDictionaries,
 	readDictionary,
-} from '../../src/status/status.ts';
+} from '../../src/dictionaries/dictionaries.ts';
 
 describe('findMissingKeys', () => {
 	it('should return all missing keys when no optional keys are set', () => {

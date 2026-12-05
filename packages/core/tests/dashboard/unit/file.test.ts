@@ -15,12 +15,12 @@ describe('File page', () => {
 	const render = (
 		status: 'up-to-date' | 'outdated' | 'missing',
 		history:
-			| Omit<
+			| (Omit<
 					NonNullable<
 						NonNullable<Awaited<ReturnType<typeof readHistory>>[number]>['changes'][string]
 					>,
 					'diff'
-			  >
+			  > & { base: string | undefined })
 			| undefined,
 		{ config = makeConfig(), dir = 'ltr' as 'ltr' | 'rtl' } = {},
 	) => {
@@ -199,6 +199,14 @@ describe('File page', () => {
 		assert.ok(page.includes('>1 commit behind, last updated on Aug 17, 2026.<'));
 		assert.ok(page.includes('Source history on GitHub'));
 		assert.doesNotMatch(page, /class="ln-(add|del)"/);
+	});
+
+	it('should not say the source changed for a file outdated with no source changes since', () => {
+		// Like a dictionary whose keys changed before its last update, which left them as they were.
+		const page = render('outdated', { commits: [], base: undefined });
+
+		assert.ok(page.includes('Last updated on Aug 17, 2026, with keys left to update.'));
+		assert.ok(!page.includes('behind'));
 	});
 
 	it('should open the editor of a missing file with the text of its source pane', () => {

@@ -1,6 +1,6 @@
 import type { DashboardOptions, DashboardUserOptions } from '../dashboard/types.ts';
+import type { Dictionary, KeyPath } from '../dictionaries/types.ts';
 import type { LunariaIntegration } from '../integrations/types.ts';
-import type { Dictionary, KeyPath } from '../status/types.ts';
 
 export type Pattern = string | { source: string; locales: string };
 

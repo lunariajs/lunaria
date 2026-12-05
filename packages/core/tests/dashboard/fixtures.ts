@@ -69,7 +69,12 @@ export function makeEntry({
 	localizations: Record<
 		string,
 		| StatusLocalizationEntry['status']
-		| { status: StatusLocalizationEntry['status']; date?: string; missingKeys?: string[][] }
+		| {
+				status: StatusLocalizationEntry['status'];
+				date?: string;
+				missingKeys?: string[][];
+				outdatedKeys?: string[][];
+		  }
 	>;
 }) {
 	const commit = (commitDate: string, commitMessage: string) => ({
@@ -108,7 +113,10 @@ export function makeEntry({
 				type,
 				git: { latestCommit: localizationCommit, latestTrackedCommit: localizationCommit },
 				contents: '',
-				...(type === 'dictionary' && { missingKeys: localization.missingKeys ?? [] }),
+				...(type === 'dictionary' && {
+					missingKeys: localization.missingKeys ?? [],
+					outdatedKeys: localization.outdatedKeys ?? [],
+				}),
 			};
 		}),
 	} as StatusEntry;

@@ -48,7 +48,6 @@ describe('Locale page', () => {
 			changes: {
 				ja: {
 					commits: [commit('2026-11-01'), commit('2026-10-01')],
-					base: '',
 					diff: { added: 40, removed: 0, lines: [] },
 				},
 			},
@@ -58,7 +57,6 @@ describe('Locale page', () => {
 			changes: {
 				ja: {
 					commits: [commit('2026-11-02')],
-					base: '',
 					diff: { added: 6, removed: 0, lines: [] },
 				},
 			},
@@ -66,11 +64,11 @@ describe('Locale page', () => {
 		{ added: new Date('2026-06-06'), changes: { ja: undefined } },
 		{
 			added: new Date('2025-03-04'),
-			changes: { ja: { commits: [], base: undefined, diff: undefined } },
+			changes: { ja: { commits: [], diff: undefined } },
 		},
 		{
 			added: new Date('2025-03-04'),
-			changes: { ja: { commits: [], base: undefined, diff: undefined } },
+			changes: { ja: { commits: [], diff: undefined } },
 		},
 	];
 
@@ -163,6 +161,18 @@ describe('Locale page', () => {
 				'data-draft-file="https://example.com/edit/src/content/ja/guides/&lt;fonts&gt;.mdx"',
 			),
 		);
+	});
+
+	it('should only tell the keys of a dictionary, not the commits that changed them', () => {
+		const dictionary = makeEntry({
+			path: 'src/content/en/ui/en.json',
+			type: 'dictionary',
+			localizations: { ja: { status: 'outdated', date: '2026-09-16' } },
+		});
+		const page = render('ja', [dictionary], [history[0] as (typeof history)[number]]);
+
+		assert.ok(page.includes('>1 key outdated<'));
+		assert.ok(!page.includes('behind'));
 	});
 
 	it('should show the date of the last update that counts, as the page of the file does', () => {

@@ -22,42 +22,26 @@ import {
 
 const rtlScripts = ['Adlm', 'Arab', 'Hebr', 'Nkoo', 'Rohg', 'Syrc', 'Thaa'];
 
-export async function readHistory(
-	lunaria: Lunaria,
-	status: LunariaStatus,
-	{ dictionariesOnly = false } = {},
-) {
+export async function readHistory(lunaria: Lunaria, status: LunariaStatus) {
 	return Promise.all(
-		status.map(async (entry) => {
-			if (dictionariesOnly && entry.type !== 'dictionary') return undefined;
-
-			return {
-				added: (await lunaria.git.getFileCommits(entry.source.path)).at(-1)?.date,
-				changes: await lunaria.getSourceChanges(entry),
-			};
-		}),
+		status.map(async (entry) => ({
+			added: (await lunaria.git.getFileCommits(entry.source.path)).at(-1)?.date,
+			changes: await lunaria.getSourceChanges(entry),
+		})),
 	);
 }
 
-export async function readKeys(
-	lunaria: Lunaria,
-	status: LunariaStatus,
-	history: Awaited<ReturnType<typeof readHistory>>,
-) {
+export async function readKeys(lunaria: Lunaria, status: LunariaStatus) {
 	return Promise.all(
-		status.map(async (entry, index) => {
+		status.map(async (entry) => {
 			if (entry.type !== 'dictionary') return undefined;
 
 			const sourceKeys = await lunaria.getDictionaryKeys(entry.source.path, entry.source.contents);
-
-			// Locales updated at the same commit share a base, so each is parsed once.
-			const bases = new Map<string, Promise<Map<string, string>>>();
+			const keyChanges = lunaria.getKeyChanges(entry);
 
 			return Object.fromEntries(
 				await Promise.all(
 					entry.localizations.map(async (localization) => {
-						const base = history[index]?.changes[localization.lang]?.base;
-
 						const localizationKeys =
 							localization.status === 'missing'
 								? []
@@ -66,45 +50,30 @@ export async function readKeys(
 							localizationKeys.map(({ key, text }) => [JSON.stringify(key), text]),
 						);
 
-						if (base !== undefined && !bases.has(base)) {
-							bases.set(
-								base,
-								lunaria
-									.getDictionaryKeys(entry.source.path, base)
-									// An earlier source isn't always a dictionary that still loads.
-									.catch(() => [])
-									.then(
-										(keys) => new Map(keys.map(({ key, text }) => [JSON.stringify(key), text])),
-									),
-							);
-						}
-
-						const before = base === undefined ? undefined : await bases.get(base);
-
-						// Core decides what is missing, because a key can also come from another locale.
+						// A key's text can also come from another locale, so we don't check `texts` for these.
+						const isDictionary =
+							localization.status !== 'missing' && localization.type === 'dictionary';
 						const missing = new Set(
-							localization.status !== 'missing' && localization.type === 'dictionary'
-								? localization.missingKeys.map((key) => JSON.stringify(key))
-								: [],
+							isDictionary ? localization.missingKeys.map((key) => JSON.stringify(key)) : [],
+						);
+						const outdated = new Set(
+							isDictionary ? localization.outdatedKeys.map((key) => JSON.stringify(key)) : [],
 						);
 
 						const keys = sourceKeys.map(({ key, text: source, optional }): DictionaryKey => {
 							const id = JSON.stringify(key);
 							const text = texts.get(id);
-							const earlier = before?.get(id);
-							const previous =
-								text !== undefined && earlier !== undefined && earlier !== source
-									? earlier
-									: undefined;
+							const previous = outdated.has(id) ? keyChanges?.get(id)?.previous : undefined;
 
-							const status: DictionaryKey['status'] =
-								previous !== undefined
-									? 'outdated'
-									: text === undefined && optional
-										? 'optional'
-										: text === undefined && (localization.status === 'missing' || missing.has(id))
-											? 'missing'
-											: 'up-to-date';
+							let status: DictionaryKey['status'] = 'up-to-date';
+							if (outdated.has(id)) status = 'outdated';
+							else if (text === undefined && optional) status = 'optional';
+							else if (
+								text === undefined &&
+								(localization.status === 'missing' || missing.has(id))
+							) {
+								status = 'missing';
+							}
 
 							return { key, source, optional, text, previous, status };
 						});

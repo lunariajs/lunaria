@@ -1,11 +1,6 @@
 import type { File } from '../config/types.ts';
+import type { KeyPath } from '../dictionaries/types.ts';
 import type { diffSource } from './diff.ts';
-
-export type Dictionary = {
-	[k: string]: string | Dictionary;
-};
-
-export type KeyPath = string[];
 
 /** Frozen, since histories share it. */
 export type Commit = {
@@ -44,6 +39,8 @@ export type StatusLocalizationEntry =
 			git: FileGitData;
 			contents: string;
 			missingKeys: KeyPath[];
+			/** Keys whose text wasn't updated since their source text last changed. */
+			outdatedKeys: KeyPath[];
 	  };
 
 export type StatusEntry = File & {

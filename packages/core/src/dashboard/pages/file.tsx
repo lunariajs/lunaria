@@ -14,6 +14,7 @@ export function fileTitle({
 }: PartContext<FilePage>) {
 	const { t, date } = createTranslator(options.ui);
 
+	// A dictionary can also be outdated for the keys it misses.
 	const lead =
 		localization.status === 'missing'
 			? sourceAdded && t('file.addedOn', { date: date(sourceAdded) })
@@ -22,7 +23,7 @@ export function fileTitle({
 						? 'file.updatedOn'
 						: sourceChanges > 0
 							? 'file.behind'
-							: 'file.outdatedSince',
+							: 'file.keysToUpdate',
 					{
 						count: sourceChanges,
 						date: date(localization.git.latestTrackedCommit.date),

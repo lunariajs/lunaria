@@ -48,10 +48,8 @@ describe('Source history', () => {
 				['fix typo', false],
 			],
 		);
-		// The source as it was at the last update, to compare with the source as it is.
-		assert.equal(history?.changes.es?.base, 'as of: Add the page\nline 2\nline 3\n');
 		assert.equal(history?.changes.es?.diff?.added, 3);
-		assert.deepEqual(history?.changes.fr, { commits: [], base: undefined, diff: undefined });
+		assert.deepEqual(history?.changes.fr, { commits: [], diff: undefined });
 		assert.equal(history?.changes.ja, undefined);
 	});
 
@@ -73,7 +71,6 @@ describe('Source history', () => {
 		);
 
 		assert.equal(history?.changes.es?.commits.length, 1);
-		assert.equal(history?.changes.es?.base, undefined);
 		assert.equal(history?.changes.es?.diff, undefined);
 	});
 
@@ -101,9 +98,6 @@ describe('Source history', () => {
 
 		// Spanish and French were both last updated after "Add the page", and Japanese before it.
 		assert.deepEqual(read, ['Add the page:src/content/en/a.mdx']);
-		assert.equal(history?.changes.es?.base, 'old\n');
-		assert.equal(history?.changes.fr?.base, 'old\n');
-		assert.equal(history?.changes.ja?.base, undefined);
 		assert.equal(history?.changes.es?.diff?.removed, 1);
 		assert.equal(history?.changes.es?.diff, history?.changes.fr?.diff);
 		assert.equal(history?.changes.ja?.diff, undefined);
@@ -138,7 +132,6 @@ describe('Source history', () => {
 		);
 
 		assert.equal(history?.changes.es?.commits.length, 2);
-		assert.equal(history?.changes.es?.base, undefined);
 		assert.equal(history?.changes.es?.diff, undefined);
 	});
 });
