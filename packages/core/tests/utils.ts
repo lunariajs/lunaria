@@ -40,8 +40,17 @@ export function createConfigFile(config: LunariaUserConfig) {
 	return `export default ${JSON.stringify(config, null, '\t')};\n`;
 }
 
-export function runCli(cwd: string, args: string[], nodeArgs: string[] = []) {
-	return spawnSync(process.execPath, [...nodeArgs, cliPath, ...args], { cwd, encoding: 'utf8' });
+export function runCli(
+	cwd: string,
+	args: string[],
+	nodeArgs: string[] = [],
+	env: NodeJS.ProcessEnv = {},
+) {
+	return spawnSync(process.execPath, [...nodeArgs, cliPath, ...args], {
+		cwd,
+		env: { ...process.env, ...env },
+		encoding: 'utf8',
+	});
 }
 
 export async function startPreview(cwd: string, port: string) {

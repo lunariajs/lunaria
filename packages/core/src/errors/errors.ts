@@ -67,5 +67,8 @@ export const OutDirContainsTrackedFile = (path: string, file: string) =>
 export const RootDirNotFound = (rootDir: string, clonePath: string) =>
 	`Could not find the \`repository.rootDir\` directory \`${rootDir}\` in the clone of your external repository at \`${clonePath}\`. Verify that it is the path of a directory in the repository.`;
 
+export const CloneNotARepository = (clonePath: string) =>
+	`The clone of your external repository at \`${clonePath}\` is not a Git repository of its own. Remove the directory so that Lunaria can clone the repository again.`;
+
 export const UnsupportedIntegrationSelfUpdate = (name: string) =>
 	`The integration \`${name}\` attempted to update the \`integrations\` field, which is not supported.`;

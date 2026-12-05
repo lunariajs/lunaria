@@ -1,13 +1,21 @@
 import { strict as assert } from 'node:assert';
 import { spawn } from 'node:child_process';
 import { once } from 'node:events';
-import { chmodSync, existsSync, lstatSync, readdirSync, readFileSync, symlinkSync } from 'node:fs';
+import {
+	chmodSync,
+	existsSync,
+	lstatSync,
+	readdirSync,
+	readFileSync,
+	symlinkSync,
+	writeFileSync,
+} from 'node:fs';
 import { type AddressInfo, createServer } from 'node:net';
 import { networkInterfaces } from 'node:os';
 import { join } from 'node:path';
 import { describe, it } from 'node:test';
 import { stripVTControlCharacters } from 'node:util';
-import { withTestRepo } from '../../../../test-utils/index.ts';
+import { makeTestRepo, withTestRepo } from '../../../../test-utils/index.ts';
 import { createConfigFile, runCli, sampleValidConfig, startPreview } from '../utils.ts';
 
 describe('CLI', () => {
@@ -350,6 +358,190 @@ describe('CLI', () => {
 		});
 	});
 
+	it('should clone an external repository again after a clone that did not finish', async () => {
+		await withTestRepo(async (repo) => {
+			repo.writeFileTree({
+				'lunaria.config.mjs': createConfigFile({
+					...sampleValidConfig,
+					repository: { name: 'lunaria/test' },
+					external: true,
+					cloneDir: './clones',
+				}),
+				src: { content: { en: { 'guide.mdx': '# Guide\n' } } },
+			});
+			repo.commitAllChanges('add docs', '2024-01-01');
+			const clonePath = repo.getFilePath(join('clones', 'lunaria-test'));
+
+			const failed = runCli(
+				repo.getRepoPath(),
+				['build'],
+				[],
+				cloneFrom(repo.getFilePath('missing')),
+			);
+			const output = stripVTControlCharacters(failed.stdout + failed.stderr);
+
+			assert.notEqual(failed.status, 0, output);
+			assert.match(output, /git clone/);
+			assert.ok(!existsSync(clonePath));
+
+			const result = runCli(repo.getRepoPath(), ['build'], [], cloneFrom(repo.getRepoPath()));
+
+			assert.equal(result.status, 0, result.stderr + result.stdout);
+			assert.ok(existsSync(join(clonePath, 'src', 'content', 'en', 'guide.mdx')));
+		});
+	});
+
+	it('should keep the clone of an external repository on its branch, fetched from its origin', async () => {
+		await withTestRepo(async (repo) => {
+			repo.writeFileTree({
+				'lunaria.config.mjs': createConfigFile({
+					...sampleValidConfig,
+					repository: { name: 'lunaria/test', branch: 'docs' },
+					external: true,
+					cloneDir: './clones',
+				}),
+				src: { content: { en: { 'guide.mdx': '# Guide\n' } } },
+			});
+			repo.commitAllChanges('add docs', '2024-01-01');
+			repo.runInRepo('git', ['checkout', '--quiet', '-b', 'docs']);
+			repo.writeFileTree({ src: { content: { en: { 'branch.mdx': '# Branch\n' } } } });
+			repo.commitAllChanges('add branch', '2024-01-02');
+			repo.runInRepo('git', ['checkout', '--quiet', 'main']);
+
+			const clonePath = repo.getFilePath(join('clones', 'lunaria-test'));
+			const cloned = runCli(repo.getRepoPath(), ['build'], [], cloneFrom(repo.getRepoPath()));
+
+			assert.equal(cloned.status, 0, cloned.stderr + cloned.stdout);
+			assert.ok(existsSync(join(clonePath, 'src', 'content', 'en', 'branch.mdx')));
+
+			// The branch was rewritten, and the clone has its own changes. The tag has the same name.
+			repo.runInRepo('git', ['tag', 'docs', 'main']);
+			repo.runInRepo('git', ['checkout', '--quiet', 'docs', '--']);
+			repo.runInRepo('git', ['commit', '--quiet', '--amend', '-m', 'rewrite branch']);
+			repo.runInRepo('git', ['checkout', '--quiet', 'main']);
+			writeFileSync(join(clonePath, 'src', 'content', 'en', 'guide.mdx'), '# Edited\n');
+			writeFileSync(join(clonePath, 'src', 'content', 'en', 'extra.mdx'), '# Extra\n');
+			// The clone's own `origin`, like an SSH URL, is used instead of the URL from `repository`.
+			repo.runInRepo('git', ['-C', clonePath, 'remote', 'set-url', 'origin', repo.getRepoPath()]);
+
+			const updated = runCli(
+				repo.getRepoPath(),
+				['build'],
+				[],
+				cloneFrom(repo.getFilePath('missing')),
+			);
+
+			assert.equal(updated.status, 0, updated.stderr + updated.stdout);
+			assert.equal(
+				repo.runInRepo('git', ['-C', clonePath, 'log', '-1', '--format=%s']).trim(),
+				'rewrite branch',
+			);
+			assert.equal(repo.runInRepo('git', ['-C', clonePath, 'status', '--porcelain']), '');
+		});
+	});
+
+	it('should fail when the external repository does not have the branch', async () => {
+		await withTestRepo(async (repo) => {
+			repo.writeFileTree({
+				'lunaria.config.mjs': createConfigFile({
+					...sampleValidConfig,
+					repository: { name: 'lunaria/test', branch: 'missing' },
+					external: true,
+					cloneDir: './clones',
+				}),
+				src: { content: { en: { 'guide.mdx': '# Guide\n' } } },
+			});
+			repo.commitAllChanges('add docs', '2024-01-01');
+
+			const cloned = runCli(repo.getRepoPath(), ['build'], [], cloneFrom(repo.getRepoPath()));
+
+			assert.notEqual(cloned.status, 0);
+			assert.match(cloned.stderr + cloned.stdout, /branch missing not found/);
+
+			// Cloned by an earlier build, before the branch changed.
+			repo.runInRepo('git', ['clone', '--quiet', '.', 'clones/lunaria-test']);
+			const updated = runCli(repo.getRepoPath(), ['build'], [], cloneFrom(repo.getRepoPath()));
+
+			assert.notEqual(updated.status, 0);
+			assert.match(updated.stderr + updated.stdout, /refs\/heads\/missing/);
+		});
+	});
+
+	it('should not update a clone of an external repository that is not a repository of its own', async () => {
+		await withTestRepo(async (repo) => {
+			repo.writeFileTree({
+				'lunaria.config.mjs': createConfigFile({
+					...sampleValidConfig,
+					repository: { name: 'lunaria/test' },
+					external: true,
+					cloneDir: './clones',
+				}),
+				src: { content: { en: { 'guide.mdx': '# Guide\n' } } },
+				// Where the clone goes, a folder of the project, so that Git would run in the project.
+				clones: { 'lunaria-test': { 'notes.md': '# Notes\n' } },
+			});
+			const head = repo.commitAllChanges('add docs', '2024-01-01');
+
+			const result = runCli(repo.getRepoPath(), ['build'], [], cloneFrom(repo.getRepoPath()));
+			const output = stripVTControlCharacters(result.stdout + result.stderr);
+
+			assert.notEqual(result.status, 0, output);
+			assert.match(output, /not a Git repository of its own/);
+			assert.equal(repo.runInRepo('git', ['rev-parse', 'HEAD']).trim(), head);
+			assert.ok(existsSync(repo.getFilePath(join('clones', 'lunaria-test', 'notes.md'))));
+		});
+	});
+
+	it('should leave the project alone in a Git hook, with an external repository', async () => {
+		const external = makeTestRepo();
+
+		try {
+			external.writeFile('src/i18n/en.json', '{ "hello": "Hello" }\n');
+			external.writeFile('src/i18n/es.json', '{ "hello": "Hola" }\n');
+			external.commitAllChanges('add dictionaries', '2024-01-01');
+			external.writeFile('src/i18n/en.json', '{ "hello": "Hello!" }\n');
+			external.commitAllChanges('update hello', '2024-01-02');
+
+			await withTestRepo(async (repo) => {
+				repo.writeFileTree({
+					'.gitignore': 'clones\ndist\n',
+					'lunaria.config.mjs': createConfigFile({
+						...sampleValidConfig,
+						repository: { name: 'lunaria/test' },
+						files: [
+							{ include: ['src/i18n/en.json'], pattern: 'src/i18n/@lang.json', type: 'dictionary' },
+						],
+						external: true,
+						cloneDir: './clones',
+					}),
+				});
+				const head = repo.commitAllChanges('set up lunaria', '2024-01-01');
+				repo.runInRepo('git', ['clone', '--quiet', external.getRepoPath(), 'clones/lunaria-test']);
+				// The same `origin` as the clone, so the project could be updated in its place.
+				repo.runInRepo('git', ['remote', 'add', 'origin', external.getRepoPath()]);
+
+				// Git sets these for its hooks, and uses them over the repository it runs in.
+				const result = runCli(repo.getRepoPath(), ['build'], [], {
+					GIT_DIR: repo.getFilePath('.git'),
+					GIT_INDEX_FILE: repo.getFilePath(join('.git', 'index')),
+					GIT_WORK_TREE: repo.getRepoPath(),
+				});
+
+				assert.equal(result.status, 0, result.stderr + result.stdout);
+				assert.equal(repo.runInRepo('git', ['rev-parse', 'HEAD']).trim(), head);
+				assert.equal(repo.runInRepo('git', ['status', '--porcelain']), '');
+
+				// The key is outdated in the external repository's history.
+				const [entry] = JSON.parse(
+					readFileSync(repo.getFilePath(join('dist', 'lunaria', 'status.json')), 'utf8'),
+				);
+				assert.deepEqual(entry.localizations[0].outdatedKeys, [['hello']]);
+			});
+		} finally {
+			external.cleanup();
+		}
+	});
+
 	it('should load the configuration from the `--config` path', async () => {
 		await withTestRepo(async (repo) => {
 			repo.writeFileTree({
@@ -521,3 +713,12 @@ describe('CLI', () => {
 		});
 	});
 });
+
+/** Has Git clone `lunaria/test` from a local folder instead of GitHub. */
+function cloneFrom(path: string) {
+	return {
+		GIT_CONFIG_COUNT: '1',
+		GIT_CONFIG_KEY_0: `url.${path.replaceAll('\\', '/')}.insteadOf`,
+		GIT_CONFIG_VALUE_0: 'https://github.com/lunaria/test.git',
+	};
+}

@@ -1,4 +1,3 @@
-import { join, resolve } from 'node:path';
 import { type ConsolaInstance, createConsola } from 'consola';
 import picomatch from 'picomatch';
 import { glob } from 'tinyglobby';
@@ -6,17 +5,18 @@ import { loadConfig, validateInitialConfig } from './config/config.ts';
 import type { LunariaConfig, Pattern } from './config/types.ts';
 import { CONSOLE_LEVELS } from './constants.ts';
 import { getDictionaryKeys, readDictionary } from './dictionaries/dictionaries.ts';
-import { RootDirNotFound, ShallowRepositoryFound } from './errors/errors.ts';
+import { ShallowRepositoryFound } from './errors/errors.ts';
 import { createPathResolver } from './files/paths.ts';
 import type { PathResolver } from './files/types.ts';
 import { runSetupHook } from './integrations/integrations.ts';
 import { readSourceChanges } from './status/changes.ts';
+import { cloneRepository } from './status/clone.ts';
 import { LunariaGitInstance } from './status/git.ts';
 import type { KeyChange } from './status/keys.ts';
 import { fsPath, readFileStatus } from './status/status.ts';
 import type { LunariaStatus, SourceChanges, StatusEntry } from './status/types.ts';
 import type { LunariaOpts } from './types.ts';
-import { createGitHostingLinks, exists, readTextFile } from './utils/utils.ts';
+import { createGitHostingLinks, readTextFile } from './utils/utils.ts';
 
 export type * from './config/types.ts';
 export { type HtmlContent, html } from './dashboard/html.ts';
@@ -226,26 +226,7 @@ export async function createLunaria(opts?: LunariaOpts) {
 	const git = new LunariaGitInstance(config);
 
 	if (config.external) {
-		const { cloneDir, repository } = config;
-		// `owner/name` as a folder name.
-		const clonePath = resolve(cloneDir, repository.name.replace('/', '-'));
-		const rootPath = join(clonePath, repository.rootDir);
-
-		// A full clone, since the status reads the contents of the files, like for `localizableProperty`.
-		if (await exists(clonePath)) {
-			git.cwd = clonePath;
-			await git.run(['pull']);
-		} else {
-			logger.start("External repository is enabled. Cloning repository's contents...");
-			await git.run(['clone', createGitHostingLinks(repository).clone(), clonePath]);
-		}
-
-		// Git fails in a folder that isn't there as if Git itself were missing.
-		if (!(await exists(rootPath))) {
-			throw new Error(RootDirNotFound(repository.rootDir, clonePath));
-		}
-
-		git.cwd = rootPath;
+		await cloneRepository(git, config, logger);
 	} else {
 		// Shallow clones don't have the commit history we need. We don't unshallow them, since some
 		// hosting platforms don't allow it.
