@@ -298,7 +298,7 @@ export default {
 
 	it('should write dictionaries from scripts, without `eval()`', async () => {
 		await withTestRepo(async (repo) => {
-			for (const extension of ['arrow', 'method']) {
+			for (const extension of ['json', 'arrow', 'method']) {
 				repo.writeFile(`i18n/en.${extension}`, '{ "hello": "Hello" }\n');
 				repo.writeFile(`i18n/es.${extension}`, '{ "hello": "Hola" }\n');
 			}
@@ -309,6 +309,7 @@ export default {
 				config: {
 					...sampleValidConfig,
 					files: [
+						{ include: ['i18n/en.json'], pattern: 'i18n/@lang.json', type: 'dictionary' },
 						{ include: ['i18n/en.arrow'], pattern: 'i18n/@lang.arrow', type: 'dictionary' },
 						{ include: ['i18n/en.method'], pattern: 'i18n/@lang.method', type: 'dictionary' },
 					],
@@ -318,14 +319,14 @@ export default {
 								name: 'arrow',
 								extensions: ['.arrow'],
 								parse,
-								serialize: ({ edits }) => ({ whole: false, text: `arrow ${edits[0]?.text}` }),
+								serialize: ({ dictionary }) => `arrow ${dictionary.hello}`,
 							},
 							{
 								name: 'method',
 								extensions: ['.method'],
 								parse,
-								serialize({ edits }) {
-									return { whole: false, text: `method ${edits[0]?.text}` };
+								serialize({ dictionary }) {
+									return `method ${dictionary.hello}`;
 								},
 							},
 						],
@@ -338,7 +339,11 @@ export default {
 			const readScript = (name: string) => readFileSync(join(outDir, '_lunaria', name), 'utf8');
 			await buildDashboard({ lunaria, status: await lunaria.getFullStatus(), outDir });
 
-			for (const extension of ['arrow', 'method']) {
+			for (const [extension, written] of [
+				['json', '{\n\t"hello": "Adiós"\n}\n'],
+				['arrow', 'arrow Adiós'],
+				['method', 'method Adiós'],
+			] as const) {
 				const page = join(outDir, 'es', 'i18n', `en.${extension}`, 'index.html');
 				const script = /data-format="\.\/([^"]+)"/.exec(readFileSync(page, 'utf8'))?.[1];
 				assert.ok(script, extension);
@@ -346,9 +351,8 @@ export default {
 				const { default: serialize } = await import(
 					`data:text/javascript,${encodeURIComponent(readScript(script))}`
 				);
-				const { text } = serialize({ edits: [{ key: ['hello'], text: 'Adiós' }] });
 
-				assert.equal(text, `${extension} Adiós`);
+				assert.equal(serialize({ dictionary: { hello: 'Adiós' }, source: '{}' }), written);
 			}
 
 			// A site's security policy can block it, and then none of the script would run.

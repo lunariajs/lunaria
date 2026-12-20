@@ -1,16 +1,22 @@
 /**
- * Returns the entries of a PO file, each with its comments and its fields. A field keeps the lines
- * of its string, which can go on over several lines. Entries are mostly separated by blank lines,
- * but a comment, a context or a message after a translation also starts the next one.
+ * Entries are mostly separated by blank lines, but a comment, a context or a message after a
+ * translation also starts the next one. Lines are counted from 0.
  */
 export function readEntries(contents: string) {
-	const entries: { comments: string[]; fields: Map<string, string[]> }[] = [];
+	const entries: {
+		comments: { at: number; text: string }[];
+		fields: Map<string, { at: number; lines: string[] }>;
+		end: number;
+	}[] = [];
 	let entry: (typeof entries)[number] | undefined;
 	let field: string[] | undefined;
 
 	// Trimming also takes out the carriage returns of Windows line endings.
-	for (const line of contents.split('\n').map((line) => line.trim())) {
-		// Only a field's line starts with "m", so the others skip the pattern.
+	for (const [index, line] of contents
+		.split('\n')
+		.map((line) => line.trim())
+		.entries()) {
+		// Only the lines of fields start with "m". The others skip the pattern, which is slow.
 		const name = line.startsWith('m')
 			? /^(msgctxt|msgid|msgid_plural|msgstr(?:\[\d+\])?)\s+"/.exec(line)?.[1]
 			: undefined;
@@ -26,17 +32,19 @@ export function readEntries(contents: string) {
 		if (line === '') continue;
 
 		if (!entry) {
-			entry = { comments: [], fields: new Map() };
+			entry = { comments: [], fields: new Map(), end: 0 };
 			entries.push(entry);
 		}
 
+		entry.end = index;
+
 		if (name) {
 			field = [line];
-			entry.fields.set(name, field);
+			entry.fields.set(name, { at: index, lines: field });
 		} else if (line.startsWith('"')) {
 			field?.push(line);
 		} else {
-			entry.comments.push(line);
+			entry.comments.push({ at: index, text: line });
 			field = undefined;
 		}
 	}
@@ -44,18 +52,14 @@ export function readEntries(contents: string) {
 	return entries;
 }
 
-/**
- * Returns the text of a field, joined across its lines, with its C escapes like `\n` read. Escaped
- * bytes, like `\303\251`, are read together as UTF-8.
- */
-export function fieldText(lines: string[] | undefined) {
-	if (!lines) return undefined;
+/** Escaped bytes, like `\303\251`, are read together as UTF-8. */
+export function fieldText(field: { lines: string[] } | undefined) {
+	if (!field) return undefined;
 
-	const text = lines
+	const text = field.lines
 		.map((line) => line.slice(line.indexOf('"') + 1, line.lastIndexOf('"')))
 		.join('');
 
-	// Most texts have no escapes, so they skip the pattern.
 	if (!text.includes('\\')) return text;
 
 	const escapes: Record<string, string> = {

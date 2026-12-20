@@ -1,5 +1,5 @@
 import type { DashboardOptions, DashboardUserOptions } from '../dashboard/types.ts';
-import type { Dictionary, KeyPath } from '../dictionaries/types.ts';
+import type { DictionaryFormat } from '../dictionaries/types.ts';
 import type { LunariaIntegration } from '../integrations/types.ts';
 
 export type Pattern = string | { source: string; locales: string };
@@ -28,22 +28,6 @@ export type Locale = {
 	lang: string;
 	parameters?: Record<string, string>;
 };
-
-export interface DictionaryFormat {
-	name: string;
-	/** The file extensions it reads, with the dot, like `'.po'`. */
-	extensions: string[];
-	parse: (contents: string, path: string) => Dictionary | Promise<Dictionary>;
-	/**
-	 * Writes edited texts back, as the whole file or only their entries. It runs in the browser, so
-	 * it can only use what is in its own body.
-	 */
-	serialize?: (input: {
-		path: string;
-		contents: string | undefined;
-		edits: { key: KeyPath; text: string }[];
-	}) => { whole: boolean; text: string };
-}
 
 export interface LunariaConfig {
 	repository: {

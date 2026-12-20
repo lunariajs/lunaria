@@ -1,6 +1,6 @@
 import { strict as assert } from 'node:assert';
 import { describe, it } from 'node:test';
-import { countUnlocalized, formatKeys } from '../../../src/dashboard/client/draft.ts';
+import { countUnlocalized, formatKeys, nestTexts } from '../../../src/dashboard/client/draft.ts';
 
 describe('Draft', () => {
 	const source = [
@@ -61,52 +61,25 @@ describe('Draft', () => {
 });
 
 describe('Dictionary draft', () => {
-	it('should write the whole file of a JSON dictionary, as it was indented', () => {
-		assert.deepEqual(
-			formatKeys({
-				path: 'src/i18n/ja.json',
-				contents: '{\n\t"search": {\n\t\t"label": "検索"\n\t},\n\t"bye": "x"\n}\n',
-				edits: [
-					{ key: ['search', 'cancel'], text: 'キャンセル' },
-					{ key: ['theme', 'select'], text: 'テーマ "選択"' },
-					{ key: ['bye'], text: '' },
-				],
-			}),
-			{
-				whole: true,
-				text: '{\n\t"search": {\n\t\t"label": "検索",\n\t\t"cancel": "キャンセル"\n\t},\n\t"theme": {\n\t\t"select": "テーマ \\"選択\\""\n\t}\n}\n',
-			},
-		);
+	it('should keep an edited text when the localization has its name as a group, or the reverse', () => {
+		const edited = { key: ['nav', 'home'], text: 'Início' };
+		const old = { key: ['nav'], text: 'Navegação' };
+
+		assert.deepEqual(nestTexts([edited, old]), { nav: { home: 'Início' } });
+		assert.deepEqual(nestTexts([old, edited]), { nav: 'Navegação' });
+		// Names that every object has are free.
+		assert.deepEqual(nestTexts([{ key: ['constructor'], text: 'Construtor' }]), {
+			constructor: 'Construtor',
+		});
 	});
 
-	it('should start a JSON dictionary that does not exist yet', () => {
-		assert.deepEqual(
-			formatKeys({
-				path: 'src/i18n/ja.json',
-				contents: undefined,
-				edits: [{ key: ['a.b'], text: 'c' }],
-			}),
-			{
-				whole: true,
-				text: '{\n  "a.b": "c"\n}\n',
-			},
-		);
-	});
-
-	it('should write only the edited keys of a dictionary that is code', () => {
-		assert.deepEqual(
-			formatKeys({
-				path: 'src/i18n/ja.ts',
-				contents: 'export default { hello: "x" };\n',
-				edits: [
-					{ key: ['search', 'label'], text: '検索' },
-					{ key: ['hello'], text: 'こんにちは' },
-				],
-			}),
-			{
-				whole: false,
-				text: '{\n  "search": {\n    "label": "検索"\n  },\n  "hello": "こんにちは"\n}\n',
-			},
+	it('should write only the edited keys, as JSON, for a format that cannot write its file', () => {
+		assert.equal(
+			formatKeys([
+				{ key: ['search', 'label'], text: '検索' },
+				{ key: ['hello'], text: 'こんにちは' },
+			]),
+			'{\n  "search": {\n    "label": "検索"\n  },\n  "hello": "こんにちは"\n}\n',
 		);
 	});
 });

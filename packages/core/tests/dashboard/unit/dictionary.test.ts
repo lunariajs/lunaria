@@ -6,7 +6,7 @@ import type { StatusEntry } from '../../../src/status/types.ts';
 import { filePage, links, makeConfig, makeEntry } from '../fixtures.ts';
 
 describe('Dictionary page', () => {
-	type Keys = NonNullable<Awaited<ReturnType<typeof readKeys>>[number]>[string];
+	type Keys = NonNullable<Awaited<ReturnType<typeof readKeys>>[number]>[string]['keys'];
 
 	const key = (
 		name: string,
@@ -41,6 +41,9 @@ describe('Dictionary page', () => {
 			status = 'outdated' as 'up-to-date' | 'outdated' | 'missing',
 			config = makeConfig(),
 			placeholders = undefined as RegExp | undefined,
+			contents = '{\n\t"a": "</script>"\n}\n',
+			source = '',
+			extraTexts = [] as { key: string[]; text: string }[],
 		} = {},
 	) => {
 		const entry = makeEntry({
@@ -51,14 +54,16 @@ describe('Dictionary page', () => {
 
 		const [localization] = entry.localizations;
 		if (localization?.status !== 'missing') {
-			(localization as { contents: string }).contents = '{\n\t"a": "</script>"\n}\n';
+			(localization as { contents: string }).contents = contents;
 		}
+		entry.source.contents = source;
 
 		return String(
 			filePage({
 				config,
 				entry: entry as StatusEntry,
 				keys,
+				extraTexts,
 				options: DashboardOptionsSchema.parse({ basesToHide: ['src/i18n/'], placeholders }),
 				locale: { lang: 'ja', label: '日本語', dir: 'ltr' },
 				links,
@@ -274,29 +279,77 @@ describe('Dictionary page', () => {
 		assert.match(page, /data-role="send"[^>]*>Copy and open GitHub</);
 	});
 
-	it('should send only the changed keys of a dictionary that is not JSON', () => {
-		const page = render(nested, { path: 'src/i18n/en/ui.ts' });
+	it('should write YAML and module dictionaries whole with their own format', () => {
+		for (const path of ['src/i18n/en/ui.ts', 'src/i18n/en/ui.yml']) {
+			const page = render([key('a', 'Source', 'up-to-date', 'Texto')], {
+				path,
+				contents: "export default { a: '</script>' };\r\n",
+				extraTexts: [{ key: ['b'], text: '<b>' }],
+			});
 
-		assert.doesNotMatch(page, /id="ln-dictionary"/);
+			// The file's line breaks are the browser's, which keeps the code around the texts the same.
+			assert.ok(
+				page.includes(
+					'<script type="application/json" id="ln-dictionary">"export default { a: \'\\u003c/script>\' };\\n"</script>',
+				),
+			);
+			assert.match(page, /data-format="\.\/format-\d+\.js"/);
+
+			assert.ok(
+				page.includes(
+					'<script type="application/json" id="ln-extra">[{"key":["b"],"text":"\\u003cb>"}]</script>',
+				),
+			);
+		}
 	});
 
-	it("should write the changed keys with the format's own writer, when it has one", () => {
+	it('should tell a text that is empty in the file from one it does not have', () => {
+		const page = render([
+			key('prefix', 'The', 'up-to-date', ''),
+			key('home', 'Home', 'missing'),
+			key('about', 'About', 'up-to-date', 'について'),
+		]);
+
+		assert.match(page, /data-key="\[&quot;prefix&quot;\]" data-has-empty>/);
+		assert.equal(page.match(/data-has-empty/g)?.length, 1);
+	});
+
+	it('should start a new dictionary from its source', () => {
+		const page = render([key('a', 'Source', 'missing')], {
+			path: 'src/i18n/en/ui.yml',
+			status: 'missing',
+			source: 'a: </script>\r\n',
+		});
+
+		assert.ok(
+			page.includes('<script type="application/json" id="ln-source">"a: \\u003c/script>\\n"'),
+		);
+		assert.doesNotMatch(page, /id="ln-dictionary"/);
+		assert.match(page, /data-new data-prefill/);
+	});
+
+	it('should send only the changed keys of a dictionary whose format cannot write it', () => {
 		const config = makeConfig();
-		config.dictionary.formats = [
-			{
-				name: 'lines',
-				extensions: ['.txt'],
-				parse: () => ({}),
-				serialize: () => ({ whole: false, text: '' }),
-			},
-		];
+		config.dictionary.formats = [{ name: 'lines', extensions: ['.txt'], parse: () => ({}) }];
 
 		const page = render(nested, { path: 'src/i18n/en/ui.txt', config });
 
-		// The page embeds the file and names the writer's script.
+		assert.doesNotMatch(page, /data-format|id="ln-(?:dictionary|source)"/);
+	});
+
+	it("should write the file with the format's own writer", () => {
+		const config = makeConfig();
+		config.dictionary.formats = [
+			{ name: 'lines', extensions: ['.txt'], parse: () => ({}), serialize: () => '' },
+		];
+
+		const page = render(nested, { path: 'src/i18n/en/ui.txt', config, source: 'a\n' });
+
+		assert.ok(
+			page.includes('data-file="src/i18n/ja/ui.txt" data-lang="ja" data-format="./format-3.js"'),
+		);
 		assert.ok(page.includes('<script type="application/json" id="ln-dictionary">'));
-		assert.ok(page.includes('data-file="src/i18n/ja/ui.txt" data-format="./format-0.js"'));
-		assert.doesNotMatch(render(nested, { path: 'src/i18n/en/ui.ts', config }), /data-format/);
+		assert.ok(page.includes('<script type="application/json" id="ln-source">"a\\n"</script>'));
 	});
 
 	it('should create a dictionary that does not exist yet', () => {

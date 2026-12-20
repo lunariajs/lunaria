@@ -1,7 +1,6 @@
-/**
- * A new file starts as a copy of its source. Counts the source's paragraphs of prose that a draft
- * still has word for word.
- */
+import type { Dictionary } from '../../dictionaries/types.ts';
+
+/** Counts the source's paragraphs of prose that a draft still has word for word. */
 export function countUnlocalized(source: string) {
 	const paragraphs: string[] = [];
 	const lines: string[] = [];
@@ -45,34 +44,29 @@ export function countUnlocalized(source: string) {
 	};
 }
 
-/**
- * A JSON dictionary is sent whole, with the edited keys in place. Other formats would lose their
- * comments or code, so only the edited keys are sent, as JSON, unless the format has a serializer.
- */
-export function formatKeys({
-	path,
-	contents,
-	edits,
-}: {
-	path: string;
-	contents: string | undefined;
-	edits: { key: string[]; text: string }[];
-}) {
-	const whole = path.endsWith('.json');
-	const dictionary = whole && contents !== undefined ? JSON.parse(contents) : {};
-	const indent = (whole && contents?.match(/\n([ \t]+)"/)?.[1]) || '  ';
+/** For a format that can't write its file. */
+export function formatKeys(edits: { key: string[]; text: string }[]) {
+	return `${JSON.stringify(nestTexts(edits), null, 2)}\n`;
+}
 
-	for (const { key, text } of edits) {
-		const keyName = key.at(-1) ?? '';
-		const parent = key.slice(0, -1).reduce((object, name) => {
-			if (typeof object[name] !== 'object' || object[name] === null) object[name] = {};
-			return object[name];
+/** A name can't be both a text and a group, so the first one to use it keeps it. */
+export function nestTexts(texts: { key: string[]; text: string }[]) {
+	const dictionary: Dictionary = {};
+
+	for (const { key, text } of texts) {
+		const name = key.at(-1) ?? '';
+		const group = key.slice(0, -1).reduce<Dictionary | undefined>((group, name) => {
+			const nested = group?.[name];
+			if (!group || typeof nested === 'string') return undefined;
+			if (typeof nested === 'object') return nested;
+
+			const created: Dictionary = {};
+			group[name] = created;
+			return created;
 		}, dictionary);
 
-		// Emptying a text removes its key from the file.
-		if (whole && text === '') delete parent[keyName];
-		else parent[keyName] = text;
+		if (group && typeof group[name] !== 'object') group[name] = text;
 	}
 
-	return { whole, text: `${JSON.stringify(dictionary, null, indent)}\n` };
+	return dictionary;
 }

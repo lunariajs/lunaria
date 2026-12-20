@@ -44,16 +44,22 @@ describe('Files matrix', () => {
 		undefined,
 		undefined,
 		{
-			es: [
-				key('hello', 'Hello <b>', 'up-to-date'),
-				key('bye', 'Bye', 'up-to-date'),
-				key('a11y.skip', 'Skip', 'optional'),
-			],
-			ja: [
-				key('hello', 'Hello <b>', 'outdated'),
-				key('bye', 'Bye', 'missing'),
-				key('a11y.skip', 'Skip', 'optional'),
-			],
+			es: {
+				keys: [
+					key('hello', 'Hello <b>', 'up-to-date'),
+					key('bye', 'Bye', 'up-to-date'),
+					key('a11y.skip', 'Skip', 'optional'),
+				],
+				extraTexts: [],
+			},
+			ja: {
+				keys: [
+					key('hello', 'Hello <b>', 'outdated'),
+					key('bye', 'Bye', 'missing'),
+					key('a11y.skip', 'Skip', 'optional'),
+				],
+				extraTexts: [],
+			},
 		},
 	];
 

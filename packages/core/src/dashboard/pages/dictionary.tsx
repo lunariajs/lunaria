@@ -1,3 +1,4 @@
+import { allFormats, findFormat } from '../../dictionaries/dictionaries.ts';
 import { createTranslator } from '../../i18n/format.ts';
 import { ActionBar } from '../components/actionbar.tsx';
 import { Icon, StatusIcon } from '../components/icons.tsx';
@@ -62,24 +63,20 @@ export function keysTable({
 	config,
 	page: {
 		locale,
-		file: { localization },
+		file: { entry, localization },
 		keys,
+		extraTexts,
 	},
 	options,
 	links,
 	hosting,
 }: PartContext<DictionaryPage>) {
 	const { t } = createTranslator(options.ui);
-	const isJson = localization.path.endsWith('.json');
-
-	// As for the status, the last matching format wins.
-	const format = [...config.dictionary.formats]
-		.reverse()
-		.find(({ extensions }) =>
-			extensions.some((extension) => localization.path.endsWith(extension)),
-		);
+	const format = findFormat(localization.path, config.dictionary.formats);
 	// Imported by the page's script, from the same folder.
-	const writer = format?.serialize && `./format-${config.dictionary.formats.indexOf(format)}.js`;
+	const writer =
+		format?.serialize && `./format-${allFormats(config.dictionary.formats).indexOf(format)}.js`;
+	const isNew = localization.status === 'missing';
 
 	// A text can start with a placeholder, which would give the wrong direction.
 	const sourceDir = textDirection(config.sourceLocale.lang);
@@ -98,6 +95,7 @@ export function keysTable({
 			aria-labelledby="keys-h"
 			class="ln-section"
 			data-file={localization.path}
+			data-lang={locale.lang}
 			data-format={writer}
 		>
 			<h2 id="keys-h" class="ln-sr">
@@ -116,7 +114,7 @@ export function keysTable({
 				hosting={hosting}
 				localization={localization}
 				// Only GitHub is known to take a new file's text from the URL.
-				prefills={localization.status === 'missing' && isJson && hosting === 'GitHub'}
+				prefills={isNew && writer !== undefined && hosting === 'GitHub'}
 				hint="send.hintKey"
 				blocked="send.blockedKeys"
 			/>
@@ -242,6 +240,8 @@ export function keysTable({
 													Math.ceil(Math.max(text?.length ?? 0, source.length) / 48),
 												)}
 												data-key={JSON.stringify(key)}
+												// Tells an empty text in the file from a key that isn't in it.
+												data-has-empty={text === ''}
 											>
 												{/* Browsers drop a textarea's first line break, so this keeps the text's own. */}
 												{'\n'}
@@ -280,14 +280,24 @@ export function keysTable({
 				style="display:none"
 				data-copy-text
 			/>
-			{
-				// The file's contents, for the script to rebuild the whole file or pass to the writer.
-				localization.status !== 'missing' && (isJson || writer) && (
-					<script type="application/json" id="ln-dictionary">
-						{JSON.stringify(localization.contents).replaceAll('<', '\\u003c')}
-					</script>
-				)
-			}
+			{/* For the writer, with the line breaks that browsers give texts. */}
+			{writer && (
+				<>
+					{localization.status !== 'missing' && (
+						<JsonScript id="ln-dictionary" value={localization.contents.replaceAll('\r\n', '\n')} />
+					)}
+					<JsonScript id="ln-source" value={entry.source.contents.replaceAll('\r\n', '\n')} />
+					<JsonScript id="ln-extra" value={extraTexts} />
+				</>
+			)}
 		</section>
+	);
+}
+
+function JsonScript({ id, value }: { id: string; value: unknown }) {
+	return (
+		<script type="application/json" id={id}>
+			{JSON.stringify(value).replaceAll('<', '\\u003c')}
+		</script>
 	);
 }

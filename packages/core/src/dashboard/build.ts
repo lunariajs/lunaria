@@ -1,7 +1,8 @@
 import { copyFile, mkdir, readdir, writeFile } from 'node:fs/promises';
 import { dirname, extname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import type { DictionaryFormat } from '../config/types.ts';
+import { allFormats } from '../dictionaries/dictionaries.ts';
+import type { DictionaryFormat } from '../dictionaries/types.ts';
 import type { Lunaria } from '../index.ts';
 import type { LunariaStatus } from '../status/types.ts';
 import { isUrl } from '../utils/utils.ts';
@@ -64,7 +65,7 @@ export async function buildDashboard({
 	}
 
 	// Written as scripts, since sites can block `eval()`.
-	for (const [index, { serialize }] of config.dictionary.formats.entries()) {
+	for (const [index, { serialize }] of allFormats(config.dictionary.formats).entries()) {
 		if (serialize) await writeFile(join(assetsDir, `format-${index}.js`), toModule(serialize));
 	}
 

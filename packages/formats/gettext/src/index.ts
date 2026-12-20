@@ -24,11 +24,11 @@ export default function gettext(): DictionaryFormat {
 				// comments, like an obsolete message.
 				if (!msgid) continue;
 
-				const forms = [...fields].flatMap(([name, lines]) =>
-					name.startsWith('msgstr') ? [fieldText(lines)] : [],
+				const forms = [...fields].flatMap(([name, field]) =>
+					name.startsWith('msgstr') ? [fieldText(field)] : [],
 				);
 				const isFuzzy = comments.some(
-					(line) => line.startsWith('#,') && line.split(/[\s,]+/).includes('fuzzy'),
+					({ text }) => text.startsWith('#,') && text.split(/[\s,]+/).includes('fuzzy'),
 				);
 
 				// A message that is fuzzy, or that lacks one of its plural forms, is yet to be translated.

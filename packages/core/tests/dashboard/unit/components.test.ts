@@ -58,8 +58,11 @@ describe('Dashboard slots and overrides', () => {
 	const keys = [
 		undefined,
 		{
-			es: Object.freeze([{ ...key, text: undefined, status: 'missing' as const }]),
-			ja: Object.freeze([key]),
+			es: {
+				keys: Object.freeze([{ ...key, text: undefined, status: 'missing' as const }]),
+				extraTexts: [],
+			},
+			ja: { keys: Object.freeze([key]), extraTexts: [] },
 		},
 	];
 

@@ -107,6 +107,8 @@ export interface FilePage extends LocaleFilePage {
 export interface DictionaryPage extends LocaleFilePage {
 	type: 'dictionary';
 	keys: readonly DictionaryKey[];
+	/** The texts the localization has and its source doesn't. */
+	extraTexts: readonly { key: string[]; text: string }[];
 }
 
 export type DashboardPage = OverviewPage | LocalePage | FilePage | DictionaryPage;

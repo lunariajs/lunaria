@@ -1,5 +1,6 @@
+import type { DictionaryFormat } from '../../dictionaries/types.ts';
 import { setUpActionBar } from './actionbar.ts';
-import { formatKeys } from './draft.ts';
+import { formatKeys, nestTexts } from './draft.ts';
 import { matchesFilters, setUpListToolbar } from './filters.ts';
 
 const section = document.querySelector<HTMLElement>('[data-file]');
@@ -35,19 +36,40 @@ if (section && toolbar && table && bar) {
 
 	const copyText = section.querySelector<HTMLTextAreaElement>('[data-copy-text]');
 	const edited = () => keys.filter((key) => key.field.value !== key.opening);
-	const dictionary = section.querySelector('#ln-dictionary')?.textContent;
-	let serialize: typeof formatKeys | undefined;
-	// If the writer can't be loaded, the edited keys are given, as for a format without one.
+	const contents = section.querySelector('#ln-dictionary')?.textContent;
+	const source = section.querySelector('#ln-source')?.textContent;
+	const extraTexts = section.querySelector('#ln-extra')?.textContent;
+	let serialize: DictionaryFormat['serialize'];
 	try {
 		if (section.dataset.format) serialize = (await import(section.dataset.format)).default;
 	} catch {}
 
-	const draftText = () =>
-		(serialize ?? formatKeys)({
-			path: section.dataset.file ?? '',
-			contents: dictionary ? JSON.parse(dictionary) : undefined,
-			edits: edited().map((key) => ({ key: JSON.parse(key.id), text: key.field.value })),
-		}).text;
+	const draftText = () => {
+		const toText = (key: (typeof keys)[number]) => ({
+			key: JSON.parse(key.id),
+			text: key.field.value,
+			hasEmpty: key.field.dataset.hasEmpty !== undefined,
+		});
+
+		if (serialize) {
+			// Fails for a writer that uses something outside its own body, which only runs in Node.
+			try {
+				return serialize({
+					path: section.dataset.file ?? '',
+					lang: section.dataset.lang ?? '',
+					dictionary: nestTexts([
+						// An empty text only counts when the file already has it.
+						...keys.map(toText).filter(({ text, hasEmpty }) => text !== '' || hasEmpty),
+						...(extraTexts ? JSON.parse(extraTexts) : []),
+					]),
+					contents: contents ? JSON.parse(contents) : undefined,
+					source: source ? JSON.parse(source) : '',
+				});
+			} catch {}
+		}
+
+		return formatKeys(edited().map(toText));
+	};
 
 	// The text each edited key started from, to tell when the file changed since.
 	let draftFrom: Record<string, string> = {};

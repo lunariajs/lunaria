@@ -11,6 +11,7 @@ import { DashboardOptionsSchema } from '../../src/dashboard/schema.ts';
 import type {
 	DashboardOptions,
 	DictionaryKey,
+	DictionaryPage,
 	LocaleSummary,
 	PartContext,
 } from '../../src/dashboard/types.ts';
@@ -188,6 +189,7 @@ export function filePage({
 	entry,
 	history,
 	keys,
+	extraTexts = [],
 	options,
 	locale,
 	links,
@@ -196,6 +198,7 @@ export function filePage({
 	entry: StatusEntry;
 	history?: Awaited<ReturnType<typeof readHistory>>[number];
 	keys?: readonly DictionaryKey[];
+	extraTexts?: DictionaryPage['extraTexts'];
 	options: DashboardOptions;
 	locale: Pick<LocaleSummary, 'lang' | 'label' | 'dir'>;
 	links: PartContext['links'];
@@ -203,7 +206,7 @@ export function filePage({
 	const [page] = localeData({
 		status: [entry],
 		history: history ? [history] : [],
-		keys: [keys && { [locale.lang]: keys }],
+		keys: [keys && { [locale.lang]: { keys, extraTexts } }],
 		options,
 		locale: locale as LocaleSummary,
 	}).filePages;

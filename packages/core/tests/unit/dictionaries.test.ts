@@ -5,7 +5,6 @@ import { join } from 'node:path';
 import { describe, it } from 'node:test';
 import {
 	findMissingKeys,
-	loadDictionary,
 	mergeBaseDictionaries,
 	readDictionary,
 } from '../../src/dictionaries/dictionaries.ts';
@@ -192,7 +191,7 @@ describe('mergeBaseDictionaries', () => {
 	});
 });
 
-describe('loadDictionary', () => {
+describe('readDictionary', () => {
 	it('should load JSON dictionaries', async () => {
 		const dictionary = { hello: 'Hello', nested: { bye: 'Bye' } };
 		const dict = await loadTempDictionary('dictionary.json', JSON.stringify(dictionary));
@@ -244,9 +243,7 @@ describe('loadDictionary', () => {
 			message: /unsupported file format.*`dictionary\.formats`/,
 		});
 	});
-});
 
-describe('readDictionary', () => {
 	it('should throw for a file that is not a dictionary, naming it', async () => {
 		for (const dictionary of [{ hello: 1 }, { hello: false }, { hello: null }]) {
 			await assert.rejects(readDictionary('locale.json', JSON.stringify(dictionary)), {
@@ -262,7 +259,7 @@ async function loadTempDictionary(fileName: string, contents: string) {
 
 	try {
 		writeFileSync(path, contents);
-		return await loadDictionary(path, contents);
+		return await readDictionary(path, contents);
 	} finally {
 		rmSync(dir, { recursive: true, force: true });
 	}

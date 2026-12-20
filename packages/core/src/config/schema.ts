@@ -1,9 +1,10 @@
 import { isAbsolute, relative, resolve, sep } from 'node:path';
 import { z } from 'zod';
 import { DashboardOptionsSchema } from '../dashboard/schema.ts';
+import type { DictionaryFormat } from '../dictionaries/types.ts';
 import type { LunariaIntegration } from '../integrations/types.ts';
 import { isRelative, stripTrailingSlash } from '../utils/utils.ts';
-import type { DictionaryFormat, File, Locale, OptionalKeys } from './types.ts';
+import type { File, Locale, OptionalKeys } from './types.ts';
 
 const RepositorySchema = z.object({
 	name: z.string().transform((path) => stripTrailingSlash(path)),

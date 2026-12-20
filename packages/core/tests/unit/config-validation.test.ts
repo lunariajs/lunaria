@@ -277,7 +277,7 @@ describe('Configuration validation', () => {
 			validateFinalConfig({
 				...sampleValidConfig,
 				dictionary: {
-					formats: [format, { ...format, serialize: () => ({ whole: false, text: '' }) }],
+					formats: [format, { ...format, serialize: () => '' }],
 				},
 			}),
 		);

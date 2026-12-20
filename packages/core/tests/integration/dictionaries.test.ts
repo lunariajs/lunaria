@@ -163,6 +163,27 @@ describe('Dictionaries', () => {
 		});
 	});
 
+	it('should read the files a module imports again when they change', async () => {
+		await withTestRepo(async (repo) => {
+			const source = "import { brand } from './shared.ts';\n\nexport default { title: brand };\n";
+			repo.writeFile('src/i18n/shared.ts', "export const brand = 'Lunaria';\n");
+			repo.writeFile('src/i18n/en.ts', source);
+			repo.commitAllChanges('add dictionaries', '2024-01-01');
+
+			const lunaria = await loadDictionaries({
+				include: ['src/i18n/en.ts'],
+				pattern: 'src/i18n/@lang.ts',
+			});
+			const readTitle = async () =>
+				(await lunaria.getDictionaryKeys('src/i18n/en.ts', source)).map(({ text }) => text);
+
+			assert.deepEqual(await readTitle(), ['Lunaria']);
+
+			repo.writeFile('src/i18n/shared.ts', "export const brand = 'Luna';\n");
+			assert.deepEqual(await readTitle(), ['Luna']);
+		});
+	});
+
 	it('should take the source locale as a base to merge from', async () => {
 		await withTestRepo(async (repo) => {
 			repo.writeFile('src/i18n/en.json', JSON.stringify({ hello: 'Hello', bye: 'Bye' }));

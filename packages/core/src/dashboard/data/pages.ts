@@ -78,8 +78,17 @@ export async function readKeys(lunaria: Lunaria, status: LunariaStatus) {
 							return { key, source, optional, text, previous, status };
 						});
 
-						// Frozen, as the pages share it.
-						return [localization.lang, Object.freeze(keys)] as const;
+						// So that writing the file again keeps them.
+						const sourceIds = new Set(sourceKeys.map(({ key }) => JSON.stringify(key)));
+						const extraTexts = localizationKeys
+							.filter(({ key }) => !sourceIds.has(JSON.stringify(key)))
+							.map(({ key, text }) => ({ key, text }));
+
+						// Frozen, since every page shares them.
+						return [
+							localization.lang,
+							{ keys: Object.freeze(keys), extraTexts: Object.freeze(extraTexts) },
+						] as const;
 					}),
 				),
 			);
@@ -98,10 +107,21 @@ export function overviewData({
 	keys: Awaited<ReturnType<typeof readKeys>>;
 	url?: string | undefined;
 }): OverviewPage {
+	// No prototype, so a path like `constructor` finds no keys.
+	const dictionaryKeys: OverviewPage['dictionaryKeys'] = Object.create(null);
+
+	for (const [index, entry] of status.entries()) {
+		const entryKeys = keys[index];
+		if (!entryKeys) continue;
+
+		dictionaryKeys[entry.source.path] = Object.fromEntries(
+			Object.entries(entryKeys).map(([lang, { keys }]) => [lang, keys]),
+		);
+	}
+
 	const path = 'index.html';
 	const { root, home } = rootLinks(path, url);
 
-	// The lists are frozen, as the pages share them.
 	return {
 		type: 'overview',
 		path,
@@ -109,17 +129,7 @@ export function overviewData({
 		home,
 		locales: Object.freeze(summarizeLocales(config, status, home)),
 		recentChanges: Object.freeze(recentChanges(status)),
-		dictionaryKeys: Object.assign(
-			// No prototype, so a path like `constructor` finds no keys.
-			Object.create(null),
-			Object.fromEntries(
-				status.flatMap((entry, index) => {
-					const entryKeys = keys[index];
-
-					return entryKeys ? [[entry.source.path, entryKeys]] : [];
-				}),
-			),
-		),
+		dictionaryKeys,
 	};
 }
 
@@ -163,7 +173,7 @@ export function localeData({
 			sourceChanges: changes?.commits.filter(({ tracked }) => tracked).length ?? 0,
 			changedLines: Math.max(changes?.diff?.added ?? 0, changes?.diff?.removed ?? 0),
 			sourceAdded: entryHistory?.added,
-			outdatedKeys: entryKeys?.filter(({ status }) => status === 'outdated').length ?? 0,
+			outdatedKeys: entryKeys?.keys.filter(({ status }) => status === 'outdated').length ?? 0,
 		};
 
 		return [{ file, changes, keys: entryKeys }];
@@ -185,7 +195,7 @@ export function localeData({
 				next: orderedFiles[index + 1]?.file,
 			};
 
-			if (fileKeys) return { type: 'dictionary', ...page, keys: fileKeys };
+			if (fileKeys) return { type: 'dictionary', ...page, ...fileKeys };
 
 			return {
 				type: 'file',

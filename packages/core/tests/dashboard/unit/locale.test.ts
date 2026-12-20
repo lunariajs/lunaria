@@ -81,16 +81,19 @@ describe('Locale page', () => {
 				keys: entries.map((entry) =>
 					entry.type === 'dictionary'
 						? {
-								ja: [
-									{
-										key: ['a'],
-										source: 'A',
-										optional: false,
-										text: 'あ',
-										previous: 'a',
-										status: 'outdated' as const,
-									},
-								],
+								ja: {
+									keys: [
+										{
+											key: ['a'],
+											source: 'A',
+											optional: false,
+											text: 'あ',
+											previous: 'a',
+											status: 'outdated' as const,
+										},
+									],
+									extraTexts: [],
+								},
 							}
 						: undefined,
 				),

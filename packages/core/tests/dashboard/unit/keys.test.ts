@@ -40,6 +40,7 @@ describe('Dictionary keys', () => {
 				key('hello', 'Hola'),
 				key('title', 'Última actualización:'),
 				key('a11y.search', 'Buscar', true),
+				key('footer', 'Hecho con Astro'),
 			]);
 		}
 	}
@@ -48,8 +49,8 @@ describe('Dictionary keys', () => {
 		const [keys] = await readKeys(lunaria, [entry]);
 
 		// Every page shares the list.
-		assert.ok(Object.isFrozen(keys?.es));
-		assert.deepEqual(keys?.es, [
+		assert.ok(Object.isFrozen(keys?.es?.keys));
+		assert.deepEqual(keys?.es?.keys, [
 			{
 				key: ['hello'],
 				source: 'Hello',
@@ -106,9 +107,16 @@ describe('Dictionary keys', () => {
 		const [keys] = await readKeys(lunaria, [entry]);
 
 		assert.deepEqual(
-			keys?.ja?.map(({ status }) => status),
+			keys?.ja?.keys.map(({ status }) => status),
 			['missing', 'missing', 'missing', 'optional', 'optional', 'missing'],
 		);
+	});
+
+	it('should keep the texts that only a localization has', async () => {
+		const [keys] = await readKeys(lunaria, [entry]);
+
+		assert.deepEqual(keys?.es?.extraTexts, [{ key: ['footer'], text: 'Hecho con Astro' }]);
+		assert.deepEqual(keys?.ja?.extraTexts, []);
 	});
 
 	it('should have no keys for a file that is not a dictionary', async () => {
