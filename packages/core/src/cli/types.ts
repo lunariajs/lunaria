@@ -3,7 +3,6 @@ export type Option = { name: string; description: string };
 export type Command = {
 	name: string;
 	description: string;
-	usage: string;
 	options?: Option[];
 	run: (options: CommandOptions) => Promise<void>;
 };

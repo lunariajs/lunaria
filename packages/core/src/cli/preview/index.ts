@@ -19,5 +19,5 @@ export async function preview(options: CommandOptions) {
 	});
 
 	logger.info(`Server open on ${style('blue', `http://localhost:${port}/`)}`);
-	logger.info(`Press ${style('bold', 'CTRL + C')} to close it.`);
+	logger.info(style('dim', 'Press Ctrl+C to stop it.'));
 }

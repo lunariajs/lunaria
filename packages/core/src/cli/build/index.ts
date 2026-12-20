@@ -24,7 +24,6 @@ import type { CommandOptions } from '../types.ts';
 
 export async function build(options: CommandOptions) {
 	const logger = createLogger({ label: 'build' });
-	const buildStartTime = performance.now();
 
 	const lunaria = await createLunaria({
 		config: options.config ? await loadConfig(options.config) : undefined,
@@ -36,6 +35,7 @@ export async function build(options: CommandOptions) {
 		: resolve(lunaria.config.outDir);
 	const cwd = realpathSync(process.cwd());
 	const statusPath = join(outDir, 'status.json');
+	const shownOutDir = `${relative('', lunaria.config.outDir).split(sep).join('/')}/`;
 	const { dashboard } = lunaria.config;
 
 	const isInOutDir = (path: string) => {
@@ -57,10 +57,8 @@ export async function build(options: CommandOptions) {
 		}
 	}
 
-	logger.info(`Output directory: ${style('blue', outDir)}`);
-
 	const statusStartTime = performance.now();
-	logger.info('Building status...');
+	logger.info(style('dim', 'Building the status…'));
 
 	const status = await lunaria.getFullStatus();
 
@@ -105,11 +103,11 @@ export async function build(options: CommandOptions) {
 	writeFileSync(statusPath, JSON.stringify(serializeStatus(status), null, 2));
 
 	logger.info(
-		`${style('green', '✔')} Completed in ${getFormattedTime(statusStartTime, performance.now())}`,
+		`${style('green', '✓')} Status built to ${style('blue', `${shownOutDir}status.json`)} ${style('dim', getFormattedTime(statusStartTime))}`,
 	);
 
 	const dashboardStartTime = performance.now();
-	if (dashboard) logger.info('Building dashboard...');
+	if (dashboard) logger.info(style('dim', 'Building the dashboard…'));
 
 	// Wait for the deletion even when the dashboard fails, so the old output is gone at the end.
 	const [built, deleted] = await Promise.allSettled([
@@ -125,16 +123,15 @@ export async function build(options: CommandOptions) {
 
 	if (dashboard) {
 		logger.info(
-			`${style('green', '✔')} Completed in ${getFormattedTime(dashboardStartTime, performance.now())}`,
+			`${style('green', '✓')} Dashboard built to ${style('blue', shownOutDir)} ${style('dim', getFormattedTime(dashboardStartTime))}`,
 		);
 	}
-
-	logger.info(
-		`${style('bold', 'Complete!')} Built in ${getFormattedTime(buildStartTime, performance.now())}`,
-	);
 }
 
-function getFormattedTime(start: number, end: number) {
-	const seconds = (end - start) / 1000;
+function getFormattedTime(start: number) {
+	const milliseconds = performance.now() - start;
+	if (milliseconds < 1000) return `${Math.round(milliseconds)}ms`;
+
+	const seconds = milliseconds / 1000;
 	return `${seconds.toFixed(2)}s`;
 }

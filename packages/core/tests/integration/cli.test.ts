@@ -38,6 +38,13 @@ describe('CLI', () => {
 			const result = runCli(repo.getRepoPath(), ['build']);
 			assert.equal(result.status, 0, result.stderr + result.stdout);
 
+			const output = stripVTControlCharacters(result.stdout);
+			assert.match(
+				output,
+				/^\[build\] ✓ Status built to dist\/lunaria\/status\.json (\d+ms|\d+\.\d\ds)$/m,
+			);
+			assert.match(output, /^\[build\] ✓ Dashboard built to dist\/lunaria\/ (\d+ms|\d+\.\d\ds)$/m);
+
 			const statusPath = repo.getFilePath(join('dist', 'lunaria', 'status.json'));
 			const dashboardPath = repo.getFilePath(join('dist', 'lunaria', 'index.html'));
 
@@ -133,6 +140,7 @@ describe('CLI', () => {
 
 			const result = runCli(repo.getRepoPath(), ['build']);
 			assert.equal(result.status, 0, result.stderr + result.stdout);
+			assert.ok(result.stdout.includes('Dashboard built to dist/lunaria/ '), result.stdout);
 
 			assert.ok(lstatSync(outDir).isSymbolicLink());
 			assert.ok(existsSync(repo.getFilePath(join('published', 'status.json'))));
@@ -625,6 +633,14 @@ describe('CLI', () => {
 				assert.ok(result.stdout.includes(command));
 			}
 			assert.doesNotMatch(result.stdout, /\binit\b/);
+			assert.ok(result.stdout.includes('Localization management for open source'));
+			assert.match(result.stdout, /Usage {2}lunaria <command> \[options\]/);
+
+			const preview = runCli(repo.getRepoPath(), ['preview', '--help']);
+			assert.match(
+				preview.stdout,
+				/Usage {2}lunaria preview \[options\]\n\n {2}Options\n {4}--port <number> +.+\n {4}--config <path> +.+\n {4}--help +.+\n/,
+			);
 
 			// Setting a project up is create-lunaria's job.
 			const init = runCli(repo.getRepoPath(), ['init']);
@@ -639,12 +655,14 @@ describe('CLI', () => {
 			const unknownCommand = runCli(repo.getRepoPath(), ['bulid']);
 			assert.equal(unknownCommand.status, 1);
 			assert.match(unknownCommand.stderr, /Unknown command.*bulid/);
-			assert.ok(unknownCommand.stdout.includes('Commands'), unknownCommand.stdout);
+			assert.ok(unknownCommand.stderr.includes('Run lunaria --help to see them.'));
+			assert.equal(unknownCommand.stdout, '');
 
 			const unknownOption = runCli(repo.getRepoPath(), ['build', '--skip-stauts']);
 			assert.equal(unknownOption.status, 1);
 			assert.ok(unknownOption.stderr.includes('--skip-stauts'), unknownOption.stderr);
-			assert.ok(unknownOption.stdout.includes('lunaria build'), unknownOption.stdout);
+			assert.ok(unknownOption.stderr.includes('Run lunaria build --help to see its options.'));
+			assert.equal(unknownOption.stdout, '');
 		});
 	});
 

@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 import { parseArgs } from 'node:util';
-import { createLogger } from '../logger/logger.ts';
+import { createLogger, style } from '../logger/logger.ts';
 import type { Command, Option } from './types.ts';
 
 // Each command imports its own code, so the others start faster.
@@ -8,13 +8,11 @@ const commands: Command[] = [
 	{
 		name: 'build',
 		description: 'Build your dashboard and status to disk.',
-		usage: '[...options]',
 		run: async (options) => (await import('./build/index.ts')).build(options),
 	},
 	{
 		name: 'preview',
 		description: 'Preview your built dashboard locally.',
-		usage: '[...options]',
 		options: [
 			{
 				name: '--port <number>',
@@ -27,12 +25,12 @@ const commands: Command[] = [
 
 const globalOptions: Option[] = [
 	{
-		name: '--help',
-		description: 'Show this help message.',
-	},
-	{
 		name: '--config <path>',
 		description: 'Specify the location of your config file.',
+	},
+	{
+		name: '--help',
+		description: 'Show this help message.',
 	},
 ];
 
@@ -59,8 +57,9 @@ async function main() {
 		if (!name) {
 			await showHelp();
 		} else if (!command) {
-			logger.error(`Unknown command \`${name}\`.`);
-			await showHelp();
+			logger.error(
+				`Unknown command ${style('bold', name, process.stderr)}.\n${style('dim', 'Run lunaria --help to see them.', process.stderr)}`,
+			);
 			process.exitCode = 1;
 		} else if (options.help) {
 			await showHelp(name);
@@ -76,8 +75,12 @@ async function main() {
 			throw e;
 		}
 
-		logger.error(e.message);
-		await showHelp(process.argv[2]);
+		const command = commands.find(({ name }) => name === process.argv[2]);
+		const hint = command
+			? `Run lunaria ${command.name} --help to see its options.`
+			: 'Run lunaria --help to see the options.';
+
+		logger.error(`${e.message}\n${style('dim', hint, process.stderr)}`);
 		process.exitCode = 1;
 	}
 }

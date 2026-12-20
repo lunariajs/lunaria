@@ -1,8 +1,15 @@
-import { styleText } from 'node:util';
+import { type InspectColor, styleText } from 'node:util';
 import type { LogLevel, LunariaLogger } from './types.ts';
 
 // A logger shows the messages of its level and the ones after it.
 const levels: LogLevel[] = ['debug', 'info', 'warn', 'error', 'silent'];
+
+// Any other label is the name of an integration, in blue.
+const labelColors = new Map<string, InspectColor>([
+	['lunaria', 'magenta'],
+	['build', 'cyan'],
+	['preview', 'green'],
+]);
 
 export function createLogger({
 	level = 'info',
@@ -16,14 +23,18 @@ export function createLogger({
 
 		const stream =
 			messageLevel === 'warn' || messageLevel === 'error' ? process.stderr : process.stdout;
-		const text =
-			messageLevel === 'warn'
-				? style('yellow', message, stream)
-				: messageLevel === 'error'
-					? style('red', message, stream)
-					: message;
+		const markers = {
+			debug: '',
+			info: '',
+			warn: `${style('yellow', '▲', stream)} `,
+			error: `${style('red', '✗', stream)} `,
+		};
+		// Aligns the other lines past the label.
+		const text = message.replaceAll(/\n(?=.)/g, `\n${' '.repeat(label.length + 3)}`);
 
-		stream.write(`${style('dim', `[${label}]`, stream)} ${text}\n`);
+		stream.write(
+			`${style(['bold', labelColors.get(label) ?? 'blue'], `[${label}]`, stream)} ${markers[messageLevel]}${text}\n`,
+		);
 	}
 
 	return {
@@ -36,14 +47,16 @@ export function createLogger({
 }
 
 /**
- * Styles text for a terminal, when the stream it's written to has colors, stdout by default. Asked
- * of the stream rather than left to `styleText`, since its `validateStream` option only exists from
- * Node.js 22.13. It also covers `NO_COLOR`, `FORCE_COLOR` and piped output.
+ * `FORCE_COLOR` wins over what the stream supports. We check both here, since the `validateStream`
+ * option of `styleText()` only exists from Node.js 22.13.
  */
 export function style(
 	format: Parameters<typeof styleText>[0],
 	text: string,
 	stream: NodeJS.WriteStream = process.stdout,
 ) {
-	return stream.hasColors?.() ? styleText(format, text, { validateStream: false }) : text;
+	const force = process.env.FORCE_COLOR;
+	const hasColors = force === undefined ? stream.hasColors?.() : force !== '0' && force !== 'false';
+
+	return hasColors ? styleText(format, text, { validateStream: false }) : text;
 }
