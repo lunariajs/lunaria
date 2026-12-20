@@ -8,6 +8,10 @@ core:
   - changed-files:
       - any-glob-to-any-file: packages/core/**
 
+create-lunaria:
+  - changed-files:
+      - any-glob-to-any-file: packages/create-lunaria/**
+
 formats:
   - changed-files:
       - any-glob-to-any-file: packages/formats/**

@@ -12,12 +12,6 @@ const commands: Command[] = [
 		run: async (options) => (await import('./build/index.ts')).build(options),
 	},
 	{
-		name: 'init',
-		description: 'Initialize Lunaria in your project.',
-		usage: '[...options]',
-		run: async (options) => (await import('./init/index.ts')).init(options),
-	},
-	{
 		name: 'preview',
 		description: 'Preview your built dashboard locally.',
 		usage: '[...options]',

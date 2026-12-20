@@ -620,9 +620,16 @@ describe('CLI', () => {
 		await withTestRepo(async (repo) => {
 			const result = runCli(repo.getRepoPath(), ['--help']);
 			assert.equal(result.status, 0);
-			for (const command of ['build', 'init', 'preview']) {
+			for (const command of ['build', 'preview']) {
 				assert.ok(result.stdout.includes(command));
 			}
+			assert.doesNotMatch(result.stdout, /\binit\b/);
+
+			// Setting a project up is create-lunaria's job.
+			const init = runCli(repo.getRepoPath(), ['init']);
+			assert.equal(init.status, 1);
+			assert.match(init.stderr, /Unknown command.*init/);
+			assert.doesNotMatch(init.stderr + init.stdout, /create/);
 		});
 	});
 

@@ -1,0 +1,48 @@
+{
+  "name": "create-lunaria",
+  "version": "0.0.0",
+  "description": "Set Lunaria up in your project",
+  "keywords": [
+    "i18n",
+    "l10n",
+    "translation",
+    "localization",
+    "lunaria"
+  ],
+  "bugs": "https://github.com/lunariajs/lunaria/issues",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/lunariajs/lunaria.git",
+    "directory": "packages/create-lunaria"
+  },
+  "license": "MIT",
+  "author": "Yan Thomas",
+  "type": "module",
+  "bin": {
+    "create-lunaria": "./dist/index.js"
+  },
+  "files": [
+    "dist",
+    "!dist/**/*.map",
+    "README.md"
+  ],
+  "scripts": {
+    "build": "tsc",
+    "dev": "tsc --watch",
+    "test": "node --test \"tests/**/*.test.ts\"",
+    "typecheck": "tsc --noEmit && tsc --noEmit -p tests/tsconfig.json"
+  },
+  "dependencies": {
+    "@babel/parser": "^7.29.13",
+    "@clack/prompts": "^1.9.0",
+    "diff": "^9.0.0",
+    "package-manager-detector": "^1.10.0"
+  },
+  "devDependencies": {
+    "@babel/types": "^7.29.11",
+    "@types/node": "^26.6.6"
+  },
+  "engines": {
+    "node": ">=22"
+  }
+}

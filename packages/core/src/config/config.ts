@@ -30,10 +30,6 @@ export async function findConfigPath(customPath?: string) {
 	return undefined;
 }
 
-export function isDefaultConfigPath(path: string) {
-	return configPaths.some((configPath) => resolve(configPath) === resolve(path));
-}
-
 export async function loadConfig(customPath?: string) {
 	const path = await findConfigPath(customPath);
 	if (!path) {

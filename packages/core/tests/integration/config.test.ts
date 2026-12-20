@@ -1,7 +1,7 @@
 import { strict as assert } from 'node:assert';
 import { describe, it } from 'node:test';
 import { withTestRepo } from '../../../../test-utils/index.ts';
-import { findConfigPath, isDefaultConfigPath, loadConfig } from '../../src/config/config.ts';
+import { findConfigPath, loadConfig } from '../../src/config/config.ts';
 import { createLunaria } from '../../src/index.ts';
 import { createConfigFile, getLocalization, sampleValidConfig } from '../utils.ts';
 
@@ -76,9 +76,6 @@ describe('Configuration', () => {
 				repo.getFilePath('lunaria.config.ts'),
 			);
 			assert.equal(await findConfigPath('./nope.config.mjs'), undefined);
-
-			assert.equal(isDefaultConfigPath('./lunaria.config.cts'), true);
-			assert.equal(isDefaultConfigPath('./config/lunaria.config.mjs'), false);
 		});
 	});
 });

@@ -13,7 +13,3 @@ export type CommandOptions = {
 	/** Only for `lunaria preview`. */
 	port?: string | undefined;
 };
-
-export type PackageJson = {
-	scripts?: Record<string, string>;
-};
