@@ -145,6 +145,15 @@ importers:
         specifier: ^26.6.6
         version: 26.6.6
 
+  packages/formats/arb:
+    devDependencies:
+      '@lunariajs/core':
+        specifier: workspace:^
+        version: link:../../core
+      '@types/node':
+        specifier: ^26.6.6
+        version: 26.6.6
+
   packages/formats/gettext:
     devDependencies:
       '@lunariajs/core':

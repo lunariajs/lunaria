@@ -37,6 +37,7 @@ const configNames = [
 const formats = [
 	{ name: 'gettext', label: 'gettext (PO and POT files)', package: '@lunariajs/gettext' },
 	{ name: 'toml', label: 'TOML', package: '@lunariajs/toml' },
+	{ name: 'arb', label: 'ARB (Flutter)', package: '@lunariajs/arb' },
 ];
 
 const cwd = process.cwd();

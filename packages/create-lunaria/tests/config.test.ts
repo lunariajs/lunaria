@@ -59,16 +59,22 @@ describe('createConfigFile()', () => {
 	it('should add the dictionary formats', () => {
 		const config = createConfigFile({
 			...answers,
-			formats: [{ name: 'gettext', package: '@lunariajs/gettext' }],
+			formats: [
+				{ name: 'gettext', package: '@lunariajs/gettext' },
+				{ name: 'arb', package: '@lunariajs/arb' },
+			],
 		});
 
 		assert.ok(
 			config.startsWith(
-				'import { defineConfig } from "@lunariajs/core/config";\nimport gettext from "@lunariajs/gettext";\n\n',
+				'import { defineConfig } from "@lunariajs/core/config";\nimport gettext from "@lunariajs/gettext";\nimport arb from "@lunariajs/arb";\n\n',
 			),
 			config,
 		);
-		assert.ok(config.includes('\t},\n\tdictionary: {\n\t\tformats: [gettext()],\n\t},\n'), config);
+		assert.ok(
+			config.includes('\t},\n\tdictionary: {\n\t\tformats: [gettext(), arb()],\n\t},\n'),
+			config,
+		);
 	});
 
 	it('should write the locales and files it read', () => {
