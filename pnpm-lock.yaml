@@ -94,9 +94,6 @@ importers:
 
   packages/core:
     dependencies:
-      consola:
-        specifier: ^3.4.2
-        version: 3.4.2
       diff:
         specifier: ^9.0.0
         version: 9.0.0
@@ -2025,10 +2022,6 @@ packages:
   common-ancestor-path@2.0.0:
     resolution: {integrity: sha512-dnN3ibLeoRf2HNC+OlCiNc5d2zxbLJXOtiZUudNFSXZrNSydxcCsSpRzXwfu7BBWCIfHPw+xTayeBvJCP/D8Ng==}
     engines: {node: '>= 18'}
-
-  consola@3.4.2:
-    resolution: {integrity: sha512-5IKcdX0nnYavi6G7TtOhwkYzyjfJlatbjMjuLSfE2kYT5pMDOilZ4OvMhi637CcDICTmz3wARPoyhqyX1Y+XvA==}
-    engines: {node: ^14.18.0 || >=16.10.0}
 
   cookie-es@1.2.3:
     resolution: {integrity: sha512-lXVyvUvrNXblMqzIRrxHb57UUVmqsSWlxqt3XIjCkUP0wDAf6uicO6KMbEgYrMNtEvWgWHwe42CKxPu9MYAnWw==}
@@ -5363,8 +5356,6 @@ snapshots:
     optional: true
 
   common-ancestor-path@2.0.0: {}
-
-  consola@3.4.2: {}
 
   cookie-es@1.2.3: {}
 

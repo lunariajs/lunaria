@@ -1,14 +1,14 @@
-import { type ConsolaInstance, createConsola } from 'consola';
 import picomatch from 'picomatch';
 import { glob } from 'tinyglobby';
 import { loadConfig, validateInitialConfig } from './config/config.ts';
 import type { LunariaConfig, Pattern } from './config/types.ts';
-import { CONSOLE_LEVELS } from './constants.ts';
 import { getDictionaryKeys, readDictionary } from './dictionaries/dictionaries.ts';
 import { ShallowRepositoryFound } from './errors/errors.ts';
 import { createPathResolver } from './files/paths.ts';
 import type { PathResolver } from './files/types.ts';
 import { runSetupHook } from './integrations/integrations.ts';
+import { createLogger } from './logger/logger.ts';
+import type { LunariaLogger } from './logger/types.ts';
 import { readSourceChanges } from './status/changes.ts';
 import { cloneRepository } from './status/clone.ts';
 import { LunariaGitInstance } from './status/git.ts';
@@ -41,19 +41,20 @@ export type {
 export type * from './dictionaries/types.ts';
 export type * from './files/types.ts';
 export type { LunariaIntegration } from './integrations/types.ts';
+export type { LunariaLogger } from './logger/types.ts';
 export type * from './status/types.ts';
 export type { LunariaOpts } from './types.ts';
 
 export class Lunaria {
 	readonly config: LunariaConfig;
 	git: LunariaGitInstance;
-	#logger: ConsolaInstance;
+	#logger: LunariaLogger;
 	#pathResolvers = new Map<string, PathResolver>();
 	#sourceChanges = new WeakMap<StatusEntry, ReturnType<Lunaria['getSourceChanges']>>();
 	#keyChanges = new WeakMap<StatusEntry, Map<string, KeyChange>>();
 
 	/** @internal Use `createLunaria()`. */
-	constructor(config: LunariaConfig, git: LunariaGitInstance, logger: ConsolaInstance) {
+	constructor(config: LunariaConfig, git: LunariaGitInstance, logger: LunariaLogger) {
 		this.config = config;
 		this.git = git;
 		this.#logger = logger;
@@ -214,9 +215,7 @@ export class Lunaria {
 }
 
 export async function createLunaria(opts?: LunariaOpts) {
-	const logger = createConsola({
-		level: CONSOLE_LEVELS[opts?.logLevel ?? 'info'],
-	});
+	const logger = createLogger({ level: opts?.logLevel ?? 'info', label: 'lunaria' });
 
 	const config = await runSetupHook(
 		opts?.config ? validateInitialConfig(opts.config) : await loadConfig(),

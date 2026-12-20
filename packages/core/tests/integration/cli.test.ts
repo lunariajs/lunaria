@@ -593,8 +593,8 @@ describe('CLI', () => {
 			// The help loads only the CLI's own code, not the libraries that build the status.
 			const help = runCli(repo.getRepoPath(), ['--help'], record);
 			assert.equal(help.status, 0, help.stderr);
-			assert.ok(help.stderr.includes('loaded consola\n'), help.stderr);
-			for (const library of ['zod', 'jiti', 'yaml', 'diff']) {
+			assert.ok(help.stderr.includes('loaded ./help/index.ts\n'), help.stderr);
+			for (const library of ['consola', 'zod', 'jiti', 'yaml', 'diff']) {
 				assert.ok(!help.stderr.includes(`loaded ${library}\n`), library);
 			}
 
@@ -603,6 +603,7 @@ describe('CLI', () => {
 			assert.equal(build.status, 0, build.stderr);
 			assert.ok(build.stderr.includes('loaded zod\n'), build.stderr);
 			assert.ok(!build.stderr.includes('loaded yaml\n'), build.stderr);
+			assert.ok(!build.stderr.includes('loaded consola\n'), build.stderr);
 
 			assert.ok(build.stderr.includes('loaded diff\n'), build.stderr);
 			repo.writeFile(

@@ -1,7 +1,7 @@
 import type { LunariaUserConfig } from './config/types.ts';
-import type { CONSOLE_LEVELS } from './constants.ts';
+import type { LogLevel } from './logger/types.ts';
 
 export interface LunariaOpts {
-	logLevel?: keyof typeof CONSOLE_LEVELS;
+	logLevel?: LogLevel;
 	config?: LunariaUserConfig;
 }

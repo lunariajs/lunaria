@@ -1,5 +1,4 @@
 import { join } from 'node:path';
-import type { ConsolaInstance } from 'consola';
 import type { LunariaConfig } from '../config/types.ts';
 import {
 	findMissingKeys,
@@ -11,12 +10,13 @@ import {
 import type { Dictionary, KeyPath } from '../dictionaries/types.ts';
 import { FileNotFound, FilesEntryNotFound } from '../errors/errors.ts';
 import type { Lunaria } from '../index.ts';
+import type { LunariaLogger } from '../logger/types.ts';
 import { readTextFile } from '../utils/utils.ts';
 import { findLatestTrackedCommit } from './git.ts';
 import { findKeyChanges, findOutdatedKeys, type KeyChange } from './keys.ts';
 import type { StatusEntry, StatusLocalizationEntry } from './types.ts';
 
-export async function readFileStatus(lunaria: Lunaria, logger: ConsolaInstance, path: string) {
+export async function readFileStatus(lunaria: Lunaria, logger: LunariaLogger, path: string) {
 	const entry = lunaria.findFilesEntry(path);
 	if (!entry) {
 		logger.debug(FilesEntryNotFound(path));
@@ -143,7 +143,7 @@ export async function readFileStatus(lunaria: Lunaria, logger: ConsolaInstance, 
 	return { status, keyChanges: await keyChanges };
 }
 
-async function readFile(lunaria: Lunaria, logger: ConsolaInstance, path: string, lang: string) {
+async function readFile(lunaria: Lunaria, logger: LunariaLogger, path: string, lang: string) {
 	const isSource = lang === lunaria.config.sourceLocale.lang;
 	const contents = await readTextFile(fsPath(lunaria, path)).catch(
 		(error: NodeJS.ErrnoException) => {

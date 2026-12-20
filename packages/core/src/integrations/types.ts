@@ -1,5 +1,5 @@
-import type { ConsolaInstance } from 'consola';
 import type { File, Locale, LunariaUserConfig } from '../config/types.ts';
+import type { LunariaLogger } from '../logger/types.ts';
 
 export interface LunariaIntegration {
 	name: string;
@@ -7,7 +7,7 @@ export interface LunariaIntegration {
 		setup?: (options: {
 			config: LunariaUserConfig;
 			updateConfig: (config: Partial<LunariaUserConfig>) => void;
-			logger: ConsolaInstance;
+			logger: LunariaLogger;
 		}) => void | Promise<void>;
 	};
 }

@@ -1,6 +1,6 @@
 import { strict as assert } from 'node:assert';
 import { describe, it } from 'node:test';
-import { consola } from 'consola';
+import { stripVTControlCharacters } from 'node:util';
 import { validateFinalConfig } from '../../src/config/config.ts';
 import type { LunariaUserConfig } from '../../src/config/types.ts';
 import { runSetupHook } from '../../src/integrations/integrations.ts';
@@ -8,6 +8,7 @@ import type {
 	CompleteLunariaUserConfig,
 	LunariaIntegration,
 } from '../../src/integrations/types.ts';
+import { createLogger } from '../../src/logger/logger.ts';
 import { sampleValidConfig } from '../utils.ts';
 
 describe('Integration setup hook', async () => {
@@ -24,7 +25,7 @@ describe('Integration setup hook', async () => {
 						...sampleValidConfig,
 						integrations: [sampleIntegration],
 					},
-					consola,
+					createLogger({ level: 'silent', label: 'test' }),
 				),
 			{
 				name: 'Error',
@@ -67,7 +68,7 @@ describe('Integration setup hook', async () => {
 				},
 				integrations: [sampleIntegration],
 			},
-			consola,
+			createLogger({ level: 'silent', label: 'test' }),
 		);
 
 		const { integrations: _, ...expectedConfig } = validateFinalConfig({
@@ -113,9 +114,29 @@ describe('Integration setup hook', async () => {
 				...sampleValidConfig,
 				integrations: [sampleIntegration],
 			},
-			consola,
+			createLogger({ level: 'silent', label: 'test' }),
 		);
 
 		assert.deepEqual(resultingConfig, expectedConfig);
+	});
+
+	it('should give each integration a logger labeled with its name', async (t) => {
+		let stdout = '';
+		t.mock.method(process.stdout, 'write', (chunk: string) => {
+			stdout += chunk;
+			return true;
+		});
+
+		await runSetupHook(
+			{
+				...sampleValidConfig,
+				integrations: [
+					{ name: '@lunariajs/test', hooks: { setup: ({ logger }) => logger.info('hi') } },
+				],
+			},
+			createLogger({ label: 'lunaria' }),
+		);
+
+		assert.equal(stripVTControlCharacters(stdout), '[@lunariajs/test] hi\n');
 	});
 });

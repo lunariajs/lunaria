@@ -1,19 +1,18 @@
-import { colors } from 'consola/utils';
-import { logger } from '../console.ts';
+import { style } from '../../logger/logger.ts';
 import type { Command, Option } from '../types.ts';
 
 export function help(cli: { commands: Command[]; options: Option[] }, command?: string) {
 	const output = [];
 
 	const linebreak = () => '';
-	const title = (label: string) => ` ${colors.bgYellow(colors.black(` ${label} `))} `;
+	const title = (label: string) => ` ${style(['bgYellow', 'black'], ` ${label} `)} `;
 
 	const existingCommand = cli.commands.find((cmd) => cmd.name === command);
 
 	if (existingCommand) {
 		const { name, usage } = existingCommand;
 
-		output.push(linebreak(), `  ${colors.magenta(`lunaria ${name}`)} ${colors.bold(usage)}`);
+		output.push(linebreak(), `  ${style('magenta', `lunaria ${name}`)} ${style('bold', usage)}`);
 
 		const optionEntries: Array<[string, string]> | undefined = existingCommand.options?.map(
 			(opt) => [opt.name, opt.description],
@@ -29,12 +28,12 @@ export function help(cli: { commands: Command[]; options: Option[] }, command?: 
 	} else {
 		output.push(
 			linebreak(),
-			` ${colors.bgYellow(colors.black(' Lunaria '))} Supercharge your localization workflow.`,
+			` ${style(['bgYellow', 'black'], ' Lunaria ')} Supercharge your localization workflow.`,
 		);
 
 		output.push(
 			linebreak(),
-			`   ${colors.magenta('lunaria')} ${colors.bold('[command] [...options]')}`,
+			`   ${style('magenta', 'lunaria')} ${style('bold', '[command] [...options]')}`,
 		);
 
 		const commandEntries: Array<[string, string]> = cli.commands.map((command) => [
@@ -59,7 +58,7 @@ export function help(cli: { commands: Command[]; options: Option[] }, command?: 
 		);
 	}
 
-	logger.log(`${output.join('\n')}\n`);
+	process.stdout.write(`${output.join('\n')}\n\n`);
 }
 
 function calculateTablePadding(rows: [string, string][]) {
@@ -72,7 +71,7 @@ function table(rows: [string, string][], { padding }: { padding: number }) {
 	return rows
 		.map(
 			([name, description]) =>
-				`${split ? `    ${name}\n    ` : name.padStart(padding)}  ${colors.dim(description)}`,
+				`${split ? `    ${name}\n    ` : name.padStart(padding)}  ${style('dim', description)}`,
 		)
 		.join('\n');
 }

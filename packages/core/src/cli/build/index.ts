@@ -17,13 +17,13 @@ import {
 	OutDirContainsTrackedFile,
 } from '../../errors/errors.ts';
 import { createLunaria } from '../../index.ts';
+import { createLogger, style } from '../../logger/logger.ts';
 import { serializeStatus } from '../../status/serialize.ts';
 import { isUrl } from '../../utils/utils.ts';
-import { bold, createCommandLogger, highlight } from '../console.ts';
 import type { CommandOptions } from '../types.ts';
 
 export async function build(options: CommandOptions) {
-	const logger = createCommandLogger('build');
+	const logger = createLogger({ label: 'build' });
 	const buildStartTime = performance.now();
 
 	const lunaria = await createLunaria({
@@ -57,7 +57,7 @@ export async function build(options: CommandOptions) {
 		}
 	}
 
-	logger.info(`Output directory: ${highlight(outDir)}`);
+	logger.info(`Output directory: ${style('blue', outDir)}`);
 
 	const statusStartTime = performance.now();
 	logger.info('Building status...');
@@ -104,7 +104,9 @@ export async function build(options: CommandOptions) {
 	mkdirSync(outDir, { recursive: true });
 	writeFileSync(statusPath, JSON.stringify(serializeStatus(status), null, 2));
 
-	logger.success(`Completed in ${getFormattedTime(statusStartTime, performance.now())}`);
+	logger.info(
+		`${style('green', '✔')} Completed in ${getFormattedTime(statusStartTime, performance.now())}`,
+	);
 
 	const dashboardStartTime = performance.now();
 	if (dashboard) logger.info('Building dashboard...');
@@ -122,11 +124,13 @@ export async function build(options: CommandOptions) {
 	if (deleted.status === 'fulfilled' && deleted.value) throw deleted.value;
 
 	if (dashboard) {
-		logger.success(`Completed in ${getFormattedTime(dashboardStartTime, performance.now())}`);
+		logger.info(
+			`${style('green', '✔')} Completed in ${getFormattedTime(dashboardStartTime, performance.now())}`,
+		);
 	}
 
 	logger.info(
-		`${bold('Complete!')} Built in ${getFormattedTime(buildStartTime, performance.now())}`,
+		`${style('bold', 'Complete!')} Built in ${getFormattedTime(buildStartTime, performance.now())}`,
 	);
 }
 

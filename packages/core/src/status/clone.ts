@@ -1,9 +1,9 @@
 import { existsSync } from 'node:fs';
 import { rename, rm } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
-import type { ConsolaInstance } from 'consola';
 import type { LunariaConfig } from '../config/types.ts';
 import { CloneNotARepository, RootDirNotFound } from '../errors/errors.ts';
+import type { LunariaLogger } from '../logger/types.ts';
 import { createGitHostingLinks } from '../utils/utils.ts';
 import type { LunariaGitInstance } from './git.ts';
 
@@ -11,7 +11,7 @@ import type { LunariaGitInstance } from './git.ts';
 export async function cloneRepository(
 	git: LunariaGitInstance,
 	config: LunariaConfig,
-	logger: ConsolaInstance,
+	logger: LunariaLogger,
 ) {
 	const { cloneDir, repository } = config;
 	const clonePath = resolve(cloneDir, repository.name.replace('/', '-'));
@@ -34,7 +34,7 @@ export async function cloneRepository(
 		await git.run(['checkout', '--force', '-B', repository.branch, 'FETCH_HEAD']);
 		await git.run(['clean', '-fdx']);
 	} else {
-		logger.start("External repository is enabled. Cloning repository's contents...");
+		logger.info("External repository is enabled. Cloning repository's contents...");
 		// We move it once done, so that a clone that stops halfway isn't taken for a finished one.
 		const partialPath = `${clonePath}.partial`;
 

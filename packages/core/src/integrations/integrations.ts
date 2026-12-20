@@ -1,10 +1,10 @@
-import type { ConsolaInstance } from 'consola';
 import { validateFinalConfig, validateInitialConfig } from '../config/config.ts';
 import type { LunariaUserConfig } from '../config/types.ts';
 import { UnsupportedIntegrationSelfUpdate } from '../errors/errors.ts';
+import type { LunariaLogger } from '../logger/types.ts';
 import type { CompleteLunariaUserConfig } from './types.ts';
 
-export async function runSetupHook(config: LunariaUserConfig, logger: ConsolaInstance) {
+export async function runSetupHook(config: LunariaUserConfig, logger: LunariaLogger) {
 	let lunariaConfig = config;
 
 	for (const integration of config.integrations ?? []) {
@@ -29,7 +29,7 @@ export async function runSetupHook(config: LunariaUserConfig, logger: ConsolaIns
 					...newConfig,
 				});
 			},
-			logger,
+			logger: logger.fork(name),
 		});
 	}
 

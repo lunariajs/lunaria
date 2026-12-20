@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 import { parseArgs } from 'node:util';
-import { logger } from './console.ts';
+import { createLogger } from '../logger/logger.ts';
 import type { Command, Option } from './types.ts';
 
 // Each command imports its own code, so the others start faster.
@@ -35,6 +35,8 @@ const globalOptions: Option[] = [
 		description: 'Specify the location of your config file.',
 	},
 ];
+
+const logger = createLogger({ label: 'lunaria' });
 
 async function showHelp(command?: string) {
 	const { help } = await import('./help/index.ts');
@@ -80,6 +82,6 @@ async function main() {
 	}
 }
 main().catch((e) => {
-	logger.error(e instanceof Error ? e.message : e);
+	logger.error(e instanceof Error ? e.message : String(e));
 	process.exit(1);
 });

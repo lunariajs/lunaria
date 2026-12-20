@@ -54,7 +54,6 @@
     "typecheck": "tsc --noEmit && tsc --noEmit -p src/dashboard/client && tsc --noEmit -p tests/tsconfig.json"
   },
   "dependencies": {
-    "consola": "^3.4.2",
     "diff": "^9.0.0",
     "jiti": "^2.7.0",
     "picomatch": "^4.0.7",
