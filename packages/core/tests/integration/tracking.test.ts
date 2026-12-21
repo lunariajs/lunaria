@@ -60,6 +60,30 @@ describe('Tracking', () => {
 		});
 	});
 
+	it('should leave out the files in any `node_modules` folder by default', async () => {
+		await withTestRepo(async (repo) => {
+			repo.writeFileTree({
+				node_modules: { dependency: { 'en.md': '# Dependency\n' } },
+				packages: {
+					site: {
+						'en.md': '# Site\n',
+						node_modules: { dependency: { 'en.md': '# Dependency\n' } },
+					},
+				},
+			});
+
+			const lunaria = await createLunaria({
+				config: {
+					...sampleValidConfig,
+					files: [{ include: ['**/en.md'], pattern: '@path/@lang.md', type: 'universal' }],
+				},
+				logLevel: 'silent',
+			});
+
+			assert.deepEqual(await lunaria.getSourcePaths(), ['packages/site/en.md']);
+		});
+	});
+
 	it('should ignore commits with @lunaria-ignore directives', async () => {
 		await withTestRepo(async (repo) => {
 			repo.writeFileTree({

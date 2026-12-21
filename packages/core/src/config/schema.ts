@@ -23,7 +23,7 @@ const BaseFileSchema = z.object({
 		.array(z.string())
 		.nonempty()
 		.transform((items) => items as [string, ...string[]]),
-	exclude: z.array(z.string()).default(['node_modules']),
+	exclude: z.array(z.string()).default(['**/node_modules']),
 	pattern: z.union([
 		z.string(),
 		z.object({
