@@ -46,34 +46,26 @@ export async function exists(path: string) {
 
 export function createGitHostingLinks(repository: LunariaConfig['repository']) {
 	const { name, branch, hosting, rootDir } = repository;
-	const github = 'github.com';
-	const gitlab = 'gitlab.com';
+	const isGitLab = hosting === 'gitlab';
 	// We use the POSIX version of `join` to ensure the URLs match what is expected
 	// of the browser.
-	switch (hosting) {
-		case 'github':
-			return {
-				create: (path: string) =>
-					`https://${joinPOSIX(github, name, 'new', `${branch}?filename=${joinPOSIX(rootDir, path)}`)}`,
-				source: (path: string) =>
-					`https://${joinPOSIX(github, name, 'blob', branch, rootDir, path)}`,
-				edit: (path: string) => `https://${joinPOSIX(github, name, 'edit', branch, rootDir, path)}`,
-				history: (path: string, since?: string) =>
-					`https://${joinPOSIX(github, name, 'commits', branch, rootDir, `${path}${since ? `?since=${since}` : ''}`)}`,
-				clone: () => `https://${joinPOSIX(github, name)}.git`,
-			};
+	const url = `https://${joinPOSIX(`${hosting}.com`, name)}`;
 
-		case 'gitlab':
-			return {
-				create: (path: string) =>
-					`https://${joinPOSIX(gitlab, name, '-', 'new', `${branch}?file_name=${joinPOSIX(rootDir, path)}`)}`,
-				source: (path: string) =>
-					`https://${joinPOSIX(gitlab, name, '-', 'blob', branch, rootDir, path)}`,
-				edit: (path: string) =>
-					`https://${joinPOSIX(gitlab, name, '-', 'edit', branch, rootDir, path)}`,
-				history: (path: string, since?: string) =>
-					`https://${joinPOSIX(gitlab, name, '-', 'commits', branch, rootDir, `${path}${since ? `?since=${since}` : ''}`)}`,
-				clone: () => `https://${joinPOSIX(gitlab, name)}.git`,
-			};
-	}
+	const link = (page: string, ...paths: string[]) =>
+		`${url}/${isGitLab ? '-/' : ''}${page}/${encodePath(joinPOSIX(...paths))}`;
+
+	return {
+		create: (path: string) =>
+			`${link('new', branch)}?${isGitLab ? 'file_name' : 'filename'}=${encodePath(joinPOSIX(rootDir, path))}`,
+		source: (path: string) => link('blob', branch, rootDir, path),
+		edit: (path: string) => link('edit', branch, rootDir, path),
+		history: (path: string, since?: string) =>
+			`${link('commits', branch, rootDir, path)}${since ? `?since=${since}` : ''}`,
+		clone: () => `${url}.git`,
+	};
+}
+
+/** Escapes characters like `#` and `%` in a path, but not its slashes. */
+export function encodePath(path: string) {
+	return path.split('/').map(encodeURIComponent).join('/');
 }

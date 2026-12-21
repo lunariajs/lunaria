@@ -124,4 +124,40 @@ describe('Git hosting links', () => {
 			'https://gitlab.com/yanthomasdev/lunaria/-/commits/main/src/content/path.md?since=2024-08-11T12:00:00.000Z',
 		);
 	});
+
+	it('should escape the characters of a path or branch that mean something else in a URL', () => {
+		const repository = {
+			name: 'yanthomasdev/lunaria',
+			branch: 'feat/c#',
+			rootDir: 'examples/my site',
+		};
+		const github = createGitHostingLinks({ ...repository, hosting: 'github' });
+		const gitlab = createGitHostingLinks({ ...repository, hosting: 'gitlab' });
+
+		assert.equal(
+			github.create('src/routes/+page.md'),
+			'https://github.com/yanthomasdev/lunaria/new/feat/c%23?filename=examples/my%20site/src/routes/%2Bpage.md',
+		);
+		assert.equal(
+			github.source('c# guide.md'),
+			'https://github.com/yanthomasdev/lunaria/blob/feat/c%23/examples/my%20site/c%23%20guide.md',
+		);
+		assert.equal(
+			github.edit('100%.md'),
+			'https://github.com/yanthomasdev/lunaria/edit/feat/c%23/examples/my%20site/100%25.md',
+		);
+		assert.equal(
+			github.history('why?.md', '2024-08-11'),
+			'https://github.com/yanthomasdev/lunaria/commits/feat/c%23/examples/my%20site/why%3F.md?since=2024-08-11',
+		);
+
+		assert.equal(
+			gitlab.create('q&a.md'),
+			'https://gitlab.com/yanthomasdev/lunaria/-/new/feat/c%23?file_name=examples/my%20site/q%26a.md',
+		);
+		assert.equal(
+			gitlab.source('c# guide.md'),
+			'https://gitlab.com/yanthomasdev/lunaria/-/blob/feat/c%23/examples/my%20site/c%23%20guide.md',
+		);
+	});
 });
