@@ -96,7 +96,8 @@ export class Lunaria {
 			}
 		}
 
-		return sourcePaths;
+		// More than one entry can match a file.
+		return [...new Set(sourcePaths)];
 	}
 
 	async getFullStatus(): Promise<LunariaStatus> {

@@ -84,6 +84,25 @@ describe('Tracking', () => {
 		});
 	});
 
+	it('should track a file once when more than one `files` entry matches it', async () => {
+		await withTestRepo(async (repo) => {
+			repo.writeFileTree({ docs: { en: { 'a.md': '# A\n', 'b.md': '# B\n' } } });
+
+			const lunaria = await createLunaria({
+				config: {
+					...sampleValidConfig,
+					files: [
+						{ include: ['docs/en/b.md'], pattern: 'docs/@lang/@path', type: 'universal' },
+						{ include: ['docs/en/*.md'], pattern: 'docs/@lang/@path', type: 'universal' },
+					],
+				},
+				logLevel: 'silent',
+			});
+
+			assert.deepEqual(await lunaria.getSourcePaths(), ['docs/en/b.md', 'docs/en/a.md']);
+		});
+	});
+
 	it('should ignore commits with @lunaria-ignore directives', async () => {
 		await withTestRepo(async (repo) => {
 			repo.writeFileTree({
