@@ -38,6 +38,23 @@ describe('Status', () => {
 		});
 	});
 
+	it('should leave the byte order mark of a file out of its contents', async () => {
+		await withTestRepo(async (repo) => {
+			const contents = '---\nlocalizable: true\n---\n# Guide\n';
+
+			repo.writeFile('src/content/en/guide.mdx', `\ufeff${contents}`);
+			repo.commitAllChanges('add guide', '2024-03-01');
+
+			const lunaria = await createLunaria({
+				config: { ...sampleValidConfig, tracking: { localizableProperty: 'localizable' } },
+				logLevel: 'silent',
+			});
+			const status = await lunaria.getFileStatus('src/content/en/guide.mdx');
+
+			assert.equal(status?.source.contents, contents);
+		});
+	});
+
 	it('should tell the tracked commits of a file from the ignored ones', async () => {
 		await withTestRepo(async (repo) => {
 			repo.writeFileTree({ src: { content: { en: { 'guide.mdx': '# Guide\n' } } } });

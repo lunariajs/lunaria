@@ -1,4 +1,4 @@
-import { stat } from 'node:fs/promises';
+import { readFile, stat } from 'node:fs/promises';
 import { join as joinPOSIX } from 'node:path/posix';
 import type { z } from 'zod';
 import type { LunariaConfig } from '../config/types.ts';
@@ -42,6 +42,11 @@ export async function exists(path: string) {
 	} catch {
 		return false;
 	}
+}
+
+/** Reads a file without the byte order mark some start with, which isn't part of their text. */
+export async function readTextFile(path: string) {
+	return new TextDecoder().decode(await readFile(path));
 }
 
 export function createGitHostingLinks(repository: LunariaConfig['repository']) {

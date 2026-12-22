@@ -154,6 +154,43 @@ describe('Dictionaries', () => {
 		});
 	});
 
+	it('should read dictionaries that start with a byte order mark', async () => {
+		await withTestRepo(async (repo) => {
+			repo.writeFile('src/i18n/en.json', '\ufeff{ "hello": "Hello", "bye": "Bye" }');
+			repo.writeFile('src/i18n/es.json', '\ufeff{ "hello": "Hola", "bye": "Adiós" }');
+			repo.writeFile('src/i18n/es-LAT.json', '\ufeff{}');
+			repo.commitAllChanges('add the dictionaries', '2024-01-01');
+
+			const config = {
+				...sampleValidConfig,
+				locales: [
+					{ label: 'Spanish', lang: 'es' },
+					{ label: 'Latin American Spanish', lang: 'es-LAT' },
+				],
+				files: [
+					{
+						include: ['src/i18n/en.json'],
+						pattern: 'src/i18n/@lang.json',
+						type: 'dictionary',
+						merge: { 'es-LAT': ['es'] },
+					},
+				],
+			} satisfies CompleteLunariaUserConfig;
+
+			const lunaria = await createLunaria({ config, logLevel: 'silent' });
+			const status = await lunaria.getFileStatus('src/i18n/en.json');
+			assert.ok(status);
+
+			// The second one has no keys of its own, so the locale it is merged with is read too.
+			for (const lang of ['es', 'es-LAT']) {
+				const localization = getLocalization(status, lang);
+
+				assert.ok(localization.status !== 'missing' && localization.type === 'dictionary');
+				assert.deepEqual(localization.missingKeys, []);
+			}
+		});
+	});
+
 	it('should read the dictionaries of a format added in the config', async () => {
 		await withTestRepo(async (repo) => {
 			repo.writeFile('src/i18n/en.properties', 'hello=Hello\nbye=Bye\n');

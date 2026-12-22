@@ -1,4 +1,3 @@
-import { readFile } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
 import { type ConsolaInstance, createConsola } from 'consola';
 import picomatch from 'picomatch';
@@ -14,7 +13,7 @@ import { LunariaGitInstance } from './status/git.ts';
 import { getMissingDictionaryKeys } from './status/status.ts';
 import type { LunariaStatus, StatusLocalizationEntry } from './status/types.ts';
 import type { LunariaOpts } from './types.ts';
-import { createGitHostingLinks, exists } from './utils/utils.ts';
+import { createGitHostingLinks, exists, readTextFile } from './utils/utils.ts';
 
 export type * from './config/types.ts';
 export { defineRendererConfig, generateDashboard } from './dashboard/dashboard.ts';
@@ -202,7 +201,7 @@ export class Lunaria {
 			return undefined;
 		}
 
-		const contents = await readFile(fsPath, 'utf-8');
+		const contents = await readTextFile(fsPath);
 		// We only check if the source file is localizable, all other locales are automatically considered localizable.
 		const isLocalizable =
 			lang === sourceLocale.lang ? this.#isFileLocalizable(path, contents) : true;
@@ -272,7 +271,7 @@ export class Lunaria {
 											process.exit(1);
 										}
 
-										const baseContents = await readFile(baseFsPath, 'utf-8');
+										const baseContents = await readTextFile(baseFsPath);
 										return { fsPath: baseFsPath, contents: baseContents };
 									}),
 								)
