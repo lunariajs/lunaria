@@ -14,6 +14,9 @@ describe('Tracking', () => {
 		refs: '',
 	});
 
+	const latest = (body: string) =>
+		findLatestTrackedCommit({ ignoredKeywords: [] }, path, [commit({ body })]);
+
 	it('should skip commits including ignored keywords', () => {
 		const tracking = {
 			ignoredKeywords: ['fix typo', 'lunaria-ignore'],
@@ -74,6 +77,14 @@ describe('Tracking', () => {
 		];
 
 		assert.deepEqual(findLatestTrackedCommit(tracking, path, commits), commits[2]);
+	});
+
+	it('should read the paths of a tracker directive copied from GitHub', () => {
+		// GitHub shows a path between invisible marks, and copying it can take either of them along.
+		for (const copied of [`\u200e${path}\u200e`, `\u200e${path}`, `${path}\u200e`]) {
+			assert.ok(latest(`@lunaria-track:other.mdx; ${copied}`), copied);
+			assert.equal(latest(`@lunaria-ignore:${copied};other.mdx`), undefined, copied);
+		}
 	});
 
 	it('should correctly evaluate `@lunaria-track` directive', () => {

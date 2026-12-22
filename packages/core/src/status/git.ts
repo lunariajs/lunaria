@@ -248,6 +248,8 @@ export function findLatestTrackedCommit(
 		const { directive, pathsOrGlobs } = trackerDirectiveMatch.groups;
 
 		const foundPath = pathsOrGlobs
+			// GitHub shows a path between two of these invisible marks, and they are copied with it.
+			.replaceAll('\u200e', '')
 			.split(';')
 			// We filter here to avoid empty strings if an extra semicolon is added at the end.
 			.filter((val) => val.length > 0)
