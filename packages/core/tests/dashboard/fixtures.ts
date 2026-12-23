@@ -123,6 +123,21 @@ export function makeEntry({
 	} as StatusEntry;
 }
 
+export function makeKeys(statuses: DictionaryKey['status'][]) {
+	const keys = statuses.map(
+		(status, index): DictionaryKey => ({
+			key: [`key${index}`],
+			source: `Key ${index}`,
+			optional: status === 'optional',
+			text: undefined,
+			previous: undefined,
+			status,
+		}),
+	);
+
+	return { keys, extraTexts: [] };
+}
+
 /** A page's content parts as the dashboard builds them, without overrides. */
 function renderParts(context: Omit<PartContext, 'hosting'>) {
 	return pageParts({
@@ -136,12 +151,14 @@ function renderParts(context: Omit<PartContext, 'hosting'>) {
 export function overviewPage({
 	config,
 	status,
+	keys = [],
 	options,
 	now,
 	sourceUrl,
 }: {
 	config: LunariaConfig;
 	status: LunariaStatus;
+	keys?: Awaited<ReturnType<typeof readKeys>>;
 	options: DashboardOptions;
 	now: Date;
 	sourceUrl: (path: string) => string;
@@ -152,7 +169,7 @@ export function overviewPage({
 		options,
 		now,
 		links: { ...createGitHostingLinks(config.repository), source: sourceUrl },
-		page: overviewData({ config, status, keys: [] }),
+		page: overviewData({ config, status, keys }),
 	});
 }
 
@@ -171,7 +188,7 @@ export function localePage({
 	options: DashboardOptions;
 	lang: string;
 }) {
-	const locale = summarizeLocales(config, status).find((locale) => locale.lang === lang);
+	const locale = summarizeLocales(config, status, keys).find((locale) => locale.lang === lang);
 	if (!locale) throw new Error(`The locale \`${lang}\` is not in the configuration.`);
 
 	return renderParts({
@@ -187,6 +204,7 @@ export function localePage({
 export function filePage({
 	config,
 	entry,
+	status = [entry],
 	history,
 	keys,
 	extraTexts = [],
@@ -196,6 +214,8 @@ export function filePage({
 }: {
 	config: LunariaConfig;
 	entry: StatusEntry;
+	/** Every tracked file, for a page that tells how many there are. */
+	status?: LunariaStatus;
 	history?: Awaited<ReturnType<typeof readHistory>>[number];
 	keys?: readonly DictionaryKey[];
 	extraTexts?: DictionaryPage['extraTexts'];
@@ -212,5 +232,5 @@ export function filePage({
 	}).filePages;
 	if (!page) throw new Error(`\`${entry.source.path}\` is not tracked in \`${locale.lang}\`.`);
 
-	return renderParts({ config, status: [entry], options, now: new Date(0), links, page });
+	return renderParts({ config, status, options, now: new Date(0), links, page });
 }

@@ -103,7 +103,8 @@ export async function buildDashboard({
 			url,
 		});
 
-		await writePage(page);
+		// The only dictionary's page takes the place of the locale's.
+		if (status.length > 1 || status[0]?.type !== 'dictionary') await writePage(page);
 		filePages.push(...localeFilePages);
 	}
 

@@ -3,8 +3,10 @@ import { Icon, StatusIcon } from '../components/icons.tsx';
 import { ProgressBar } from '../components/progress.tsx';
 import { SortHeader } from '../components/sort-header.tsx';
 import { Toolbar } from '../components/toolbar.tsx';
+import { isCountedByKey } from '../data/pages.ts';
 import { groupByFolder } from '../data/paths.ts';
-import type { LocaleFile, LocalePage, PartContext } from '../types.ts';
+import { html } from '../html.ts';
+import type { LocaleFile, LocalePage, LocaleSummary, PartContext } from '../types.ts';
 
 export function localeTitle({ page: { locale }, options }: PartContext<LocalePage>) {
 	const { t } = createTranslator(options.ui);
@@ -27,9 +29,12 @@ export function localeTitle({ page: { locale }, options }: PartContext<LocalePag
 }
 
 export function startersCard({
-	page: { locale, root, starters },
+	page: { locale, root, files, starters },
 	options,
 }: PartContext<LocalePage>) {
+	const isUpToDate = files.every(({ localization }) => localization.status === 'up-to-date');
+	if (starters.length === 0 && !isUpToDate) return html``;
+
 	const translator = createTranslator(options.ui);
 	const { t } = translator;
 
@@ -50,7 +55,7 @@ export function startersCard({
 							</span>
 							<span class="ln-meta num">
 								{fileDetail(translator, file)}
-								{file.changedLines > 0 && (
+								{file.entry.type === 'universal' && file.changedLines > 0 && (
 									<>, {t('source.linesChanged', { count: file.changedLines })}</>
 								)}
 							</span>
@@ -65,12 +70,15 @@ export function startersCard({
 }
 
 export function filesTable({
+	status,
 	page: { locale, root, files: localeFiles },
 	options,
 	links,
 }: PartContext<LocalePage>) {
 	const translator = createTranslator(options.ui);
 	const { t, date } = translator;
+
+	const byKey = isCountedByKey(status);
 
 	const files = localeFiles.map((file) => ({
 		...file,
@@ -112,6 +120,8 @@ export function filesTable({
 					{groupByFolder(files, ({ folder }) => folder).map(([folder, rows]) => {
 						const count = (status: string) =>
 							rows.filter(({ localization }) => localization.status === status).length;
+						const countKeys = (of: keyof LocaleSummary['counts']) =>
+							rows.reduce((sum, { keyCounts }) => sum + (keyCounts?.[of] ?? 0), 0);
 
 						return (
 							<>
@@ -124,11 +134,20 @@ export function filesTable({
 													<bdi>{folder}/</bdi>
 												</span>
 												<span class="ln-meta num">
-													{t('files.folderNote', {
-														upToDate: count('up-to-date'),
-														outdated: count('outdated'),
-														missing: count('missing'),
-													})}
+													{t(
+														'files.folderNote',
+														byKey
+															? {
+																	upToDate: countKeys('upToDate'),
+																	outdated: countKeys('outdated'),
+																	missing: countKeys('missing'),
+																}
+															: {
+																	upToDate: count('up-to-date'),
+																	outdated: count('outdated'),
+																	missing: count('missing'),
+																},
+													)}
 												</span>
 											</button>
 										</div>
@@ -202,11 +221,13 @@ export function filesTable({
 /** Empty when the file is up to date. */
 function fileDetail(
 	{ t }: ReturnType<typeof createTranslator>,
-	{ entry, localization, sourceChanges, outdatedKeys }: LocaleFile,
+	{ entry, localization, sourceChanges, outdatedKeys, keyCounts }: LocaleFile,
 ) {
 	const details = [];
 
-	if (localization.status === 'missing') {
+	if (localization.status === 'missing' && keyCounts) {
+		details.push(t('source.keysToLocalize', { count: keyCounts.missing }));
+	} else if (localization.status === 'missing') {
 		const lines = entry.source.contents.replace(/\r?\n$/, '').split('\n').length;
 		details.push(t('source.linesToLocalize', { count: lines }));
 	} else {

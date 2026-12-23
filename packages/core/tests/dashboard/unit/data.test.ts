@@ -2,18 +2,28 @@ import { strict as assert } from 'node:assert';
 import { describe, it } from 'node:test';
 import { recentChanges, summarizeLocales } from '../../../src/dashboard/data/pages.ts';
 import { collapsePath, filePagePath, patternName } from '../../../src/dashboard/data/paths.ts';
-import { makeConfig, makeEntry } from '../fixtures.ts';
+import { makeConfig, makeEntry, makeKeys } from '../fixtures.ts';
 
 describe('Dashboard data', () => {
 	it('should count statuses per locale', () => {
-		const locales = summarizeLocales(makeConfig(), [
-			makeEntry({
-				path: 'src/content/en/a.mdx',
-				localizations: { es: 'up-to-date', ja: 'missing' },
-			}),
-			makeEntry({ path: 'src/content/en/b.mdx', localizations: { es: 'outdated', ja: 'missing' } }),
-			makeEntry({ path: 'src/content/en/c.mdx', localizations: { es: 'missing', ja: 'missing' } }),
-		]);
+		const locales = summarizeLocales(
+			makeConfig(),
+			[
+				makeEntry({
+					path: 'src/content/en/a.mdx',
+					localizations: { es: 'up-to-date', ja: 'missing' },
+				}),
+				makeEntry({
+					path: 'src/content/en/b.mdx',
+					localizations: { es: 'outdated', ja: 'missing' },
+				}),
+				makeEntry({
+					path: 'src/content/en/c.mdx',
+					localizations: { es: 'missing', ja: 'missing' },
+				}),
+			],
+			[],
+		);
 
 		assert.deepEqual(
 			locales.map(({ lang, label, counts }) => [lang, label, counts]),
@@ -24,17 +34,76 @@ describe('Dashboard data', () => {
 		);
 	});
 
-	it('should take the last update from the newest localization commit', () => {
-		const locales = summarizeLocales(makeConfig(), [
+	it('should count keys instead of files when every file is a dictionary', () => {
+		const dictionaries = ['ui', 'nav'].map((name) =>
 			makeEntry({
-				path: 'src/content/en/a.mdx',
-				localizations: { es: { status: 'up-to-date', date: '2026-03-01' }, ja: 'missing' },
+				path: `src/i18n/en/${name}.json`,
+				type: 'dictionary',
+				localizations: { es: 'outdated', ja: 'missing' },
 			}),
-			makeEntry({
-				path: 'src/content/en/b.mdx',
-				localizations: { es: { status: 'outdated', date: '2026-05-01' }, ja: 'missing' },
-			}),
+		);
+		const keys = [
+			{
+				es: makeKeys(['up-to-date', 'up-to-date', 'outdated', 'optional']),
+				ja: makeKeys(['missing', 'missing', 'missing', 'optional']),
+			},
+			{ es: makeKeys(['up-to-date', 'missing']), ja: makeKeys(['missing', 'missing']) },
+		];
+		const counts = (
+			status: typeof dictionaries,
+			statusKeys: Parameters<typeof summarizeLocales>[2],
+		) => summarizeLocales(makeConfig(), status, statusKeys).map(({ counts }) => counts);
+
+		// Optional keys don't count, as on the page of the dictionary.
+		assert.deepEqual(counts(dictionaries, keys), [
+			{ upToDate: 3, outdated: 1, missing: 1, total: 5 },
+			{ upToDate: 0, outdated: 0, missing: 5, total: 5 },
 		]);
+
+		const file = makeEntry({
+			path: 'src/content/en/a.mdx',
+			localizations: { es: 'up-to-date', ja: 'missing' },
+		});
+
+		assert.deepEqual(counts([...dictionaries, file], [...keys, undefined]), [
+			{ upToDate: 1, outdated: 2, missing: 0, total: 3 },
+			{ upToDate: 0, outdated: 0, missing: 3, total: 3 },
+		]);
+	});
+
+	it('should link each locale to its keys when a dictionary is the only file', () => {
+		const dictionary = makeEntry({
+			path: 'src/i18n/en.json',
+			type: 'dictionary',
+			localizations: { es: 'outdated', ja: 'missing' },
+		});
+		const file = makeEntry({
+			path: 'src/content/en/a.mdx',
+			localizations: { es: 'outdated', ja: 'missing' },
+		});
+		const hrefs = (status: (typeof dictionary)[]) =>
+			summarizeLocales(makeConfig(), status, []).map(({ href }) => href);
+
+		assert.deepEqual(hrefs([dictionary]), ['es/src/i18n/en.json/', 'ja/src/i18n/en.json/']);
+		assert.deepEqual(hrefs([dictionary, dictionary]), ['es/', 'ja/']);
+		assert.deepEqual(hrefs([file]), ['es/', 'ja/']);
+	});
+
+	it('should take the last update from the newest localization commit', () => {
+		const locales = summarizeLocales(
+			makeConfig(),
+			[
+				makeEntry({
+					path: 'src/content/en/a.mdx',
+					localizations: { es: { status: 'up-to-date', date: '2026-03-01' }, ja: 'missing' },
+				}),
+				makeEntry({
+					path: 'src/content/en/b.mdx',
+					localizations: { es: { status: 'outdated', date: '2026-05-01' }, ja: 'missing' },
+				}),
+			],
+			[],
+		);
 
 		assert.equal(locales[0]?.lastUpdated?.toISOString(), '2026-05-01T00:00:00.000Z');
 		assert.equal(locales[1]?.lastUpdated, undefined);
@@ -54,7 +123,7 @@ describe('Dashboard data', () => {
 		};
 
 		assert.equal(
-			summarizeLocales(makeConfig(), [entry])[0]?.lastUpdated?.toISOString(),
+			summarizeLocales(makeConfig(), [entry], [])[0]?.lastUpdated?.toISOString(),
 			'2026-03-01T00:00:00.000Z',
 		);
 	});
@@ -74,6 +143,7 @@ describe('Dashboard data', () => {
 					{ label: 'Arabizi', lang: 'ar-Latn' },
 				],
 			}),
+			[],
 			[],
 		);
 

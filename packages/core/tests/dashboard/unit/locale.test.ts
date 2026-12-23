@@ -6,7 +6,7 @@ import {
 	summarizeLocales,
 } from '../../../src/dashboard/data/pages.ts';
 import { DashboardOptionsSchema } from '../../../src/dashboard/schema.ts';
-import { localePage, makeConfig, makeEntry } from '../fixtures.ts';
+import { localePage, makeConfig, makeEntry, makeKeys } from '../fixtures.ts';
 
 describe('Locale page', () => {
 	const commit = (date: string) => ({
@@ -274,7 +274,7 @@ describe('Locale page', () => {
 			history,
 			keys: status.map(() => undefined),
 			options: DashboardOptionsSchema.parse({ basesToHide: ['src/content/en/'] }),
-			locale: summarizeLocales(makeConfig(), status)[1] as never,
+			locale: summarizeLocales(makeConfig(), status, [])[1] as never,
 		});
 		const paths = [
 			'index.mdx',
@@ -325,7 +325,63 @@ describe('Locale page', () => {
 		assert.ok(starters.indexOf('guides/i18n.mdx') < starters.indexOf('fonts'));
 		assert.ok(starters.includes('>1 commit behind, 6 lines changed<'));
 		assert.ok(starters.includes('>1 line to localize<'));
-		assert.ok(!starters.includes('en.json'));
+		assert.ok(starters.indexOf('fonts') < starters.indexOf('en.json'));
+	});
+
+	describe('With only dictionaries', () => {
+		const dictionary = (path: string, status: 'up-to-date' | 'outdated' | 'missing') =>
+			makeEntry({ path, type: 'dictionary', localizations: { ja: status } });
+		const renderDictionaries = (
+			entries: [
+				path: string,
+				status: 'up-to-date' | 'outdated' | 'missing',
+				keys: Parameters<typeof makeKeys>[0],
+			][],
+		) =>
+			String(
+				localePage({
+					config: makeConfig(),
+					status: entries.map(([path, status]) => dictionary(path, status)),
+					history: [],
+					keys: entries.map(([, , statuses]) => ({ ja: makeKeys(statuses) })),
+					options: DashboardOptionsSchema.parse({}),
+					lang: 'ja',
+				}),
+			);
+
+		const page = renderDictionaries([
+			['i18n/en/new.json', 'missing', ['missing', 'missing', 'missing', 'optional']],
+			['i18n/en/nav.json', 'outdated', ['up-to-date', 'outdated']],
+			['i18n/en/ui.json', 'up-to-date', ['up-to-date']],
+		]);
+
+		it('should count the keys of the locale and of each folder', () => {
+			assert.ok(page.includes('>2 up to date, 1 outdated, 3 missing</p>'));
+			assert.ok(page.includes('num">2 up to date, 1 outdated, 3 missing</span>'));
+		});
+
+		it('should only show a progress bar for the locale', () => {
+			assert.equal(page.match(/class="ln-bar[ "]/g)?.length, 1);
+		});
+
+		it('should start with the dictionaries that have the fewest keys left', () => {
+			const starters = page.split('id="start-h"')[1]?.split('</section>')[0] ?? '';
+
+			assert.ok(starters.indexOf('nav.json') < starters.indexOf('new.json'));
+			assert.ok(!starters.includes('ui.json'));
+			assert.ok(starters.includes('>3 keys to localize<'));
+		});
+	});
+
+	it('should leave out the starters when no file left to update is a good one', () => {
+		const entry = makeEntry({
+			path: 'src/content/en/index.mdx',
+			localizations: { ja: { status: 'outdated', date: '2026-03-01' } },
+		});
+		const page = render('ja', [entry], [history[3] as (typeof history)[number]]);
+
+		assert.ok(!page.includes('start-h'));
+		assert.ok(!page.includes('Every file is up to date'));
 	});
 
 	it('should say so when every file is up to date', () => {

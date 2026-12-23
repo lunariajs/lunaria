@@ -44,6 +44,7 @@ describe('Dictionary page', () => {
 			contents = '{\n\t"a": "</script>"\n}\n',
 			source = '',
 			extraTexts = [] as { key: string[]; text: string }[],
+			isOnlyFile = false,
 		} = {},
 	) => {
 		const entry = makeEntry({
@@ -62,6 +63,7 @@ describe('Dictionary page', () => {
 			filePage({
 				config,
 				entry: entry as StatusEntry,
+				status: isOnlyFile ? [entry] : [entry, entry],
 				keys,
 				extraTexts,
 				options: DashboardOptionsSchema.parse({ basesToHide: ['src/i18n/'], placeholders }),
@@ -92,6 +94,17 @@ describe('Dictionary page', () => {
 		const page = render(nested);
 
 		assert.match(page, /<div class="ln-actionbar ln-idle" data-draft-file=.*<div class="ln-kt"/s);
+	});
+
+	it('should be titled with the locale when it is the only file', () => {
+		const page = render(nested, { isOnlyFile: true });
+
+		assert.ok(
+			page.includes('<h1 class="ln-h1" lang="ja">日本語</h1><span class="ln-tag">ja</span>'),
+		);
+		assert.ok(!page.includes('<bdi>ja/ui.json</bdi>'));
+		assert.ok(!page.includes('ln-pill-outdated'));
+		assert.ok(page.includes('>1 up to date, 1 outdated, 1 missing</p>'));
 	});
 
 	it('should count the keys of each status in its filter, without the optional ones', () => {

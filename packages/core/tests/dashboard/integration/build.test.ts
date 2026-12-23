@@ -363,6 +363,35 @@ export default {
 		});
 	});
 
+	it('should open the keys of a locale directly when a dictionary is the only file', async () => {
+		await withTestRepo(async (repo) => {
+			repo.writeFile('i18n/en.json', '{ "hello": "Hello", "bye": "Bye" }\n');
+			repo.writeFile('i18n/es.json', '{ "hello": "Hola" }\n');
+			repo.commitAllChanges('add dictionaries', '2024-01-01');
+
+			const lunaria = await createLunaria({
+				config: {
+					...sampleValidConfig,
+					files: [{ include: ['i18n/en.json'], pattern: 'i18n/@lang.json', type: 'dictionary' }],
+				},
+				logLevel: 'silent',
+			});
+			const outDir = repo.getFilePath('site');
+			await buildDashboard({ lunaria, status: await lunaria.getFullStatus(), outDir });
+
+			const overview = readFileSync(join(outDir, 'index.html'), 'utf8');
+			const keys = readFileSync(join(outDir, 'es', 'i18n', 'en.json', 'index.html'), 'utf8');
+
+			assert.ok(overview.includes('href="es/i18n/en.json/"'));
+			assert.ok(overview.includes('<span class="ln-meta num">50%</span>'));
+			assert.ok(!existsSync(join(outDir, 'es', 'index.html')));
+
+			assert.doesNotMatch(keys, /href="[./]+es\/"/);
+			assert.match(keys, /Overview<\/a><\/li>.*?<span aria-current="page" lang="es">/);
+			assert.doesNotMatch(keys, /<title>i18n/);
+		});
+	});
+
 	it('should end the links like the URL of the dashboard', async () => {
 		await withTestRepo(async (repo) => {
 			repo.writeFileTree({

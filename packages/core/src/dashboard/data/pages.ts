@@ -127,7 +127,7 @@ export function overviewData({
 		path,
 		root,
 		home,
-		locales: Object.freeze(summarizeLocales(config, status, home)),
+		locales: Object.freeze(summarizeLocales(config, status, keys, home)),
 		recentChanges: Object.freeze(recentChanges(status)),
 		dictionaryKeys,
 	};
@@ -174,6 +174,7 @@ export function localeData({
 			changedLines: Math.max(changes?.diff?.added ?? 0, changes?.diff?.removed ?? 0),
 			sourceAdded: entryHistory?.added,
 			outdatedKeys: entryKeys?.keys.filter(({ status }) => status === 'outdated').length ?? 0,
+			keyCounts: entryKeys && countKeys(entryKeys.keys),
 		};
 
 		return [{ file, changes, keys: entryKeys }];
@@ -217,6 +218,12 @@ export function localeData({
 		.filter(({ localization }) => localization.status === 'missing')
 		.sort((a, b) => a.entry.source.contents.length - b.entry.source.contents.length);
 
+	const keysLeft = ({ keyCounts }: LocaleFile) =>
+		keyCounts ? keyCounts.total - keyCounts.upToDate : 0;
+	const dictionaries = files
+		.filter((file) => keysLeft(file) > 0)
+		.sort((a, b) => keysLeft(a) - keysLeft(b));
+
 	const page: LocalePage = {
 		type: 'locale',
 		path,
@@ -224,14 +231,20 @@ export function localeData({
 		home,
 		locale,
 		files: Object.freeze(files),
-		starters: Object.freeze([...quickUpdates, ...shortMissing].slice(0, 4)),
+		starters: Object.freeze([...quickUpdates, ...shortMissing, ...dictionaries].slice(0, 4)),
 	};
 
 	return { page, filePages };
 }
 
-/** Returns each locale with how many of its files are up to date, outdated and missing. */
-export function summarizeLocales(config: LunariaConfig, status: LunariaStatus, home = './') {
+export function summarizeLocales(
+	config: LunariaConfig,
+	status: LunariaStatus,
+	keys: Awaited<ReturnType<typeof readKeys>>,
+	home = './',
+) {
+	const [file] = status;
+
 	return config.locales.map(({ lang, label }) => {
 		const localizations = status.flatMap(
 			(entry) => entry.localizations.find((localization) => localization.lang === lang) ?? [],
@@ -243,20 +256,45 @@ export function summarizeLocales(config: LunariaConfig, status: LunariaStatus, h
 			lang,
 			label,
 			dir: textDirection(lang),
-			counts: {
-				upToDate,
-				outdated,
-				missing: status.length - upToDate - outdated,
-				total: status.length,
-			},
+			counts: isCountedByKey(status)
+				? countKeys(keys.flatMap((entryKeys) => entryKeys?.[lang]?.keys ?? []))
+				: {
+						upToDate,
+						outdated,
+						missing: status.length - upToDate - outdated,
+						total: status.length,
+					},
 			lastUpdated: localizations
 				.flatMap((localization) =>
 					localization.status === 'missing' ? [] : localization.git.latestTrackedCommit.date,
 				)
 				.sort((a, b) => b.getTime() - a.getTime())[0],
-			href: pageHref(`${lang}/index.html`, home),
+			// The list of files would only be in the way of a single dictionary.
+			href: pageHref(
+				status.length === 1 && file?.type === 'dictionary'
+					? filePagePath(lang, file.source.path)
+					: `${lang}/index.html`,
+				home,
+			),
 		};
 	});
+}
+
+/** Files say little about the progress when all of them are dictionaries. */
+export function isCountedByKey(status: Readonly<LunariaStatus>) {
+	return status.length > 0 && status.every(({ type }) => type === 'dictionary');
+}
+
+/** Leaves out the optional keys. */
+export function countKeys(keys: readonly DictionaryKey[]) {
+	const required = keys.filter(({ optional }) => !optional);
+
+	return {
+		upToDate: required.filter(({ status }) => status === 'up-to-date').length,
+		outdated: required.filter(({ status }) => status === 'outdated').length,
+		missing: required.filter(({ status }) => status === 'missing').length,
+		total: required.length,
+	};
 }
 
 export function recentChanges(status: LunariaStatus) {

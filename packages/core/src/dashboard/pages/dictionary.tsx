@@ -1,15 +1,17 @@
 import { allFormats, findFormat } from '../../dictionaries/dictionaries.ts';
 import { createTranslator } from '../../i18n/format.ts';
 import { ActionBar } from '../components/actionbar.tsx';
-import { Icon, StatusIcon } from '../components/icons.tsx';
+import { Icon, StatusIcon, StatusPill } from '../components/icons.tsx';
 import { ProgressBar } from '../components/progress.tsx';
 import { Toolbar } from '../components/toolbar.tsx';
-import { textDirection } from '../data/pages.ts';
+import { countKeys, textDirection } from '../data/pages.ts';
 import type { DictionaryPage, PartContext } from '../types.ts';
 import { SourceLinks } from './file.tsx';
 
 export function dictionaryTitle({
+	status,
 	page: {
+		locale,
 		file: { entry, localization, path },
 		keys,
 	},
@@ -18,29 +20,26 @@ export function dictionaryTitle({
 	hosting,
 }: PartContext<DictionaryPage>) {
 	const { t } = createTranslator(options.ui);
-
-	// Optional keys don't count toward progress, as nothing requires them.
-	const required = keys.filter(({ optional }) => !optional);
-	const counts = {
-		upToDate: required.filter(({ status }) => status === 'up-to-date').length,
-		outdated: required.filter(({ status }) => status === 'outdated').length,
-		missing: required.filter(({ status }) => status === 'missing').length,
-		total: required.length,
-	};
+	const counts = countKeys(keys);
 
 	return (
 		<section class="ln-section">
 			<div class="ln-row">
-				<h1 class="ln-h1 ln-mono">
-					<bdi>{path}</bdi>
-				</h1>
-				<span class={`ln-pill ln-pill-${localization.status}`}>
-					<Icon
-						name={`status-${localization.status}`}
-						class={`ln-i-sm ln-c-${localization.status}`}
-					/>
-					{t(`status.${localization.status}`)}
-				</span>
+				{status.length === 1 ? (
+					<>
+						<h1 class="ln-h1" lang={locale.lang}>
+							{locale.label}
+						</h1>
+						<span class="ln-tag">{locale.lang}</span>
+					</>
+				) : (
+					<>
+						<h1 class="ln-h1 ln-mono">
+							<bdi>{path}</bdi>
+						</h1>
+						<StatusPill t={t} status={localization.status} />
+					</>
+				)}
 			</div>
 			<div class="ln-row" style="align-items: flex-end;">
 				<div class="ln-stack" style="flex: 1 1 420px; max-width: 560px;">

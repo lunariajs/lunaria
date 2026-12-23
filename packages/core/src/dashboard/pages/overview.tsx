@@ -1,28 +1,29 @@
 import { createTranslator } from '../../i18n/format.ts';
 import { ProgressBar } from '../components/progress.tsx';
 import { SortHeader } from '../components/sort-header.tsx';
+import { isCountedByKey } from '../data/pages.ts';
 import { collapsePath, filePagePath, pageHref } from '../data/paths.ts';
 import { html } from '../html.ts';
 import type { OverviewPage, PartContext } from '../types.ts';
 
 export function overviewTitle({ status, page, options }: PartContext<OverviewPage>) {
 	const { t } = createTranslator(options.ui);
+	const locales = t('overview.locales', { count: page.locales.length });
 
 	return (
 		<div class="ln-stack">
 			<h1 class="ln-h1">{t('overview.title')}</h1>
 			<p class="ln-lead">
-				{t('overview.lead', {
-					count: status.length,
-					locales: t('overview.locales', { count: page.locales.length }),
-				})}
+				{isCountedByKey(status)
+					? t('overview.leadKeys', { count: page.locales[0]?.counts.total ?? 0, locales })
+					: t('overview.lead', { count: status.length, locales })}
 			</p>
 		</div>
 	);
 }
 
 export function localesTable({ page: { locales, root }, options, now }: PartContext<OverviewPage>) {
-	const { t, date } = createTranslator(options.ui);
+	const { t, date, number } = createTranslator(options.ui);
 
 	return (
 		<section aria-labelledby="lang-h" class="ln-section">
@@ -90,13 +91,13 @@ export function localesTable({ page: { locales, root }, options, now }: PartCont
 									<span class="ln-meta num">{percent}</span>
 								</div>
 								<div role="cell" class="ln-lt-c ln-lt-end ln-muted num">
-									{counts.upToDate}
+									{number(counts.upToDate)}
 								</div>
 								<div role="cell" class="ln-lt-c ln-lt-end ln-muted num">
-									{counts.outdated}
+									{number(counts.outdated)}
 								</div>
 								<div role="cell" class="ln-lt-c ln-lt-end ln-muted num">
-									{counts.missing}
+									{number(counts.missing)}
 								</div>
 								<div role="cell" class="ln-lt-c ln-lt-col ln-lt-end ln-muted">
 									<span class="num">{lastUpdated && date(lastUpdated)}</span>
@@ -116,7 +117,10 @@ export function recentChangesCard({
 	page: { locales, recentChanges, root, home },
 	options,
 }: PartContext<OverviewPage>) {
-	if (status.length === 0) return html``;
+	// A single dictionary would be the whole list, whatever changed.
+	if (status.length === 0 || (status.length === 1 && status[0]?.type === 'dictionary')) {
+		return html``;
+	}
 
 	const { t, date } = createTranslator(options.ui);
 	const fileHref = (lang: string, path: string) => root + pageHref(filePagePath(lang, path), home);

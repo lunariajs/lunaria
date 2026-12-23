@@ -3,7 +3,7 @@ import { describe, it } from 'node:test';
 import { DashboardOptionsSchema } from '../../../src/dashboard/schema.ts';
 import type { DashboardUserOptions } from '../../../src/dashboard/types.ts';
 import type { StatusEntry } from '../../../src/status/types.ts';
-import { makeConfig, makeEntry, overviewPage } from '../fixtures.ts';
+import { makeConfig, makeEntry, makeKeys, overviewPage } from '../fixtures.ts';
 
 describe('Overview page', () => {
 	function render(
@@ -60,6 +60,46 @@ describe('Overview page', () => {
 		const page = render(status, {}, { locales: [{ label: 'Spanish', lang: 'es' }] });
 
 		assert.ok(page.includes('4 source files, tracked in 1 locale<'));
+	});
+
+	it('should count keys when every file is a dictionary', () => {
+		const dictionary = makeEntry({
+			path: 'src/i18n/en.json',
+			type: 'dictionary',
+			localizations: { es: 'outdated', ja: 'missing' },
+		});
+		const keys = {
+			es: makeKeys([
+				...Array.from({ length: 1200 }, () => 'up-to-date' as const),
+				...Array.from({ length: 300 }, () => 'missing' as const),
+			]),
+			ja: makeKeys(Array.from({ length: 1500 }, () => 'missing' as const)),
+		};
+		const renderKeys = (count: number) =>
+			String(
+				overviewPage({
+					config: makeConfig(),
+					status: Array.from({ length: count }, () => dictionary),
+					keys: Array.from({ length: count }, () => keys),
+					options: DashboardOptionsSchema.parse({}),
+					now: new Date('2026-11-21T12:00:00Z'),
+					sourceUrl: (path) => path,
+				}),
+			);
+
+		const page = renderKeys(1);
+
+		assert.ok(page.includes('1,500 keys, tracked in 2 locales'));
+		assert.ok(page.includes('<span class="ln-meta num">80%</span>'));
+		assert.ok(
+			page.includes('aria-label="Spanish: 1,200 up to date, 0 outdated, 300 missing of 1,500"'),
+		);
+		assert.ok(page.includes('num">1,200</div>'));
+		assert.ok(page.includes('data-lang="es" data-up="1200" data-out="0" data-miss="300"'));
+		assert.ok(!page.includes('Recent source changes'));
+
+		assert.ok(renderKeys(2).includes('3,000 keys, tracked in 2 locales'));
+		assert.ok(renderKeys(2).includes('Recent source changes'));
 	});
 
 	it('should round the progress down, so 100% means every file', () => {

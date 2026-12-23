@@ -15,6 +15,10 @@
     "one": "{count} source file, tracked in {locales}",
     "other": "{count} source files, tracked in {locales}"
   },
+  "overview.leadKeys": {
+    "one": "{count} key, tracked in {locales}",
+    "other": "{count} keys, tracked in {locales}"
+  },
   "overview.locales": {
     "one": "{count} locale",
     "other": "{count} locales"
@@ -66,6 +70,10 @@
   "source.linesToLocalize": {
     "one": "{count} line to localize",
     "other": "{count} lines to localize"
+  },
+  "source.keysToLocalize": {
+    "one": "{count} key to localize",
+    "other": "{count} keys to localize"
   },
   "source.keysMissing": {
     "one": "{count} key missing",

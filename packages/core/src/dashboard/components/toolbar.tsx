@@ -15,7 +15,7 @@ export function Toolbar({
 	/** Counted in the filter. */
 	statuses?: readonly string[];
 }) {
-	const { t, forms } = createTranslator(options.ui);
+	const { t, forms, number } = createTranslator(options.ui);
 
 	return (
 		<div
@@ -42,7 +42,9 @@ export function Toolbar({
 								{statuses && (
 									<>
 										{' '}
-										<span class="num">{statuses.filter((other) => other === status).length}</span>
+										<span class="num">
+											{number(statuses.filter((other) => other === status).length)}
+										</span>
 									</>
 								)}
 							</>

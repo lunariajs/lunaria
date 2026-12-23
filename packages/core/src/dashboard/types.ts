@@ -26,10 +26,10 @@ export interface LocaleSummary {
 	lang: string;
 	label: string;
 	dir: 'ltr' | 'rtl';
-	/** A file with no entry for the locale counts as missing. */
+	/** Of files, or of keys when every file is a dictionary. */
 	counts: { upToDate: number; outdated: number; missing: number; total: number };
 	lastUpdated: Date | undefined;
-	/** From the root of the dashboard. */
+	/** From the root of the dashboard. When a dictionary is the only file, it's the file's page. */
 	href: string;
 }
 
@@ -65,6 +65,8 @@ export interface LocaleFile {
 	sourceAdded: Date | undefined;
 	/** Keys whose source text changed since the localization was last updated. */
 	outdatedKeys: number;
+	/** Of a dictionary, without its optional keys. */
+	keyCounts: LocaleSummary['counts'] | undefined;
 }
 
 interface PageBase {
@@ -88,7 +90,7 @@ export interface LocalePage extends PageBase {
 	type: 'locale';
 	locale: LocaleSummary;
 	files: readonly LocaleFile[];
-	/** Quick updates first, then short files nobody started. */
+	/** Quick updates first, then short files nobody started and dictionaries with few keys left. */
 	starters: readonly LocaleFile[];
 }
 

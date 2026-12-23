@@ -68,10 +68,14 @@ export async function renderPage(
 	const hosting = config.repository.hosting === 'gitlab' ? 'GitLab' : 'GitHub';
 	const repositoryLabel = t('header.repository', { hosting });
 
+	// A dictionary that is the only file takes the place of the locale's page.
+	const isLocalePage =
+		page.type === 'locale' || (page.type === 'dictionary' && status.length === 1);
+
 	const title =
 		page.type === 'overview'
 			? t('overview.title')
-			: page.type === 'locale'
+			: isLocalePage
 				? page.locale.label
 				: `${page.file.path} | ${page.locale.label}`;
 
@@ -80,20 +84,23 @@ export async function renderPage(
 
 	const crumbs: { label: string | RawHtml; href?: string; lang?: string }[] = [];
 
-	if (page.type !== 'overview') crumbs.push({ label: t('crumbs.overview'), href: home });
-	if (page.type === 'locale') crumbs.push({ label: page.locale.label, lang: page.locale.lang });
+	if (page.type !== 'overview') {
+		const { label, lang, href } = page.locale;
+		crumbs.push({ label: t('crumbs.overview'), href: home });
 
-	if (page.type === 'file' || page.type === 'dictionary') {
-		crumbs.push(
-			{ label: page.locale.label, lang: page.locale.lang, href: `${root}${page.locale.href}` },
-			{
-				label: (
-					<bdi class="ln-mono" style="font-size: 13.5px;">
-						{page.file.path}
-					</bdi>
-				),
-			},
-		);
+		if (isLocalePage) crumbs.push({ label, lang });
+		else {
+			crumbs.push(
+				{ label, lang, href: `${root}${href}` },
+				{
+					label: (
+						<bdi class="ln-mono" style="font-size: 13.5px;">
+							{page.file.path}
+						</bdi>
+					),
+				},
+			);
+		}
 	}
 
 	const renderCustom = async (kind: 'slot' | 'override', name: string, render: () => unknown) => {
