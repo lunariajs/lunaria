@@ -4,9 +4,9 @@ import { DashboardOptionsSchema } from '../dashboard/schema.ts';
 import type { DictionaryFormat } from '../dictionaries/types.ts';
 import type { LunariaIntegration } from '../integrations/types.ts';
 import { isRelative, stripTrailingSlash } from '../utils/utils.ts';
-import type { File, Locale, OptionalKeys } from './types.ts';
+import type { Locale, OptionalKeys } from './types.ts';
 
-const RepositorySchema = z.object({
+const RepositorySchema = z.strictObject({
 	name: z.string().transform((path) => stripTrailingSlash(path)),
 	branch: z.string().default('main'),
 	rootDir: z
@@ -20,15 +20,12 @@ const RepositorySchema = z.object({
 	hosting: z.enum(['github', 'gitlab']).default('github'),
 });
 
-const BaseFileSchema = z.object({
-	include: z
-		.array(z.string())
-		.nonempty()
-		.transform((items) => items as [string, ...string[]]),
+const BaseFileSchema = z.strictObject({
+	include: z.array(z.string()).nonempty(),
 	exclude: z.array(z.string()).default(['**/node_modules']),
 	pattern: z.union([
 		z.string(),
-		z.object({
+		z.strictObject({
 			source: z.string(),
 			locales: z.string(),
 		}),
@@ -43,15 +40,7 @@ const FileSchema = z.discriminatedUnion('type', [
 	BaseFileSchema.extend({ type: z.literal('universal') }),
 	BaseFileSchema.extend({
 		type: z.literal('dictionary'),
-		merge: z
-			.record(
-				z.string(),
-				z
-					.array(z.string())
-					.nonempty()
-					.transform((items) => items as [string, ...string[]]),
-			)
-			.optional(),
+		merge: z.record(z.string(), z.array(z.string()).nonempty()).optional(),
 		optionalKeys: OptionalKeysSchema.optional(),
 	}),
 ]);
@@ -82,7 +71,7 @@ const DictionaryFormatSchema = z.object({
 		.optional(),
 });
 
-const LocaleSchema = z.object({
+const LocaleSchema = z.strictObject({
 	label: z.string(),
 	lang: z.string(),
 	parameters: z
@@ -101,26 +90,20 @@ const LocaleSchema = z.object({
 		.optional(),
 });
 
-const BaseLunariaConfigSchema = z.object({
+const BaseLunariaConfigSchema = z.strictObject({
 	repository: RepositorySchema,
 	sourceLocale: LocaleSchema,
-	locales: z
-		.array(LocaleSchema)
-		.nonempty()
-		.transform((items) => items as [Locale, ...Locale[]]),
-	files: z
-		.array(FileSchema)
-		.nonempty()
-		.transform((items) => items as [File, ...File[]]),
+	locales: z.array(LocaleSchema).nonempty(),
+	files: z.array(FileSchema).nonempty(),
 	tracking: z
-		.object({
-			ignoredKeywords: z.array(z.string()).default(['lunaria-ignore', 'fix typo']),
+		.strictObject({
+			ignoredKeywords: z.array(z.string()).default(['fix typo']),
 			localizableProperty: z.string().optional(),
 		})
 		.prefault({}),
 	external: z.boolean().default(false),
 	integrations: z.array(LunariaIntegrationSchema).default([]),
-	dictionary: z.object({ formats: z.array(DictionaryFormatSchema).default([]) }).prefault({}),
+	dictionary: z.strictObject({ formats: z.array(DictionaryFormatSchema).default([]) }).prefault({}),
 	cloneDir: z.string().default('./node_modules/.cache/lunaria/history'),
 	dashboard: z
 		.unknown()

@@ -5,7 +5,7 @@ import type { LunariaIntegration } from '../integrations/types.ts';
 export type Pattern = string | { source: string; locales: string };
 
 type BaseFile = {
-	include: [string, ...string[]];
+	include: string[];
 	exclude?: string[];
 	pattern: Pattern;
 };
@@ -17,7 +17,7 @@ export type File =
 	| (BaseFile & {
 			type: 'dictionary';
 			/** For each `lang`, the locales whose keys also count for it, like `{ 'es-419': ['es'] }`. */
-			merge?: Record<string, [string, ...string[]]>;
+			merge?: Record<string, string[]>;
 			optionalKeys?: OptionalKeys;
 	  });
 
@@ -37,8 +37,8 @@ export interface LunariaConfig {
 		hosting: GitHostingOptions;
 	};
 	sourceLocale: Locale;
-	locales: [Locale, ...Locale[]];
-	files: [File, ...File[]];
+	locales: Locale[];
+	files: File[];
 	tracking: {
 		ignoredKeywords: string[];
 		localizableProperty?: string;
@@ -61,9 +61,10 @@ export interface LunariaUserConfig {
 		hosting?: GitHostingOptions;
 	};
 	sourceLocale?: Locale;
-	locales?: [Locale, ...Locale[]];
-	files?: [File, ...File[]];
+	locales?: Locale[];
+	files?: File[];
 	tracking?: {
+		/** Commits with any of these in their title are ignored, besides `lunaria-ignore`. */
 		ignoredKeywords?: string[];
 		localizableProperty?: string;
 	};

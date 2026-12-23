@@ -67,6 +67,17 @@ describe('Tracking', () => {
 		assert.deepEqual(latestTrackedCommit, commits[2]);
 	});
 
+	it('should always ignore commits with `lunaria-ignore`', () => {
+		const commits = [
+			commit({ message: 'move the sidebar (lunaria-ignore)' }),
+			commit({ message: 'rewrite the guide' }),
+		];
+
+		for (const ignoredKeywords of [[], ['typo']]) {
+			assert.deepEqual(findLatestTrackedCommit({ ignoredKeywords }, path, commits), commits[1]);
+		}
+	});
+
 	it('should read ignored keywords as plain text, whatever their case', () => {
 		// As regexes, the first keyword would match any of its letters, and the second is invalid.
 		const tracking = { ignoredKeywords: ['[i18nIgnore]', 'c++'] };

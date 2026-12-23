@@ -352,7 +352,7 @@ export function findLatestTrackedCommit(
 		// Ignored keywords win over tracker directives. They are matched as plain text, ignoring case.
 		// As a pattern, a keyword like `[i18nIgnore]` would match about any commit.
 		if (
-			tracking.ignoredKeywords.some((keyword) =>
+			['lunaria-ignore', ...tracking.ignoredKeywords].some((keyword) =>
 				commit.message.toLowerCase().includes(keyword.toLowerCase()),
 			)
 		) {

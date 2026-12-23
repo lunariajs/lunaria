@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import en from '../i18n/en.json' with { type: 'json' };
 import type {
 	DashboardOverride,
 	DashboardOverrides,
@@ -11,7 +12,7 @@ import type {
 	OverviewPage,
 } from './types.ts';
 
-export const DashboardOptionsSchema = z.object({
+export const DashboardOptionsSchema = z.strictObject({
 	/** Shown in the header. Defaults to the repository's name, without its owner. */
 	title: z.string().optional(),
 	/** Used in the meta tags of its pages. */
@@ -29,7 +30,7 @@ export const DashboardOptionsSchema = z.object({
 	customCss: z.array(z.string()).default([]),
 	/** Either `src`, or both `light` and `dark`. */
 	logo: z
-		.object({
+		.strictObject({
 			/** Relative to the directory Lunaria runs in, or a URL. */
 			src: z.string().optional(),
 			light: z.string().optional(),
@@ -57,6 +58,12 @@ export const DashboardOptionsSchema = z.object({
 			dir: z.enum(['ltr', 'rtl']).default('ltr'),
 		})
 		.catchall(z.union([z.string(), z.record(z.string(), z.string())]))
+		.superRefine((ui, ctx) => {
+			const keys = Object.keys(ui).filter(
+				(key) => key !== 'lang' && key !== 'dir' && !Object.hasOwn(en, key),
+			);
+			if (keys.length > 0) ctx.addIssue({ code: 'unrecognized_keys', keys });
+		})
 		.prefault({}),
 	/** Content to add to the pages, each a function of the page that is built. */
 	slots: z

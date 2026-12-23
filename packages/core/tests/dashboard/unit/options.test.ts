@@ -63,6 +63,17 @@ describe('Dashboard options', () => {
 		]);
 	});
 
+	it('should only take the strings the dashboard has', () => {
+		const ui = { 'theme.label': 'Tema', 'source.linesChanged': { one: 'x', other: 'y' } };
+
+		assert.deepEqual(DashboardOptionsSchema.parse({ ui }).ui, { ...ui, lang: 'en', dir: 'ltr' });
+
+		// The second is a string of v0.3, and the third is on every object.
+		for (const key of ['theme.lable', 'statusByLocale.heading', 'constructor']) {
+			assert.throws(() => DashboardOptionsSchema.parse({ ui: { [key]: 'x' } }), key);
+		}
+	});
+
 	it('should keep the title of a logo unless it replaces it', () => {
 		const { logo } = DashboardOptionsSchema.parse({ logo: { src: './logo.svg' } });
 

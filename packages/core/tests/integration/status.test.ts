@@ -1,7 +1,6 @@
 import { strict as assert } from 'node:assert';
 import { describe, it } from 'node:test';
 import { withTestRepo } from '../../../../test-utils/index.ts';
-import type { Locale } from '../../src/config/types.ts';
 import { createLunaria } from '../../src/index.ts';
 import { serializeStatus } from '../../src/status/serialize.ts';
 import { getLocalization, sampleValidConfig } from '../utils.ts';
@@ -501,7 +500,7 @@ describe('Status', () => {
 			const lunaria = await createLunaria({
 				config: {
 					...sampleValidConfig,
-					locales: langs.map((lang) => ({ label: lang, lang })) as [Locale, ...Locale[]],
+					locales: langs.map((lang) => ({ label: lang, lang })),
 				},
 				logLevel: 'silent',
 			});

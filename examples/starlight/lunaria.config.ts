@@ -29,13 +29,6 @@ export default defineConfig({
 	},
 	tracking: {
 		localizableProperty: 'i18nReady',
-		ignoredKeywords: [
-			'lunaria-ignore',
-			'typo',
-			'en-only',
-			'broken link',
-			'i18nReady',
-			'i18nIgnore',
-		],
+		ignoredKeywords: ['typo', 'en-only', 'broken link', 'i18nReady', 'i18nIgnore'],
 	},
 });

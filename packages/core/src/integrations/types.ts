@@ -14,6 +14,6 @@ export interface LunariaIntegration {
 
 export interface CompleteLunariaUserConfig extends LunariaUserConfig {
 	sourceLocale: Locale;
-	locales: [Locale, ...Locale[]];
-	files: [File, ...File[]];
+	locales: Locale[];
+	files: File[];
 }

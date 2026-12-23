@@ -1,7 +1,6 @@
 import { strict as assert } from 'node:assert';
 import { describe, it } from 'node:test';
 import { validateFinalConfig, validateInitialConfig } from '../../src/config/config.ts';
-import type { Locale } from '../../src/config/types.ts';
 import { sampleValidConfig } from '../utils.ts';
 
 describe('Configuration validation', () => {
@@ -30,7 +29,6 @@ describe('Configuration validation', () => {
 		);
 		assert.equal(validated.dashboard ? validated.dashboard.slots.banner : undefined, banner);
 
-		// The `ui` strings of v0.3 are still accepted, though the dashboard doesn't use them.
 		assert.doesNotThrow(() =>
 			validateFinalConfig({
 				...sampleValidConfig,
@@ -41,7 +39,7 @@ describe('Configuration validation', () => {
 					basesToHide: ['src/content/'],
 					customCss: ['./custom.css'],
 					favicon: './favicon.svg',
-					ui: { lang: 'en', dir: 'ltr', 'statusByLocale.heading': 'By locale' } as never,
+					ui: { lang: 'en', dir: 'ltr', 'overview.title': 'By locale' },
 				},
 			}),
 		);
@@ -56,6 +54,9 @@ describe('Configuration validation', () => {
 					{ favicon: { inline: './favicon.svg' } },
 					/- dashboard\.favicon: .*\n> Expected type `"string" \| "array"`/,
 				],
+				[{ customCSS: [] }, /- dashboard: .*customCSS/],
+				[{ logo: { src: './logo.svg', altt: 'Logo' } }, /- dashboard\.logo: .*altt/],
+				[{ ui: { 'overview.titel': 'x' } }, /- dashboard\.ui: .*overview\.titel/],
 				[{ slots: { afterTitel: () => '' } }, /- dashboard\.slots: .*afterTitel/],
 				[
 					{ overrides: { footer: '<footer>' } },
@@ -66,6 +67,36 @@ describe('Configuration validation', () => {
 					() => validate({ ...sampleValidConfig, dashboard } as never),
 					{ message },
 					JSON.stringify(dashboard),
+				);
+			}
+		}
+	});
+
+	it('should throw when an option is not one it knows', () => {
+		const [file] = sampleValidConfig.files;
+
+		for (const [config, message] of [
+			// An option of v0.3, which would otherwise silently stop working.
+			[{ renderer: {} }, /- .*renderer/],
+			[{ repository: { name: 'a/b', brnach: 'main' } }, /- repository: .*brnach/],
+			[
+				{ sourceLocale: { label: 'English', lang: 'en', direction: 'x' } },
+				/- sourceLocale: .*direction/,
+			],
+			[{ files: [{ ...file, ignore: [] }] }, /- files\.0: .*ignore/],
+			[
+				{ files: [{ ...file, pattern: { source: '@path', locale: '@path', locales: '@path' } }] },
+				/- files\.0\.pattern/,
+			],
+			[{ files: [{ ...file, type: 'universal', merge: {} }] }, /- files\.0: .*merge/],
+			[{ tracking: { ignoreKeywords: ['typo'] } }, /- tracking: .*ignoreKeywords/],
+			[{ dictionary: { format: [] } }, /- dictionary: .*format/],
+		] as const) {
+			for (const validate of [validateInitialConfig, validateFinalConfig]) {
+				assert.throws(
+					() => validate({ ...sampleValidConfig, ...config } as never),
+					{ message },
+					JSON.stringify(config),
 				);
 			}
 		}
@@ -210,7 +241,7 @@ describe('Configuration validation', () => {
 		const withParameters = (parameters: Record<string, string>) => ({
 			...sampleValidConfig,
 			sourceLocale: { lang: 'en', label: 'English', parameters },
-			locales: [{ label: 'Spanish', lang: 'es', parameters }] as [Locale],
+			locales: [{ label: 'Spanish', lang: 'es', parameters }],
 		});
 
 		// `@my-tag` would be read as `@my` followed by `-tag`.

@@ -38,7 +38,7 @@ export function makeConfig(partial: Partial<LunariaConfig> = {}): LunariaConfig 
 				type: 'universal',
 			},
 		],
-		tracking: { ignoredKeywords: ['lunaria-ignore', 'fix typo'] },
+		tracking: { ignoredKeywords: ['fix typo'] },
 		external: false,
 		integrations: [],
 		dictionary: { formats: [] },
