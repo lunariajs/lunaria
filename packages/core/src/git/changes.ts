@@ -22,14 +22,14 @@ export async function readSourceChanges(
 			entry.localizations.map(async (localization) => {
 				if (localization.status === 'missing') return [localization.lang, undefined] as const;
 
-				const updated = localization.git.latestTrackedCommit.date;
+				const updated = localization.git.latestTrackedCommit;
 				const since = commits
-					.filter((commit) => commit.date > updated)
+					.filter((commit) => git.isLaterCommit(commit, updated))
 					.map((commit) => ({
 						commit,
 						tracked: git.isTrackedCommit(entry.source.path, commit),
 					}));
-				const baseCommit = commits.find((commit) => commit.date <= updated);
+				const baseCommit = commits.find((commit) => !git.isLaterCommit(commit, updated));
 
 				if (!baseCommit || !since.some(({ tracked }) => tracked)) {
 					return [localization.lang, { commits: since, diff: undefined }] as const;

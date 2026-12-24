@@ -134,6 +134,34 @@ describe('Status', () => {
 		});
 	});
 
+	it('should order commits by the history rather than by dates, like a rebased change', async () => {
+		await withTestRepo(async (repo) => {
+			repo.writeFileTree({
+				src: { content: { en: { 'guide.mdx': '# Guide\n' }, es: { 'guide.mdx': '# Guía\n' } } },
+			});
+			repo.commitAllChanges('add the guide', '2024-01-01');
+
+			repo.writeFile('src/content/es/guide.mdx', '# La guía\n');
+			repo.commitAllChanges('reword the title', '2024-02-01');
+
+			// Written before the localization was updated, but committed after it.
+			repo.writeFile('src/content/en/guide.mdx', '# Guide\n\nMore.\n');
+			repo.commitAllChanges('add to the guide', '2024-01-15');
+
+			const lunaria = await createLunaria({ config: sampleValidConfig, logLevel: 'silent' });
+			const status = await lunaria.getFileStatus('src/content/en/guide.mdx');
+			assert.ok(status);
+			assert.equal(getLocalization(status, 'es').status, 'outdated');
+
+			const { es } = await lunaria.getSourceChanges(status);
+			assert.deepEqual(
+				es?.commits.map(({ commit }) => commit.message),
+				['add to the guide'],
+			);
+			assert.equal(es?.diff?.added, 2);
+		});
+	});
+
 	it('should return the head commit', async () => {
 		await withTestRepo(async (repo) => {
 			repo.writeFileTree({ src: { content: { en: { 'guide.mdx': '# Guide\n' } } } });

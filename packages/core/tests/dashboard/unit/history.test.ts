@@ -1,6 +1,7 @@
 import { strict as assert } from 'node:assert';
 import { describe, it } from 'node:test';
 import { readHistory } from '../../../src/dashboard/data/pages.ts';
+import type { Commit } from '../../../src/git/types.ts';
 import { Lunaria } from '../../../src/index.ts';
 import { makeEntry } from '../fixtures.ts';
 
@@ -20,6 +21,7 @@ describe('Source history', () => {
 			commit('2026-10-01', 'fix typo'),
 			commit('2026-01-01', 'Add the page'),
 		],
+		isLaterCommit: (commit: Commit, than: Commit) => commit.date > than.date,
 		isTrackedCommit: (_path: string, { message }: { message: string }) => message !== 'fix typo',
 		getFileContentsAt: async (_path: string, hash: string) => `as of: ${hash}\nline 2\nline 3\n`,
 	} as unknown as Lunaria['git'];

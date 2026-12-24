@@ -48,12 +48,14 @@ export async function readFileStatus(lunaria: Lunaria, logger: LunariaLogger, pa
 			if (!localization) return { lang, path: localePath, status: 'missing' };
 
 			if (entry.type !== 'dictionary' || !sourceDictionary) {
+				const isOutdated = lunaria.git.isLaterCommit(
+					source.git.latestTrackedCommit,
+					localization.git.latestTrackedCommit,
+				);
+
 				return {
 					...localization,
-					status:
-						source.git.latestTrackedCommit.date > localization.git.latestTrackedCommit.date
-							? 'outdated'
-							: 'up-to-date',
+					status: isOutdated ? 'outdated' : 'up-to-date',
 					type: 'universal',
 				};
 			}

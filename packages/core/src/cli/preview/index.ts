@@ -15,7 +15,7 @@ export async function preview(options: CommandOptions) {
 
 	const { port } = await serveDashboard({
 		outDir: resolve(config.outDir),
-		port: options.port ? Number.parseInt(options.port, 10) : undefined,
+		port: options.port ? Number(options.port) : undefined,
 	});
 
 	logger.info(`Server open on ${style('blue', `http://localhost:${port}/`)}`);

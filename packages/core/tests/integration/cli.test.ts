@@ -729,6 +729,17 @@ describe('CLI', () => {
 		});
 	});
 
+	it('should reject a port that only starts with a number', async () => {
+		await withTestRepo(async (repo) => {
+			repo.writeFileTree({
+				'lunaria.config.mjs': createConfigFile(sampleValidConfig),
+				dist: { lunaria: { 'index.html': '<title>Dashboard</title>' } },
+			});
+
+			await assert.rejects(startPreview(repo.getRepoPath(), '39abc').then(({ stop }) => stop()));
+		});
+	});
+
 	it('should preview on another port when the one asked for is taken on this machine', {
 		timeout: 60_000,
 	}, async () => {
