@@ -19,6 +19,9 @@ importers:
       '@changesets/cli':
         specifier: ^3.2.0
         version: 3.2.0
+      '@lunariajs/core':
+        specifier: workspace:^
+        version: link:packages/core
       '@total-typescript/tsconfig':
         specifier: ^1.0.4
         version: 1.0.4

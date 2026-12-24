@@ -6,6 +6,8 @@
       "examples/**",
       "docs/**",
       "test-utils/**",
+      "assets/**",
+      "lunaria.config.ts",
       "!dist/",
       "!**/CHANGELOG.md"
     ]
