@@ -2,7 +2,6 @@ import { html, RawHtml } from '../dashboard/html.ts';
 import type { DashboardOptions } from '../dashboard/types.ts';
 import { readTexts, type Texts } from './index.ts';
 
-// Formatters are slow to build for each of thousands of pages.
 const translators = new WeakMap<DashboardOptions['ui'], ReturnType<typeof makeTranslator>>();
 
 export function createTranslator(ui: DashboardOptions['ui']) {
@@ -16,7 +15,7 @@ function makeTranslator(ui: DashboardOptions['ui']) {
 	const texts = readTexts(ui.lang);
 	const pluralRules = new Intl.PluralRules(ui.lang);
 	const numberFormat = new Intl.NumberFormat(ui.lang);
-	// In UTC, so that every machine prints the same day.
+	// UTC gives the same date on every machine.
 	const dateFormat = new Intl.DateTimeFormat(ui.lang, {
 		day: 'numeric',
 		month: 'short',
@@ -34,7 +33,7 @@ function makeTranslator(ui: DashboardOptions['ui']) {
 					? forms
 					: (forms[pluralRules.select(Number(values.count))] ?? forms.other ?? '');
 
-			// Every second part is the name of a value.
+			// Odd parts are the names of values.
 			const parts =
 				textParts.get(text) ??
 				text
@@ -55,7 +54,7 @@ function makeTranslator(ui: DashboardOptions['ui']) {
 		},
 		date: (value: Date) => dateFormat.format(value),
 		number: (value: number) => numberFormat.format(value),
-		/** For a script to fill in. */
+		/** Used by the client scripts. */
 		forms: (key: keyof Texts) => JSON.stringify(ui[key] ?? texts[key]),
 	};
 }

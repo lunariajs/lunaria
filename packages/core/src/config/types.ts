@@ -16,7 +16,6 @@ export type File =
 	| (BaseFile & { type: 'universal' })
 	| (BaseFile & {
 			type: 'dictionary';
-			/** For each `lang`, the locales whose keys also count for it, like `{ 'es-419': ['es'] }`. */
 			merge?: Record<string, string[]>;
 			optionalKeys?: OptionalKeys;
 	  });
@@ -29,7 +28,6 @@ export type Locale = {
 	parameters?: Record<string, string>;
 };
 
-/** A locale, or only its `lang`. The `label` defaults to the name of its language. */
 export type UserLocale = string | (Omit<Locale, 'label'> & { label?: string });
 
 export interface LunariaConfig {
@@ -67,14 +65,12 @@ export interface LunariaUserConfig {
 	locales?: UserLocale[];
 	files?: File[];
 	tracking?: {
-		/** Commits with any of these in their title are ignored, besides `lunaria-ignore`. */
 		ignoredKeywords?: string[];
 		localizableProperty?: string;
 	};
 	external?: boolean;
 	integrations?: LunariaIntegration[];
 	dictionary?: {
-		/** Formats besides JSON, YAML and JS or TS modules. One with their extension replaces it. */
 		formats?: DictionaryFormat[];
 	};
 	cloneDir?: string;

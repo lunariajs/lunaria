@@ -3,7 +3,7 @@ import { parseArgs } from 'node:util';
 import { createLogger, style } from '../logger/logger.ts';
 import type { Command, Option } from './types.ts';
 
-// Each command imports its own code, so the others start faster.
+// Commands are imported when they run, so the CLI starts faster.
 const commands: Command[] = [
 	{
 		name: 'build',
@@ -67,11 +67,8 @@ async function main() {
 			await command.run(options);
 		}
 	} catch (e) {
-		// The code of a Git error is its exit code, a number.
-		if (
-			!(e instanceof Error) ||
-			!String((e as NodeJS.ErrnoException).code).startsWith('ERR_PARSE_ARGS')
-		) {
+		// Git errors have a numeric `code`.
+		if (!(e instanceof Error) || !('code' in e) || !String(e.code).startsWith('ERR_PARSE_ARGS')) {
 			throw e;
 		}
 

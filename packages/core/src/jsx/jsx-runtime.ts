@@ -1,17 +1,13 @@
-import { type HtmlContent, html, RawHtml, render } from '../dashboard/html.ts';
+import { type HtmlContent, html, isPromiseLike, RawHtml, render } from '../dashboard/html.ts';
 import type { IntrinsicElements as Elements } from './elements.ts';
 
 export declare namespace JSX {
-	/**
-	 * With an async component inside, it's a promise of this, which TypeScript can't express.
-	 * Everything that takes content awaits it.
-	 */
+	/** This is a promise if the element has async components, which TypeScript can't express. */
 	type Element = RawHtml;
 	type ElementType = string | ((props: never) => HtmlContent);
 	interface ElementChildrenAttribute {
 		children: unknown;
 	}
-	/** `key` is accepted and ignored. */
 	interface IntrinsicAttributes {
 		key?: string | number | bigint | null | undefined;
 	}
@@ -30,7 +26,7 @@ export function jsx(
 	for (const name in props) {
 		if (name === 'children') continue;
 
-		// These treat a missing value differently from "false", so booleans are written as text.
+		// For these, a missing value isn't the same as `false`.
 		const value =
 			typeof props[name] === 'boolean' &&
 			/^(?:aria-|contenteditable$|draggable$|spellcheck$)/.test(name)
@@ -60,7 +56,7 @@ export function jsx(
 
 	result += '>';
 
-	// Void elements have no content or closing tag.
+	// Void elements have no content.
 	if (!/^(?:area|base|br|col|embed|hr|img|input|link|meta|source|track|wbr)$/.test(type)) {
 		const rendered =
 			type === 'style' || type === 'script' ? rawText(props.children) : render(props.children);
@@ -88,10 +84,7 @@ export function Fragment({ children }: { children?: unknown }): JSX.Element {
 	return html`${children}`;
 }
 
-/**
- * Style and script text isn't escaped, but `</script` becomes `<\/script`, which means the same in
- * CSS and JS.
- */
+/** Style and script text isn't escaped, except for closing tags. */
 function rawText(value: unknown): string | Promise<string> {
 	if (value === null || value === undefined || value === false) return '';
 
@@ -103,9 +96,7 @@ function rawText(value: unknown): string | Promise<string> {
 			: Promise.all(texts).then((done) => done.join(''));
 	}
 
-	if (typeof (value as Partial<PromiseLike<unknown>> | undefined)?.then === 'function') {
-		return Promise.resolve(value).then(rawText);
-	}
+	if (isPromiseLike(value)) return Promise.resolve(value).then(rawText);
 
 	return String(value).replace(/<\/(?=script|style)/gi, '<\\/');
 }

@@ -2,7 +2,6 @@ export function setUpActionBar(
 	bar: HTMLElement,
 	page: {
 		text: () => string;
-		/** For when the text can't be copied. */
 		select: () => void;
 		discard: () => void;
 	},
@@ -23,7 +22,7 @@ export function setUpActionBar(
 	const hintText = hint.textContent;
 	const isMac = /Mac|iPhone|iPad/.test(navigator.platform);
 	const { lang } = document.documentElement;
-	// English uses 24-hour times too, like most languages already do.
+	// English also uses 24-hour times.
 	const hourCycle = lang === 'en' ? 'h23' : undefined;
 
 	const showBlocked = (blocked: boolean) => {
@@ -50,7 +49,7 @@ export function setUpActionBar(
 		const url = bar.dataset.url ?? '';
 		const prefilled = `${url}&value=${encodeURIComponent(text)}`;
 
-		// A new file takes its text from the URL while it's short enough.
+		// Short texts fit in the URL of a new file.
 		if (bar.dataset.prefill !== undefined && encodeURIComponent(text).length <= 6000) {
 			showBlocked(false);
 			window.open(prefilled, '_blank', 'noopener');
@@ -89,16 +88,7 @@ export function setUpActionBar(
 			}
 		},
 		save,
-		update({
-			dirty,
-			canSend,
-			stale,
-		}: {
-			dirty: boolean;
-			canSend: boolean;
-			/** Whether the draft started from a different text than the page was built with. */
-			stale: boolean;
-		}) {
+		update({ dirty, canSend, stale }: { dirty: boolean; canSend: boolean; stale: boolean }) {
 			const staleNote = bar.querySelector<HTMLElement>('[data-stale]');
 
 			showBlocked(false);
@@ -122,7 +112,7 @@ export function setUpActionBar(
 			);
 		},
 		sendOnKey(event: KeyboardEvent) {
-			// Not while an input method is composing, where Enter picks a candidate.
+			// Enter also confirms text in input methods, e.g. in Japanese.
 			if (
 				(event.metaKey || event.ctrlKey) &&
 				event.key === 'Enter' &&

@@ -60,8 +60,7 @@ describe('Stylesheet', () => {
 			assert.ok(blockOf(':where(:root)').includes(`${token}:`), `${token} in :root`);
 		}
 
-		// Each page's script sets `data-theme`, so the dark values are written once, with no
-		// `prefers-color-scheme` query.
+		// `data-theme` is always set, so a `prefers-color-scheme` query isn't needed.
 		for (const token of tokens.filter((token) => token.startsWith('--ln-color-'))) {
 			assert.ok(blockOf(':where([data-theme="dark"])').includes(`${token}:`), token);
 		}
@@ -94,13 +93,13 @@ describe('Stylesheet', () => {
 
 	it('should line up the last updates at the end of their column', () => {
 		assert.ok(blockOf('.ln-lt-end').includes('justify-content: flex-end;'));
-		assert.ok(blockOf('.ln-lt-col.ln-lt-end').includes('align-items: flex-end;'));
+		assert.ok(blockOf('.ln-lt-col').includes('align-items: flex-end;'));
 		assert.ok(blockOf('.ln-ft-end').includes('justify-content: flex-end;'));
 	});
 
 	it('should line up the status of a file with its name on narrow screens', () => {
 		assert.ok(blockOf('	.ln-ft-c.ln-ft-file').includes('justify-content: center;'));
-		// With the details below the name, the icon stays on the line of the name.
+		// The icon stays next to the name.
 		assert.ok(
 			blockOf('[role="row"]:has(.ln-ft-inline) > .ln-ft-c.ln-ic').includes(
 				'align-items: flex-start;',
@@ -109,16 +108,14 @@ describe('Stylesheet', () => {
 	});
 
 	it('should only lay out the keys in view, since a dictionary can have thousands', () => {
-		for (const selector of ['.ln-mx > [data-key-of]', '.ln-kt > [data-path]']) {
-			// Only a row with a box of its own can be skipped, so it has the columns of the table.
-			const row = blockOf(selector);
-			assert.ok(row.includes('display: grid;'));
-			assert.ok(row.includes('grid-column: 1 / -1;'));
-			assert.ok(row.includes('grid-template-columns: inherit;'));
-			assert.ok(row.includes('content-visibility: auto;'));
-		}
+		// Only rows with their own box can be skipped.
+		const row = blockOf(':is(.ln-mx > [data-key-of], .ln-kt > [data-path])');
+		assert.ok(row.includes('display: grid;'));
+		assert.ok(row.includes('grid-column: 1 / -1;'));
+		assert.ok(row.includes('grid-template-columns: inherit;'));
+		assert.ok(row.includes('content-visibility: auto;'));
 
-		// Such a row clips what is drawn outside it, like the focus ring of a link.
+		// The row would cut off the focus ring.
 		assert.ok(blockOf('.ln-mx-kc > .ln-cell-link').includes('outline-offset: 0;'));
 	});
 
@@ -148,7 +145,7 @@ describe('Stylesheet', () => {
 	});
 
 	it('should edit a text of a dictionary in the direction of its language', () => {
-		// `plaintext` goes by the first letter instead, which can be the one of a placeholder.
+		// `plaintext` uses the first letter, which can be from a placeholder.
 		assert.ok(!blockOf('.ln-field').includes('unicode-bidi'));
 	});
 
@@ -174,7 +171,7 @@ describe('Icons', () => {
 			assert.ok(file.includes(`<symbol id="ln-icon-${id}" viewBox="0 0 16 16"`), id);
 		}
 
-		// The styles of a page don't reach into the sprite, which is another file, but its variables do.
+		// Page styles don't apply inside the sprite, but CSS variables do.
 		assert.doesNotMatch(file, /class="/);
 		assert.ok(file.includes('style="stroke: var(--ln-color-on-up-to-date)"'));
 	});

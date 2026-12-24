@@ -1,4 +1,4 @@
-import type { LunariaConfig, Pattern } from '../config/types.ts';
+import type { Locale, Pattern } from '../config/types.ts';
 import {
 	InvalidFilesPattern,
 	InvalidPatternSyntax,
@@ -8,44 +8,19 @@ import {
 import { compile, escapeString, match, PatternError, parse } from './patterns.ts';
 import type { PathResolver } from './types.ts';
 
-/**
- * Prefers the longest name, like `@langTag` over `@lang`. `origins` has the original index of each
- * character, so errors can point to what the user wrote.
- */
+/** Returns the replaced pattern, and the original position of each character for errors. */
 function replacePlaceholders(pattern: string, placeholders: Record<string, string>) {
-	const keys = Object.keys(placeholders).sort((a, b) => b.length - a.length);
-	const origins: number[] = [];
-	let result = '';
-	let index = 0;
+	// The longest names come first, e.g. `@langTag` before `@lang`.
+	const names = Object.keys(placeholders).sort((a, b) => b.length - a.length);
+	// Escaped characters are matched too, so `\@lang` isn't replaced.
+	const parts = [...pattern.matchAll(new RegExp(`\\\\.|${names.join('|')}|.`, 'gs'))].map(
+		({ 0: text, index }) => ({ text: placeholders[text] ?? text, index }),
+	);
 
-	while (index < pattern.length) {
-		// Escaped characters are copied as-is, so `\@lang` isn't replaced.
-		if (pattern.charAt(index) === '\\') {
-			const escaped = pattern.slice(index, index + 2);
-			result += escaped;
-			origins.push(...Array.from({ length: escaped.length }, (_, i) => index + i));
-			index += escaped.length;
-			continue;
-		}
-
-		const key = keys.find((key) => pattern.startsWith(key, index));
-
-		if (key) {
-			const replacement = placeholders[key] ?? '';
-			result += replacement;
-			origins.push(...new Array(replacement.length).fill(index));
-			index += key.length;
-			continue;
-		}
-
-		result += pattern.charAt(index);
-		origins.push(index);
-		index++;
-	}
-
-	origins.push(pattern.length);
-
-	return { result, origins };
+	return {
+		result: parts.map(({ text }) => text).join(''),
+		origins: parts.flatMap(({ text, index }) => new Array<number>(text.length).fill(index)),
+	};
 }
 
 function preparePattern(
@@ -78,7 +53,7 @@ function preparePattern(
 			throw new Error(InvalidPatternSyntax(original, error.reason, index));
 		}
 
-		// An invalid regular expression in a parameter, like `:name([a-z)`.
+		// Invalid regular expression in a parameter, e.g. `:name([a-z)`.
 		if (error instanceof SyntaxError) {
 			throw new Error(InvalidPatternSyntax(original, error.message));
 		}
@@ -89,31 +64,28 @@ function preparePattern(
 
 export function createPathResolver(
 	pattern: Pattern,
-	sourceLocale: LunariaConfig['sourceLocale'],
-	locales: LunariaConfig['locales'],
+	sourceLocale: Locale,
+	locales: Locale[],
 ): PathResolver {
-	// Every locale has the same ones, which validation ensures.
+	// All locales have the same parameters.
 	const parameterNames = Object.keys(sourceLocale.parameters ?? {});
 
-	// Longest first, so `pt-BR` matches before `pt`. Without values, there is an empty alternative,
-	// since a parameter's regex can't be empty.
-	const placeholders = (of: LunariaConfig['sourceLocale'][]) => {
-		const values = (value: (locale: LunariaConfig['sourceLocale']) => string) =>
-			of
-				.map(value)
-				.sort((a, b) => b.length - a.length)
-				.map(escapeString)
-				.join('|') || '|';
+	// Sorted so `pt-BR` is tried before `pt`. A parameter's regex can't be empty.
+	const anyOf = (values: string[]) =>
+		values
+			.sort((a, b) => b.length - a.length)
+			.map(escapeString)
+			.join('|') || '|';
 
-		return Object.fromEntries([
-			['@lang', `:lang(${values(({ lang }) => lang)})`],
+	const placeholders = (patternLocales: Locale[]) =>
+		Object.fromEntries([
+			['@lang', `:lang(${anyOf(patternLocales.map(({ lang }) => lang))})`],
 			['@path', ':path(.*)'],
 			...parameterNames.map((name) => [
 				`@${name}`,
-				`:${name}(${values(({ parameters }) => parameters?.[name] ?? '')})`,
+				`:${name}(${anyOf(patternLocales.map(({ parameters }) => parameters?.[name] ?? ''))})`,
 			]),
 		]);
-	};
 
 	// A pattern needs at least one of these.
 	const validNames = ['lang', 'path', ...parameterNames];
@@ -128,8 +100,7 @@ export function createPathResolver(
 		validNames,
 	);
 
-	// Paths are built from the values matched by the other pattern, so both need the same parameters,
-	// except for `lang` and custom parameters, which come from the target locale's configuration.
+	// Other parameters come from the path, so both patterns need them.
 	if (typeof pattern !== 'string') {
 		const fromConfig = new Set<string | number>(['lang', ...parameterNames]);
 		const sourceOnly = source.names.find(
@@ -160,18 +131,14 @@ export function createPathResolver(
 	const localeLangs = new Set(locales.map(({ lang }) => lang));
 
 	return {
-		// With `docs/@path` and `docs/@lang/@path`, a localized path matches both.
+		// Both patterns can match, e.g. `docs/@path` and `docs/@lang/@path`.
 		isSourcePath: (path: string) => !!source.match(path) && !localized.match(path),
 		isLocalesPath: (path: string) => !!localized.match(path),
 		toPath: (fromPath: string, toLang: string) => {
 			const params = localized.match(fromPath) ?? source.match(fromPath);
 
 			if (!params) {
-				const displayPattern =
-					typeof pattern === 'string'
-						? pattern
-						: `${pattern.source} (source) - ${pattern.locales} (locales)`;
-				throw new Error(PathNotMatched(fromPath, displayPattern));
+				throw new Error(PathNotMatched(fromPath, describePattern(pattern)));
 			}
 
 			return (localeLangs.has(toLang) ? localized : source).compile({
@@ -183,4 +150,10 @@ export function createPathResolver(
 		sourcePattern: source.pattern,
 		localesPattern: localized.pattern,
 	};
+}
+
+export function describePattern(pattern: Pattern) {
+	if (typeof pattern === 'string') return pattern;
+
+	return `${pattern.source} (source) - ${pattern.locales} (locales)`;
 }

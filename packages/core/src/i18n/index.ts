@@ -3,7 +3,7 @@ import en from './en.json' with { type: 'json' };
 
 export type Texts = typeof en;
 
-/** A text a language lacks comes from its base language, like `pt` for `pt-BR`, then English. */
+/** Missing texts use the base language, e.g. `pt` for `pt-BR`, and then English. */
 export function readTexts(lang: string): Texts {
 	const files = [lang.split('-')[0], lang]
 		.map((name) => new URL(`./${name}.json`, import.meta.url))

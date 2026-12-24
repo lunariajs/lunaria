@@ -14,7 +14,7 @@ describe('File filters', () => {
 			folders: ['guides', 'ui'],
 		});
 		assert.deepEqual(readFilters('?status=nope'), { q: '', status: '', folders: undefined });
-		// No folder open is a choice too, unlike no choice at all.
+		// All folders are closed.
 		assert.deepEqual(readFilters('?folders=').folders, []);
 	});
 

@@ -1,7 +1,7 @@
 import type { RawHtml } from '../html.ts';
 import { Icon } from './icons.tsx';
 
-/** The header of a column that sorts its table. `by` names the `data-` attribute of its rows. */
+/** `by` is the `data-` attribute to sort by. */
 export function SortHeader({
 	by,
 	class: className,

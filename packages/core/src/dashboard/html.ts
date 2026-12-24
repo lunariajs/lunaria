@@ -1,4 +1,3 @@
-/** What `html` and JSX take. `null`, `undefined` and `false` add nothing. */
 export type HtmlContent =
 	| RawHtml
 	| string
@@ -10,7 +9,7 @@ export type HtmlContent =
 	| PromiseLike<HtmlContent>
 	| readonly HtmlContent[];
 
-// Nested lists aren't checked, because recursive types like element children would never resolve.
+// Nested lists aren't checked, since recursive types would never resolve.
 type Awaits<Value> = 0 extends 1 & Value
 	? false
 	: Value extends PromiseLike<unknown>
@@ -21,7 +20,7 @@ type Awaits<Value> = 0 extends 1 & Value
 				: false
 			: false;
 
-// A global symbol, so raw HTML from another copy of core is recognized.
+// A project can have two copies of this package.
 const mark = Symbol.for('lunaria.html');
 
 export class RawHtml {
@@ -37,7 +36,7 @@ export class RawHtml {
 	}
 }
 
-/** Escapes every value except other `html` results. Returns a promise when one of them is. */
+/** Creates HTML from a template and escapes its values. */
 export function html<const Values extends unknown[]>(
 	strings: readonly string[],
 	...values: Values
@@ -64,7 +63,7 @@ export function html(strings: readonly string[], ...values: unknown[]) {
 		: new RawHtml(result);
 }
 
-// A page renders tens of thousands of values, so this avoids arrays in between.
+/** Avoids extra arrays, since pages have thousands of values. */
 export function render(value: unknown): string | Promise<string> {
 	if (value === null || value === undefined || value === false) return '';
 
@@ -89,9 +88,7 @@ export function render(value: unknown): string | Promise<string> {
 			return result;
 		}
 
-		if (typeof (value as Partial<PromiseLike<unknown>>).then === 'function') {
-			return Promise.resolve(value).then(render);
-		}
+		if (isPromiseLike(value)) return Promise.resolve(value).then(render);
 	}
 
 	const text = String(value);
@@ -104,4 +101,13 @@ export function render(value: unknown): string | Promise<string> {
 				.replaceAll('"', '&quot;')
 				.replaceAll("'", '&#39;')
 		: text;
+}
+
+export function isPromiseLike(value: unknown): value is PromiseLike<unknown> {
+	return (
+		typeof value === 'object' &&
+		value !== null &&
+		'then' in value &&
+		typeof value.then === 'function'
+	);
 }

@@ -11,7 +11,7 @@ describe('Dictionary keys', () => {
 		optional,
 	});
 
-	// Stands in for core. The contents passed in are the keys, as JSON.
+	// Mocks core with the keys as JSON.
 	const lunaria = {
 		getDictionaryKeys: async (_path: string, contents: string) => JSON.parse(contents),
 		getKeyChanges: () => new Map([['["title"]', { previous: 'Last updated:' }]]),
@@ -48,7 +48,7 @@ describe('Dictionary keys', () => {
 	it('should tell where each key of the source stands in a localization', async () => {
 		const [keys] = await readKeys(lunaria, [entry]);
 
-		// Every page shares the list.
+		// Pages share this list.
 		assert.ok(Object.isFrozen(keys?.es?.keys));
 		assert.deepEqual(keys?.es?.keys, [
 			{
@@ -91,7 +91,7 @@ describe('Dictionary keys', () => {
 				previous: undefined,
 				status: 'up-to-date',
 			},
-			// Core doesn't count it as missing, because another locale covers it.
+			// The text comes from another locale.
 			{
 				key: ['inherited'],
 				source: 'Inherited',

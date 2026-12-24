@@ -51,7 +51,6 @@ describe('CLI', () => {
 			assert.ok(existsSync(statusPath));
 			assert.ok(existsSync(dashboardPath));
 			assert.ok(existsSync(repo.getFilePath(join('dist', 'lunaria', '_lunaria', 'dashboard.css'))));
-			// Nothing is kept from one build to the next.
 			assert.ok(!existsSync(repo.getFilePath(join('node_modules', '.cache', 'lunaria'))));
 
 			const status = JSON.parse(readFileSync(statusPath, 'utf8'));
@@ -84,7 +83,7 @@ describe('CLI', () => {
 
 			assert.deepEqual(readdirSync(repo.getFilePath(join('dist', 'lunaria'))), ['status.json']);
 
-			// There is nothing to preview either, and building again would not change that.
+			// Building again wouldn't create a dashboard.
 			const preview = runCli(repo.getRepoPath(), ['preview']);
 			assert.equal(preview.status, 1);
 			assert.match(preview.stderr, /dashboard.*false/);
@@ -100,14 +99,13 @@ describe('CLI', () => {
 			});
 			repo.commitAllChanges('add docs', '2024-01-01');
 
-			// Left by an earlier build, and not written by this one.
 			repo.writeFileTree({
 				dist: {
 					lunaria: {
 						'old.html': '<title>Old page</title>',
 						ja: { 'index.html': '<title>A locale that is tracked no more</title>' },
 					},
-					// Where the old output is moved while it's deleted, left here by a stopped build.
+					// Left by a build that stopped.
 					'lunaria.lunaria-old': { 'index.html': '<title>Older dashboard</title>' },
 				},
 			});
@@ -192,7 +190,6 @@ describe('CLI', () => {
 			assert.equal(runCli(repo.getRepoPath(), ['build']).status, 0);
 			const lastStatus = readFileSync(statusPath, 'utf8');
 
-			// A dictionary that can't be read has no status to give.
 			repo.writeFile('src/i18n/es.json', '{ "hello": ');
 
 			const result = runCli(repo.getRepoPath(), ['build']);
@@ -266,8 +263,51 @@ describe('CLI', () => {
 		});
 	});
 
+	it('should refuse to empty an output directory that contains files of the dashboard', async () => {
+		await withTestRepo(async (repo) => {
+			repo.writeFileTree({
+				'.gitignore': 'dist\n',
+				src: { content: { en: { 'guide.mdx': '# Guide\n' }, es: { 'guide.mdx': '# Guía\n' } } },
+				dist: { lunaria: { 'logo.svg': '<svg></svg>' } },
+			});
+
+			for (const dashboard of [
+				{ logo: { src: './dist/lunaria/logo.svg' } },
+				{ favicon: './dist/lunaria/logo.svg' },
+				{ customCss: ['./dist/lunaria/logo.svg'] },
+			]) {
+				repo.writeFile('lunaria.config.mjs', createConfigFile({ ...sampleValidConfig, dashboard }));
+				repo.commitAllChanges('change the configuration', '2024-01-01');
+
+				const result = runCli(repo.getRepoPath(), ['build']);
+				const output = stripVTControlCharacters(result.stdout + result.stderr);
+
+				assert.notEqual(result.status, 0, output);
+				assert.match(output, /outDir/);
+				assert.match(output, /logo\.svg/);
+				assert.ok(existsSync(repo.getFilePath(join('dist', 'lunaria', 'logo.svg'))));
+			}
+		});
+	});
+
+	it('should build with a warning in a repository without commits', async () => {
+		await withTestRepo(async (repo) => {
+			repo.writeFileTree({
+				'lunaria.config.mjs': createConfigFile(sampleValidConfig),
+				src: { content: { en: { 'guide.mdx': '# Guide\n' }, es: { 'guide.mdx': '# Guía\n' } } },
+			});
+
+			const result = runCli(repo.getRepoPath(), ['build']);
+			const output = stripVTControlCharacters(result.stdout + result.stderr);
+
+			assert.equal(result.status, 0, output);
+			assert.match(output, /src\/content\/en\/guide\.mdx.*not committed yet/);
+			assert.ok(existsSync(repo.getFilePath(join('dist', 'lunaria', 'index.html'))));
+		});
+	});
+
 	it('should empty an output directory that cannot be moved or removed itself', {
-		// An administrator can write anywhere, so such a directory can't be simulated.
+		// Administrators can write to any directory.
 		skip: process.platform !== 'win32' && process.getuid?.() === 0,
 	}, async () => {
 		await withTestRepo(async (repo) => {
@@ -279,8 +319,10 @@ describe('CLI', () => {
 			repo.writeFileTree({ dist: { lunaria: { 'old.html': '<title>Old page</title>' } } });
 
 			const outDir = repo.getFilePath(join('dist', 'lunaria'));
-			// Stands in for a mounted volume, which can't be moved. On Windows a process running in
-			// the directory keeps it in place, and elsewhere a read-only parent does.
+			/*
+			 * Simulates a mounted volume, which can't be moved. Windows needs a running process, and
+			 * other systems a read-only parent.
+			 */
 			const holder =
 				process.platform === 'win32'
 					? spawn(process.execPath, ['-e', 'setInterval(() => {}, 1000)'], { cwd: outDir })
@@ -307,7 +349,6 @@ describe('CLI', () => {
 	it('should keep the last output when a file of the dashboard options is missing', async () => {
 		await withTestRepo(async (repo) => {
 			repo.writeFileTree({
-				// The logo is on another site, so there's no file to check.
 				'lunaria.config.mjs': createConfigFile({
 					...sampleValidConfig,
 					dashboard: { logo: { src: 'https://example.com/logo.svg' } },
@@ -353,7 +394,7 @@ describe('CLI', () => {
 				src: { content: { en: { 'guide.mdx': '# Guide\n' } } },
 			});
 			repo.commitAllChanges('add docs', '2024-01-01');
-			// The repository as it was cloned by an earlier build, with no `docs` directory.
+			// This older clone doesn't have a `docs` directory.
 			repo.runInRepo('git', ['clone', '--quiet', '.', 'clones/lunaria-test']);
 
 			const result = runCli(repo.getRepoPath(), ['build']);
@@ -361,7 +402,7 @@ describe('CLI', () => {
 
 			assert.notEqual(result.status, 0, output);
 			assert.match(output, /rootDir/);
-			// Git is installed. It's the directory to run it in that's missing.
+			// Git shouldn't seem to be missing.
 			assert.doesNotMatch(output, /ENOENT/);
 		});
 	});
@@ -429,7 +470,7 @@ describe('CLI', () => {
 			repo.runInRepo('git', ['checkout', '--quiet', 'main']);
 			writeFileSync(join(clonePath, 'src', 'content', 'en', 'guide.mdx'), '# Edited\n');
 			writeFileSync(join(clonePath, 'src', 'content', 'en', 'extra.mdx'), '# Extra\n');
-			// The clone's own `origin`, like an SSH URL, is used instead of the URL from `repository`.
+			// `origin` can be a different URL, e.g. with SSH.
 			repo.runInRepo('git', ['-C', clonePath, 'remote', 'set-url', 'origin', repo.getRepoPath()]);
 
 			const updated = runCli(
@@ -466,7 +507,7 @@ describe('CLI', () => {
 			assert.notEqual(cloned.status, 0);
 			assert.match(cloned.stderr + cloned.stdout, /branch missing not found/);
 
-			// Cloned by an earlier build, before the branch changed.
+			// Cloned before the branch changed.
 			repo.runInRepo('git', ['clone', '--quiet', '.', 'clones/lunaria-test']);
 			const updated = runCli(repo.getRepoPath(), ['build'], [], cloneFrom(repo.getRepoPath()));
 
@@ -485,7 +526,7 @@ describe('CLI', () => {
 					cloneDir: './clones',
 				}),
 				src: { content: { en: { 'guide.mdx': '# Guide\n' } } },
-				// Where the clone goes, a folder of the project, so that Git would run in the project.
+				// This directory isn't a repository, so Git would use the project's.
 				clones: { 'lunaria-test': { 'notes.md': '# Notes\n' } },
 			});
 			const head = repo.commitAllChanges('add docs', '2024-01-01');
@@ -525,10 +566,10 @@ describe('CLI', () => {
 				});
 				const head = repo.commitAllChanges('set up lunaria', '2024-01-01');
 				repo.runInRepo('git', ['clone', '--quiet', external.getRepoPath(), 'clones/lunaria-test']);
-				// The same `origin` as the clone, so the project could be updated in its place.
+				// With the same `origin`, Git could update the project by mistake.
 				repo.runInRepo('git', ['remote', 'add', 'origin', external.getRepoPath()]);
 
-				// Git sets these for its hooks, and uses them over the repository it runs in.
+				// Git hooks set these, which would override the directory.
 				const result = runCli(repo.getRepoPath(), ['build'], [], {
 					GIT_DIR: repo.getFilePath('.git'),
 					GIT_INDEX_FILE: repo.getFilePath(join('.git', 'index')),
@@ -539,7 +580,6 @@ describe('CLI', () => {
 				assert.equal(repo.runInRepo('git', ['rev-parse', 'HEAD']).trim(), head);
 				assert.equal(repo.runInRepo('git', ['status', '--porcelain']), '');
 
-				// The key is outdated in the external repository's history.
 				const [entry] = JSON.parse(
 					readFileSync(repo.getFilePath(join('dist', 'lunaria', 'status.json')), 'utf8'),
 				);
@@ -590,7 +630,6 @@ describe('CLI', () => {
 			});
 			repo.commitAllChanges('add docs', '2024-01-01');
 
-			// Records every module loaded while the command runs.
 			const record = [
 				'--import',
 				`data:text/javascript,${encodeURIComponent(
@@ -598,7 +637,7 @@ describe('CLI', () => {
 				)}`,
 			];
 
-			// The help loads only the CLI's own code, not the libraries that build the status.
+			// The help doesn't need the libraries used by the status.
 			const help = runCli(repo.getRepoPath(), ['--help'], record);
 			assert.equal(help.status, 0, help.stderr);
 			assert.ok(help.stderr.includes('loaded ./help/index.ts\n'), help.stderr);
@@ -606,7 +645,6 @@ describe('CLI', () => {
 				assert.ok(!help.stderr.includes(`loaded ${library}\n`), library);
 			}
 
-			// A build without YAML dictionaries does not load their parser.
 			const build = runCli(repo.getRepoPath(), ['build'], record);
 			assert.equal(build.status, 0, build.stderr);
 			assert.ok(build.stderr.includes('loaded zod\n'), build.stderr);
@@ -642,7 +680,7 @@ describe('CLI', () => {
 				/Usage {2}lunaria preview \[options\]\n\n {2}Options\n {4}--port <number> +.+\n {4}--config <path> +.+\n {4}--help +.+\n/,
 			);
 
-			// Setting a project up is create-lunaria's job.
+			// Replaced by create-lunaria.
 			const init = runCli(repo.getRepoPath(), ['init']);
 			assert.equal(init.status, 1);
 			assert.match(init.stderr, /Unknown command.*init/);
@@ -666,7 +704,7 @@ describe('CLI', () => {
 		});
 	});
 
-	// A server that never answers would keep the tests waiting, so these two have a time limit.
+	// These would wait forever if the server doesn't answer.
 	it('should only serve the preview to the machine it runs on', { timeout: 60_000 }, async () => {
 		await withTestRepo(async (repo) => {
 			repo.writeFileTree({
@@ -700,7 +738,6 @@ describe('CLI', () => {
 				dist: { lunaria: { 'index.html': '<title>Dashboard</title>' } },
 			});
 
-			// Another server, on the address most servers use.
 			const other = createServer().listen(0, '127.0.0.1');
 			await once(other, 'listening');
 			const taken = (other.address() as AddressInfo).port;
@@ -732,7 +769,6 @@ describe('CLI', () => {
 `,
 			});
 
-			// Without a build, the error names the directory the dashboard was looked for in.
 			const result = runCli(repo.getRepoPath(), ['preview']);
 			assert.notEqual(result.status, 0);
 			assert.ok(result.stderr.includes('out-sync'), result.stderr);
@@ -740,7 +776,7 @@ describe('CLI', () => {
 	});
 });
 
-/** Has Git clone `lunaria/test` from a local folder instead of GitHub. */
+/** Makes Git clone from a local directory instead of GitHub. */
 function cloneFrom(path: string) {
 	return {
 		GIT_CONFIG_COUNT: '1',

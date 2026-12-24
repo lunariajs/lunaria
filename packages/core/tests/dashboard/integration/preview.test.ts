@@ -29,7 +29,7 @@ describe('Preview', () => {
 	after(() => {
 		for (const server of servers) server.close();
 
-		// A process that was just stopped can hold its folder for a moment on Windows.
+		// On Windows, stopped processes can still use their directory.
 		for (const directory of directories) {
 			rmSync(directory, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
 		}
@@ -67,7 +67,7 @@ describe('Preview', () => {
 		const { port, server } = await preview({ outDir, port: 0 });
 		servers.push(server);
 
-		// The links of a page are relative to its folder, so it is only served with the slash.
+		// Relative links need a trailing slash.
 		for (const [path, location] of [
 			['/ja', './ja/'],
 			['/ja?locale=ja', './ja/?locale=ja'],

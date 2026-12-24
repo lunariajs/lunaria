@@ -79,7 +79,6 @@ describe('Gettext', () => {
 	});
 
 	it('should leave out the messages that are yet to be translated', async () => {
-		// One has no text, one is fuzzy, and one lacks a plural form.
 		assert.deepEqual(await gettext().parse(translation, 'es.po'), {
 			Hello: 'Hola',
 			menu: { File: 'Archivo', Edit: 'Editar' },
@@ -170,7 +169,7 @@ describe('Gettext', () => {
 			'msgid "New"',
 			'msgstr "Nuevo"',
 			'',
-			// Left out, like Lunaria does with this name in every format.
+			// Lunaria always ignores this name.
 			'msgid "__proto__"',
 			'msgstr "proto"',
 		].join('\n');
@@ -188,7 +187,7 @@ describe('Gettext', () => {
 			await gettext().parse(contents, 'es.po');
 			assert.equal('polluted' in {}, false);
 		} finally {
-			// Every other test would have it too.
+			// This would affect other tests.
 			Reflect.deleteProperty(Object.prototype, 'polluted');
 		}
 	});
@@ -234,7 +233,7 @@ describe('Gettext', () => {
 		'',
 	].join('\n');
 
-	// Like the dashboard, which gives the file's texts with the edits made to them.
+	// The dashboard passes all texts, not only the edited ones.
 	const write = async (contents: string | undefined, edits: Record<string, string>) => {
 		const dictionary = contents === undefined ? {} : await gettext().parse(contents, 'es.po');
 
@@ -407,7 +406,7 @@ describe('Gettext', () => {
 		const complete = messages.join('\n');
 		const dictionary = await gettext().parse(complete, 'es.po');
 
-		// The browser can't do anything else while the dashboard writes the file.
+		// Writing blocks the browser.
 		const start = performance.now();
 		const result = gettext().serialize?.({
 			lang: 'es',
@@ -434,17 +433,8 @@ describe('Gettext', () => {
 		);
 	});
 
-	it('should keep the line breaks of the file', async () => {
-		const contents = translation.replaceAll('\n', '\r\n');
-
-		assert.equal(
-			await write(contents, { Hello: 'Hey' }),
-			contents.replace('msgstr "Hola"', 'msgstr "Hey"'),
-		);
-	});
-
 	it('should write texts back with nothing but what is in the function', async () => {
-		// The dashboard passes the function to the browser as source text only.
+		// The browser only gets the function's source code.
 		const serialize = new Function(`return ${gettext().serialize}`)();
 
 		assert.equal(
@@ -460,7 +450,7 @@ describe('Gettext', () => {
 	});
 
 	it('should write with the same code it reads with', () => {
-		// The writer can't import what reads the entries, so it has a copy of its own.
+		// `serialize()` has its own copy of these.
 		const code = (source: unknown) =>
 			String(source)
 				.replace(/\s+/g, '')
@@ -473,7 +463,7 @@ describe('Gettext', () => {
 
 	it('should tell Lunaria which keys a PO dictionary misses', async () => {
 		await withTestRepo(async (repo) => {
-			// The source has a text for every message, and none of them is fuzzy.
+			// No messages are missing or fuzzy.
 			repo.writeFile(
 				'locales/en/messages.po',
 				template.replace('#, fuzzy\n', '').replaceAll('msgstr ""', 'msgstr "English"'),

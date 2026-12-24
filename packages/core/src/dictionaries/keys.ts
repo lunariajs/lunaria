@@ -1,14 +1,13 @@
 import { join } from 'node:path';
 import type { LunariaConfig } from '../config/types.ts';
-import { readDictionary, valueAt } from '../dictionaries/dictionaries.ts';
-import type { KeyPath } from '../dictionaries/types.ts';
-import { findLatestTrackedCommit, type LunariaGitInstance } from './git.ts';
-import type { Commit } from './types.ts';
+import { findLatestTrackedCommit, type LunariaGitInstance } from '../git/git.ts';
+import type { Commit } from '../git/types.ts';
+import { readDictionary, valueAt } from './dictionaries.ts';
+import type { KeyPath } from './types.ts';
 
-/** The tracked commit that last changed the text of a key, and the text before it. */
 export type KeyChange = { key: KeyPath; commit: Commit; previous: string };
 
-/** Walks the source's history from its latest commit, until every key's change is found. */
+/** Finds the last change to each key's source text. */
 export async function findKeyChanges(
 	git: LunariaGitInstance,
 	config: LunariaConfig,
@@ -18,11 +17,11 @@ export async function findKeyChanges(
 	const commits = await git.getFileCommits(path);
 	const changes = new Map<string, KeyChange>();
 	const remaining = new Set(keys);
-	// The text each key had in the versions read so far, and the oldest one with it.
+	// The last text read for each key, and the oldest commit with it.
 	const newerTexts = new Map<KeyPath, { text: string; index: number }>();
 
 	for await (const { index, contents } of readVersions(git, path, commits)) {
-		// The commit that removed the file.
+		// This commit removed the file.
 		if (contents === undefined) break;
 
 		const version = await readVersion(git, config, path, contents);
@@ -32,7 +31,7 @@ export async function findKeyChanges(
 
 		for (const key of remaining) {
 			const text = valueAt(version, key);
-			// A key that was only added has no change.
+			// Adding a key isn't a change.
 			if (typeof text !== 'string') continue;
 
 			const newer = newerTexts.get(key);
@@ -59,7 +58,7 @@ export async function findKeyChanges(
 	return changes;
 }
 
-/** Finds the keys whose text is still the same as before their source changed. */
+/** Finds the keys that weren't updated after their source text changed. */
 export async function findOutdatedKeys(
 	git: LunariaGitInstance,
 	config: LunariaConfig,
@@ -71,7 +70,7 @@ export async function findOutdatedKeys(
 	const outdated = new Set<string>();
 	if (!updated) return outdated;
 
-	// The localization was updated after these changed, but maybe not these keys.
+	// The localization was updated later, but maybe not these keys.
 	const toCompare: [id: string, change: KeyChange][] = [];
 
 	for (const [id, change] of changes) {
@@ -93,8 +92,7 @@ export async function findOutdatedKeys(
 	for (const [id, { key, commit: change }] of toCompare) {
 		if (typeof valueAt(now, key) !== 'string') continue;
 
-		// A commit that changes both files updates the localization too, so its own version doesn't
-		// count. Without an earlier one, the localization was added after the change.
+		// A commit that changes both files also updates the localization.
 		const before = versionsByChange.has(change)
 			? versionsByChange.get(change)
 			: commits.find((commit) => git.isLaterCommit(change, commit));
@@ -106,7 +104,7 @@ export async function findOutdatedKeys(
 		else keysByVersion.set(before, [[id, key]]);
 	}
 
-	// In the order of the history, which Git reads the fastest.
+	// Git is faster in the order of the history.
 	const versions = commits.filter((commit) => keysByVersion.has(commit));
 
 	for await (const { commit, contents } of readVersions(git, path, versions)) {
@@ -122,7 +120,7 @@ export async function findOutdatedKeys(
 	return outdated;
 }
 
-/** Reads a file at each commit, 50 at a time, so that they aren't all in memory. */
+/** Reads 50 versions at a time to save memory. */
 async function* readVersions(git: LunariaGitInstance, path: string, commits: readonly Commit[]) {
 	for (let start = 0; start < commits.length; start += 50) {
 		yield* await Promise.all(
@@ -135,15 +133,19 @@ async function* readVersions(git: LunariaGitInstance, path: string, commits: rea
 	}
 }
 
-function readVersion(
+async function readVersion(
 	git: LunariaGitInstance,
 	config: LunariaConfig,
 	path: string,
 	contents: string,
 ) {
-	return readDictionary(
-		config.external ? join(git.cwd, path) : path,
-		contents,
-		config.dictionary.formats,
-	).catch(() => undefined);
+	try {
+		return await readDictionary(
+			config.external ? join(git.cwd, path) : path,
+			contents,
+			config.dictionary.formats,
+		);
+	} catch {
+		return undefined;
+	}
 }

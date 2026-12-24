@@ -50,7 +50,7 @@ export async function readKeys(lunaria: Lunaria, status: LunariaStatus) {
 							localizationKeys.map(({ key, text }) => [JSON.stringify(key), text]),
 						);
 
-						// A key's text can also come from another locale, so we don't check `texts` for these.
+						// The text can also come from another locale.
 						const isDictionary =
 							localization.status !== 'missing' && localization.type === 'dictionary';
 						const missing = new Set(
@@ -78,13 +78,13 @@ export async function readKeys(lunaria: Lunaria, status: LunariaStatus) {
 							return { key, source, optional, text, previous, status };
 						});
 
-						// So that writing the file again keeps them.
+						// Extra keys are kept in the file.
 						const sourceIds = new Set(sourceKeys.map(({ key }) => JSON.stringify(key)));
 						const extraTexts = localizationKeys
 							.filter(({ key }) => !sourceIds.has(JSON.stringify(key)))
 							.map(({ key, text }) => ({ key, text }));
 
-						// Frozen, since every page shares them.
+						// Pages share these lists.
 						return [
 							localization.lang,
 							{ keys: Object.freeze(keys), extraTexts: Object.freeze(extraTexts) },
@@ -107,7 +107,7 @@ export function overviewData({
 	keys: Awaited<ReturnType<typeof readKeys>>;
 	url?: string | undefined;
 }): OverviewPage {
-	// No prototype, so a path like `constructor` finds no keys.
+	// Paths can have names like `constructor`.
 	const dictionaryKeys: OverviewPage['dictionaryKeys'] = Object.create(null);
 
 	for (const [index, entry] of status.entries()) {
@@ -269,7 +269,7 @@ export function summarizeLocales(
 					localization.status === 'missing' ? [] : localization.git.latestTrackedCommit.date,
 				)
 				.sort((a, b) => b.getTime() - a.getTime())[0],
-			// The list of files would only be in the way of a single dictionary.
+			// A single dictionary doesn't need a list.
 			href: pageHref(
 				status.length === 1 && file?.type === 'dictionary'
 					? filePagePath(lang, file.source.path)
@@ -280,12 +280,12 @@ export function summarizeLocales(
 	});
 }
 
-/** Files say little about the progress when all of them are dictionaries. */
+/** Keys are counted instead of files if all files are dictionaries. */
 export function isCountedByKey(status: Readonly<LunariaStatus>) {
 	return status.length > 0 && status.every(({ type }) => type === 'dictionary');
 }
 
-/** Leaves out the optional keys. */
+/** Optional keys aren't counted. */
 export function countKeys(keys: readonly DictionaryKey[]) {
 	const required = keys.filter(({ optional }) => !optional);
 

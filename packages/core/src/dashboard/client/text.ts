@@ -1,4 +1,4 @@
-// Created on first use, since tests import this without a page.
+// Tests import this file without a page.
 let formats: { plural: Intl.PluralRules; number: Intl.NumberFormat } | undefined;
 
 export function formatText(forms: string | undefined, values: Record<string, number>) {

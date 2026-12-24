@@ -51,7 +51,6 @@ describe('findMissingKeys', () => {
 			['toString'],
 			['nested', 'hasOwnProperty'],
 		]);
-		// Inherited keys of the optional keys don't count either.
 		assert.deepEqual(findMissingKeys({ nested: true }, sourceDict, {}), [
 			['constructor'],
 			['toString'],

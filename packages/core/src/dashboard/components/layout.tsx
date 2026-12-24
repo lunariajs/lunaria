@@ -19,7 +19,7 @@ import type {
 import { Icon } from './icons.tsx';
 import { pagination } from './pagination.tsx';
 
-/** The title part comes first. */
+/** The title comes first. */
 export function pageParts(
 	context: PartContext,
 ): [name: keyof DashboardOverrides, render: () => RawHtml, script?: string][] {
@@ -30,7 +30,7 @@ export function pageParts(
 			return [
 				['pageTitle', () => overviewTitle({ ...context, page })],
 				['locales', () => localesTable({ ...context, page }), 'overview'],
-				// On one page, there are no file pages for recent changes to link to.
+				// A single page has no file pages to link to.
 				context.options.layout === 'one-page'
 					? ['matrix', () => filesMatrix({ ...context, page }), 'matrix']
 					: ['recentChanges', () => recentChangesCard({ ...context, page }), 'overview'],
@@ -58,7 +58,7 @@ export function pageParts(
 
 export async function renderPage(
 	context: Omit<PartContext, 'hosting'>,
-	{ head }: { head: { branch: string; shortHash: string } },
+	{ head }: { head: { branch: string; shortHash: string } | undefined },
 ) {
 	const { config, status, page, links, options } = context;
 	const { path, root, home } = page;
@@ -68,16 +68,16 @@ export async function renderPage(
 	const hosting = config.repository.hosting === 'gitlab' ? 'GitLab' : 'GitHub';
 	const repositoryLabel = t('header.repository', { hosting });
 
-	// A dictionary that is the only file takes the place of the locale's page.
+	// A single dictionary replaces the locale's page.
 	const isLocalePage =
 		page.type === 'locale' || (page.type === 'dictionary' && status.length === 1);
 
-	const title =
-		page.type === 'overview'
-			? t('overview.title')
-			: isLocalePage
-				? page.locale.label
-				: `${page.file.path} | ${page.locale.label}`;
+	const getTitle = () => {
+		if (page.type === 'overview') return t('overview.title');
+		if (isLocalePage) return page.locale.label;
+		return `${page.file.path} | ${page.locale.label}`;
+	};
+	const title = getTitle();
 
 	const url =
 		options.site && new URL(pageHref(path, home) || home, options.site.replace(/\/?$/, '/')).href;
@@ -105,7 +105,7 @@ export async function renderPage(
 
 	const renderCustom = async (kind: 'slot' | 'override', name: string, render: () => unknown) => {
 		try {
-			// What it returns can hold promises that reject later.
+			// Promises in the content can also fail.
 			return await html`${await render()}`;
 		} catch (error) {
 			throw new Error(
@@ -126,7 +126,7 @@ export async function renderPage(
 		return add ? renderCustom('slot', name, () => add({ config, status, page, links })) : '';
 	};
 
-	// `kept` tells whether the default is on the page, and so whether its script is needed.
+	// Scripts are only added if the default content is kept.
 	const part = async (name: keyof DashboardOverrides, build: () => RawHtml) => {
 		const override = options.overrides[name] as DashboardOverride | undefined;
 		if (!override) return { content: build(), kept: true };
@@ -138,7 +138,7 @@ export async function renderPage(
 				status,
 				page,
 				links,
-				// Most overrides don't use it.
+				// Only created if used.
 				get defaultContent() {
 					defaultContent ??= build();
 					return defaultContent;
@@ -181,8 +181,11 @@ export async function renderPage(
 			{themes.map((theme) => (
 				<Icon name={`theme-${theme}`} class="ln-menu-icon ln-i-sm" />
 			))}
-			{/* Without `autocomplete`, a reload can restore an earlier choice. */}
-			<select aria-label={t('theme.label')} autocomplete="off">
+			<select
+				aria-label={t('theme.label')}
+				// Browsers can restore an old choice without this.
+				autocomplete="off"
+			>
 				{themes.map((theme) => (
 					<option value={theme}>{t(`theme.${theme}`)}</option>
 				))}
@@ -201,7 +204,7 @@ export async function renderPage(
 					aria-current={path === 'index.html' ? 'page' : undefined}
 				>
 					{
-						// The stylesheet hides the logo of the other theme.
+						// The stylesheet hides one of the logos.
 						logoImages(options.logo).map(({ theme, src, file }) => (
 							<img
 								class={theme ? `ln-logo${theme}` : undefined}
@@ -225,14 +228,18 @@ export async function renderPage(
 					{themeSelect.content}
 					{themeSelect.kept && (
 						<>
-							{/* Shows the stored choice before the first paint. */}
 							<script>
 								{
+									// Selects the theme before the page is shown.
 									'try{const theme=localStorage.getItem("lunaria-theme");if(theme)document.querySelector(".ln-menu select").value=theme}catch{}'
 								}
 							</script>
-							{/* Runs before the rest of the page loads. */}
-							<script type="module" async src={`${root}_lunaria/theme.js`} />
+							<script
+								type="module"
+								// Loads before the rest of the page.
+								async
+								src={`${root}_lunaria/theme.js`}
+							/>
 						</>
 					)}
 				</div>
@@ -282,13 +289,14 @@ export async function renderPage(
 		<footer class="ln-footer">
 			<div class="ln-footer-in">
 				<span>
-					{t('footer.built', {
-						ref: (
-							<span class="ln-mono">
-								{head.branch}@{head.shortHash}
-							</span>
-						),
-					})}
+					{head &&
+						t('footer.built', {
+							ref: (
+								<span class="ln-mono">
+									{head.branch}@{head.shortHash}
+								</span>
+							),
+						})}
 				</span>
 				{options.badge && (
 					<a class="ln-made" href="https://lunaria.dev">
@@ -335,9 +343,9 @@ export async function renderPage(
 				<meta charset="utf-8" />
 				<meta name="viewport" content="width=device-width, initial-scale=1" />
 				{meta.content}
-				{/* Sets the theme before the first paint. */}
 				<script>
 					{
+						// Sets the theme before the page shows.
 						'let theme;try{theme=localStorage.getItem("lunaria-theme")}catch{}document.documentElement.dataset.theme=theme==="light"||theme==="dark"?theme:matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light"'
 					}
 				</script>
@@ -354,6 +362,5 @@ export async function renderPage(
 
 	const { value } = await html`<!doctype html>\n${pageHtml}\n`;
 
-	// Points the icons to the sprite.
 	return value.replaceAll('href="#ln-icon-', `href="${root}_lunaria/icons.svg#ln-icon-`);
 }

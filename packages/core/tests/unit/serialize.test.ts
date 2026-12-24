@@ -1,6 +1,6 @@
 import { strict as assert } from 'node:assert';
 import { describe, it } from 'node:test';
-import { serializeStatus } from '../../src/status/serialize.ts';
+import { serializeStatus } from '../../src/cli/build/serialize.ts';
 import type { LunariaStatus } from '../../src/status/types.ts';
 
 const commit = {

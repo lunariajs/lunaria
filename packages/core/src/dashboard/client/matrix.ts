@@ -49,7 +49,7 @@ if (grid && toolbar) {
 			? sortParam
 			: 'name';
 
-	// Rows only move or dim again when these change.
+	// Rows are only updated when these change.
 	let sortedBy: string | undefined;
 	let dimmedFor: string | undefined;
 	let active: HTMLElement | null = null;
@@ -81,13 +81,14 @@ if (grid && toolbar) {
 	}
 
 	const sort = (scope: number) => {
-		// `moveBefore` keeps focus where it's supported.
+		// `moveBefore()` keeps the focus.
 		const move =
 			'moveBefore' in Element.prototype
 				? (node: Element, before: Element) => grid.moveBefore(node, before)
 				: (node: Element, before: Element) => grid.insertBefore(node, before);
 
-		const order = scope >= 0 ? scope : by === 'outdated' ? 'outdated' : 'name';
+		const fileOrder = by === 'outdated' ? 'outdated' : 'name';
+		const order = scope >= 0 ? scope : fileOrder;
 
 		for (const [name, rows] of groups) {
 			const more = grid.querySelector(`[data-more="${CSS.escape(name)}"]`);
@@ -111,10 +112,8 @@ if (grid && toolbar) {
 			);
 		}
 
-		fileColumn?.setAttribute(
-			'aria-sort',
-			by === 'name' ? 'ascending' : by === 'outdated' ? 'other' : 'none',
-		);
+		const fileSorts: Record<string, string> = { name: 'ascending', outdated: 'other' };
+		fileColumn?.setAttribute('aria-sort', fileSorts[by] ?? 'none');
 		fileSort?.setAttribute(
 			'aria-label',
 			(by === 'outdated' ? grid.dataset.sortOutdatedLabel : grid.dataset.sortNameLabel) ?? '',
@@ -200,7 +199,7 @@ if (grid && toolbar) {
 				}
 			}
 
-			// Keep the Tab stop on a visible cell.
+			// Tab needs to focus a visible cell.
 			if (!active || active.closest<HTMLElement>('[role="row"]')?.style.display === 'none') {
 				if (active) active.tabIndex = -1;
 				active = grid.querySelector<HTMLElement>('[data-c]');
@@ -237,7 +236,7 @@ if (grid && toolbar) {
 		list.update(changes ?? {});
 	});
 
-	// A locale link in the table above shows its outdated files here.
+	// Links in the locales table filter this one.
 	document.querySelector('.ln-lt')?.addEventListener('click', (event) => {
 		const lang = (event.target as Element)
 			.closest('a[href="#files-h"]')
@@ -248,7 +247,7 @@ if (grid && toolbar) {
 		list.update({ q: '', status: 'outdated' });
 	});
 
-	// The grid is one Tab stop, and the arrow keys move between its cells.
+	// Tab focuses one cell, and the arrow keys move to the others.
 	for (const cell of grid.querySelectorAll<HTMLElement>('[data-c]')) {
 		cell.tabIndex = cell === active ? 0 : -1;
 	}
@@ -278,7 +277,7 @@ if (grid && toolbar) {
 			})),
 		);
 
-		// Moving up or down keeps the column, even through rows that don't have it.
+		// Moving up or down keeps the column.
 		const vertical = event.key === 'ArrowUp' || event.key === 'ArrowDown';
 		if (!vertical) wantedCol = Number(here.dataset.c);
 

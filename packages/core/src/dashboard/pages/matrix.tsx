@@ -15,7 +15,6 @@ type Translate = ReturnType<typeof createTranslator>['t'];
 
 type MatrixFile = {
 	entry: StatusEntry;
-	/** Only for a dictionary, by `lang`. */
 	keys: OverviewPage['dictionaryKeys'][string] | undefined;
 	path: string;
 	folder: string;
@@ -27,7 +26,7 @@ export function filesMatrix(context: Context) {
 
 	const files = status.map((entry): MatrixFile => {
 		const path = collapsePath(
-			// A dictionary has a file per locale, so its row is named by their pattern.
+			// Dictionaries are named after their pattern.
 			entry.type === 'dictionary'
 				? patternName(
 						entry.source.path,
@@ -158,7 +157,7 @@ function FolderRow({
 						data-c={column + 1}
 					>
 						<span
-							class={`ln-pct${percent === 100 ? ' ln-pct-full' : percent === 0 ? ' ln-pct-zero' : ''}`}
+							class={`ln-pct${percent === 100 ? ' ln-pct-full' : ''}${percent === 0 ? ' ln-pct-zero' : ''}`}
 							aria-hidden="true"
 						>
 							{percent}%

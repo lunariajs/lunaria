@@ -2,8 +2,7 @@ import { strict as assert } from 'node:assert';
 import { describe, it } from 'node:test';
 import { withTestRepo } from '../../../../test-utils/index.ts';
 import { createLunaria } from '../../src/index.ts';
-import type { CompleteLunariaUserConfig } from '../../src/integrations/types.ts';
-import { getLocalization, sampleValidConfig } from '../utils.ts';
+import { type CompleteLunariaUserConfig, getLocalization, sampleValidConfig } from '../utils.ts';
 
 describe('Tracking', () => {
 	it('should track source files matching include, exclude, and files entries', async () => {

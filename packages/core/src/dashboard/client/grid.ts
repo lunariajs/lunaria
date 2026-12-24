@@ -1,4 +1,4 @@
-/** A status filter matches any locale, or only the sorted locale when sorting by one. */
+/** When sorting by a locale, only its status is checked. */
 export function matchesRow(statuses: string[], status: string, scope: number) {
 	return status === '' || (scope < 0 ? statuses.includes(status) : statuses[scope] === status);
 }
@@ -10,7 +10,7 @@ export function compareRows(
 ) {
 	const rank = (statuses: string[]) => {
 		if (by === 'name') return 0;
-		// The files behind in the most locales come first.
+		// Files behind in the most locales come first.
 		if (by === 'outdated') return -statuses.filter((status) => status !== 'up-to-date').length;
 
 		return ['outdated', 'missing', 'up-to-date'].indexOf(statuses[by] ?? '');
@@ -50,7 +50,6 @@ export function nextCell(
 		const row = rows[rows.indexOf(here.row) + (key === 'ArrowDown' ? 1 : -1)];
 		let target: number | undefined;
 
-		// The cell closest to the column being walked down.
 		for (const [index, cell] of cells.entries()) {
 			if (cell.row !== row) continue;
 

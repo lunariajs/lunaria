@@ -1,6 +1,6 @@
 const pager = document.querySelector('.ln-pager');
 
-// Links to the files next to this one in the list it was opened from, and back to that list.
+// Uses the list the file was opened from.
 if (pager) {
 	try {
 		const { search, files } = JSON.parse(localStorage.getItem('lunaria-list') ?? '') as {
@@ -24,6 +24,6 @@ if (pager) {
 			}
 		}
 	} catch {
-		// Without a list, the links stay as they are.
+		// Without a list, the links stay the same.
 	}
 }

@@ -1,6 +1,6 @@
 import type { DictionaryFormat } from '@lunariajs/core';
 
-/** Reads Flutter ARB files, like `app_es.arb`, as Lunaria dictionaries. */
+/** Adds support for Flutter ARB files. */
 export default function arb(): DictionaryFormat {
 	return {
 		name: 'arb',
@@ -8,7 +8,7 @@ export default function arb(): DictionaryFormat {
 		parse: (contents) => {
 			const file: Record<string, unknown> = JSON.parse(contents.replace(/^\uFEFF/, ''));
 
-			// Keys that start with `@` are metadata.
+			// Keys with `@` are metadata.
 			return Object.fromEntries(
 				Object.entries(file).filter(
 					(entry): entry is [string, string] =>
@@ -20,9 +20,7 @@ export default function arb(): DictionaryFormat {
 	};
 }
 
-/**
- * Keeps the metadata of the file. A new file only gets `@@locale`, written like Flutter's `pt_BR`.
- */
+/** Keeps the metadata of the file. New files only get `@@locale`, e.g. `pt_BR`. */
 function serialize({
 	lang,
 	dictionary,
@@ -48,8 +46,5 @@ function serialize({
 		if (typeof text === 'string') result[key] = text;
 	}
 
-	// The line breaks in texts are escaped, so these are all between entries.
-	const lineBreak = (contents ?? source).includes('\r\n') ? '\r\n' : '\n';
-
-	return `${JSON.stringify(result, null, indent).replaceAll('\n', lineBreak)}${lineBreak}`;
+	return `${JSON.stringify(result, null, indent)}\n`;
 }

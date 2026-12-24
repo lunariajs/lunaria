@@ -30,7 +30,7 @@ describe('Dashboard options', () => {
 
 		for (const options of [
 			{ slots: { banner: '<p>Content</p>' } },
-			// Otherwise a misspelled name would silently do nothing.
+			// Misspelled names shouldn't be ignored.
 			{ slots: { afterTitel: component } },
 			{ overrides: { footer: '<footer></footer>' } },
 			{ overrides: { sidebar: component } },
@@ -68,10 +68,15 @@ describe('Dashboard options', () => {
 
 		assert.deepEqual(DashboardOptionsSchema.parse({ ui }).ui, { ...ui, lang: 'en', dir: 'ltr' });
 
-		// The second is a string of v0.3, and the third is on every object.
+		// The second key is from v0.3, and the third is in every object.
 		for (const key of ['theme.lable', 'statusByLocale.heading', 'constructor']) {
 			assert.throws(() => DashboardOptionsSchema.parse({ ui: { [key]: 'x' } }), key);
 		}
+	});
+
+	it('should name the option of an invalid language', () => {
+		assert.equal(DashboardOptionsSchema.parse({ ui: { lang: 'pt-BR' } }).ui.lang, 'pt-BR');
+		assert.throws(() => DashboardOptionsSchema.parse({ ui: { lang: 'pt_BR' } }), /`ui\.lang`/);
 	});
 
 	it('should keep the title of a logo unless it replaces it', () => {
@@ -91,7 +96,6 @@ describe('Dashboard options', () => {
 			{ alt: 'Luna' },
 			{ light: './light.svg' },
 			{ dark: './dark.svg' },
-			// Which one to show would be anyone's guess.
 			{ src: './logo.svg', dark: './dark.svg' },
 		]) {
 			assert.throws(

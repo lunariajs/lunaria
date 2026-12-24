@@ -30,7 +30,7 @@ describe('Configuration', () => {
 
 	it('should reject with the error of a configuration that is not valid', async () => {
 		await withTestRepo(async () => {
-			// The process doesn't exit, so other programs can handle the error.
+			// Other programs need to handle the error.
 			await assert.rejects(
 				createLunaria({
 					config: { ...sampleValidConfig, locales: [] } as never,
@@ -43,7 +43,7 @@ describe('Configuration', () => {
 
 	it('should read the config and what it imports again on each load', async () => {
 		await withTestRepo(async (repo) => {
-			// Like a dev server reloading a changed config in the same process.
+			// Dev servers load the configuration again in the same process.
 			const writeLocales = (label: string) =>
 				repo.writeFile(
 					'locales.ts',
@@ -69,7 +69,7 @@ describe('Configuration', () => {
 			repo.writeFile('lunaria.config.ts', createConfigFile(sampleValidConfig));
 			repo.writeFile('lunaria.config.mjs', createConfigFile(sampleValidConfig));
 
-			// The most likely extensions come first, in the same order `loadConfig()` uses.
+			// Uses the same order as `loadConfig()`.
 			assert.equal(await findConfigPath(), repo.getFilePath('lunaria.config.mjs'));
 			assert.equal(
 				await findConfigPath('./lunaria.config.ts'),

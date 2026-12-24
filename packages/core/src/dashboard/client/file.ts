@@ -6,7 +6,7 @@ const source = document.querySelector<HTMLElement>('.ln-src');
 const copySource = document.querySelector<HTMLElement>('[data-copy]');
 
 if (source) {
-	// A run of added and removed lines is one change.
+	// Consecutive changed lines are a single change.
 	const changes = [...source.querySelectorAll<HTMLElement>('.ln-add, .ln-del')].filter(
 		(line) => !line.previousElementSibling?.matches('.ln-add, .ln-del'),
 	);
@@ -34,7 +34,7 @@ if (source) {
 		}
 	};
 
-	// An outdated file opens at its first change.
+	// Outdated files start at their first change.
 	showChange('auto');
 
 	for (const button of document.querySelectorAll<HTMLElement>('[data-step]')) {
@@ -50,7 +50,6 @@ if (source) {
 		const label = copySource.title;
 
 		const show = (name: string, text: string) => {
-			// Only the name of the icon in the sprite changes.
 			icon?.setAttribute(
 				'href',
 				(icon.getAttribute('href') ?? '').replace(/#.*/, `#ln-icon-${name}`),
@@ -66,7 +65,7 @@ if (source) {
 				show('check', copySource.dataset.copy ?? '');
 				setTimeout(() => show('copy', label), 2000);
 			} catch {
-				// The page may not be allowed to write to the clipboard.
+				// The browser can block the clipboard.
 			}
 		});
 	}
@@ -80,17 +79,17 @@ if (editor && source && editor.dataset.fromSource !== undefined) {
 }
 
 if (editor && bar) {
-	// With `\n` line breaks, like the editor's value.
+	// Editors always use `\n`.
 	const opening = editor.defaultValue.replace(/\r\n?/g, '\n');
 	const unlocalized = bar.dataset.new === undefined ? undefined : countUnlocalized(opening);
 	const still = bar.querySelector<HTMLElement>('[data-still]');
 
-	// Only for phones whose browser doesn't support `field-sizing`.
+	// Some mobile browsers don't support `field-sizing`.
 	const growsByHand = CSS.supports('field-sizing', 'content')
 		? undefined
 		: matchMedia('(max-width: 600px), (max-height: 500px) and (pointer: coarse)');
 
-	// The text the draft started from, to tell when the file changed since.
+	// Used to know if the file changed after the draft.
 	let draftFrom = opening;
 
 	const actionBar = setUpActionBar(bar, {
@@ -115,7 +114,7 @@ if (editor && bar) {
 			dirty: draft !== opening,
 			canSend:
 				draft.trim() !== '' &&
-				// A new file starts as the source's text, which isn't a localization yet.
+				// New files start with the source text.
 				(bar.dataset.new === undefined
 					? draft !== opening
 					: draft.replace(/\s+/g, ' ').trim() !== opening.replace(/\s+/g, ' ').trim()),
@@ -155,7 +154,7 @@ if (editor && bar) {
 	render();
 }
 
-// Leaves out removed lines and the text for screen readers.
+/** Ignores removed lines and text for screen readers. */
 function sourceText(lines: HTMLElement) {
 	return [...lines.querySelectorAll(':scope > :not(.ln-del)')]
 		.map((line) =>

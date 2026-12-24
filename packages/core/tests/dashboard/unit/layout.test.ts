@@ -37,14 +37,14 @@ describe('Layout', () => {
 				'<main class="ln-wrap ln-main"><div class="ln-stack"><h1 class="ln-h1">Localization status</h1>',
 			),
 		);
-		// The theme menu shows the stored choice before the first paint, so nothing moves or changes.
+		// Selects the theme before the page is shown.
 		assert.match(
 			page,
 			/<div class="ln-menu"><svg[\s\S]*<\/svg><\/div><script>[^<]*localStorage[^<]*<\/script><script type="module" async src="_lunaria\/theme\.js"><\/script><\/div><\/div><\/header>/,
 		);
-		// Browsers would otherwise restore an earlier choice over it on a reload.
+		// Browsers can restore an old choice without it.
 		assert.ok(page.includes('<select aria-label="Theme" autocomplete="off">'));
-		// Sets the theme before the first paint. It uses the stored choice, or else the system's.
+		// Sets the theme before the page is shown.
 		assert.match(page, /<head>[\s\S]*localStorage[\s\S]*prefers-color-scheme: dark[\s\S]*<\/head>/);
 	});
 
@@ -145,7 +145,7 @@ describe('Layout', () => {
 		assert.ok(
 			page.includes('<link rel="icon" href="_lunaria/favicon-1.SVG" type="image/svg+xml">'),
 		);
-		// The browser finds out the type of one without an extension.
+		// Browsers find the type themselves.
 		assert.ok(page.includes('<link rel="icon" href="https://example.com/icon">'));
 		assert.match(page, /dashboard\.css">[\s\S]*custom-0\.css">[\s\S]*custom-1\.css">/);
 	});

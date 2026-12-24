@@ -5,7 +5,6 @@ import { sampleValidConfig } from '../utils.ts';
 
 describe('Configuration validation', () => {
 	it('should throw when invalid', () => {
-		// @ts-expect-error - Testing invalid config
 		assert.throws(() => validateFinalConfig({ foo: 'bar' }));
 	});
 
@@ -76,7 +75,7 @@ describe('Configuration validation', () => {
 		const [file] = sampleValidConfig.files;
 
 		for (const [config, message] of [
-			// An option of v0.3, which would otherwise silently stop working.
+			// This v0.3 option was removed.
 			[{ renderer: {} }, /- .*renderer/],
 			[{ repository: { name: 'a/b', brnach: 'main' } }, /- repository: .*brnach/],
 			[
@@ -110,7 +109,7 @@ describe('Configuration validation', () => {
 				'pt-BR',
 				{ lang: 'ja' },
 				{ label: '简体中文', lang: 'zh-CN' },
-				// Node has no Aragonese names, and would use the language of the computer.
+				// Node.js has no names in Aragonese.
 				'an',
 				'pseudo',
 				'pt_BR',
@@ -127,7 +126,7 @@ describe('Configuration validation', () => {
 
 		for (const validated of [
 			validateInitialConfig(config),
-			// Both run on every configuration, one before and one after the setup hooks.
+			// Configurations are validated before and after the setup hooks.
 			validateFinalConfig(validateInitialConfig(config) as never),
 		]) {
 			assert.deepEqual(validated.sourceLocale, { label: 'English', lang: 'en' });
@@ -203,7 +202,6 @@ describe('Configuration validation', () => {
 			sourceLocale: undefined,
 		};
 
-		// @ts-expect-error - Testing an incomplete config
 		assert.throws(() => validateFinalConfig(incompleteConfig));
 	});
 
@@ -343,7 +341,7 @@ describe('Configuration validation', () => {
 	});
 
 	it('should throw when the external repository would be cloned into the output directory', () => {
-		// The output directory is emptied before each build, which would delete the clone.
+		// Builds would delete the clone.
 		for (const cloneDir of ['./lunaria/history', './lunaria', 'lunaria/nested/../history/']) {
 			assert.throws(
 				() =>
@@ -361,7 +359,6 @@ describe('Configuration validation', () => {
 		for (const config of [
 			{ external: true, outDir: './lunaria', cloneDir: './lunaria-history' },
 			{ external: true, outDir: './lunaria/dashboard', cloneDir: './lunaria' },
-			// Nothing is cloned for a repository that is not external.
 			{ external: false, outDir: './lunaria', cloneDir: './lunaria/history' },
 		]) {
 			assert.doesNotThrow(() => validateFinalConfig({ ...sampleValidConfig, ...config }));
@@ -384,7 +381,6 @@ describe('Configuration validation', () => {
 		for (const invalid of [
 			{ ...format, name: '' },
 			{ ...format, extensions: [] },
-			// An extension starts with its dot, like in a file name.
 			{ ...format, extensions: ['properties'] },
 			{ ...format, parse: undefined },
 			{ ...format, serialize: 'not a function' },

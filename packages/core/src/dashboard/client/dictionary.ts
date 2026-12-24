@@ -16,7 +16,7 @@ if (section && toolbar && table && bar) {
 			field,
 			row,
 			id: field.dataset.key ?? '[]',
-			// With `\n` line breaks, like the field's value.
+			// Fields always use `\n`.
 			opening: field.defaultValue.replace(/\r\n?/g, '\n'),
 			status: row?.dataset.status,
 			path: row?.dataset.path,
@@ -52,13 +52,13 @@ if (section && toolbar && table && bar) {
 		});
 
 		if (serialize) {
-			// Fails for a writer that uses something outside its own body, which only runs in Node.
+			// Fails if the function uses anything outside of its body.
 			try {
 				return serialize({
 					path: section.dataset.file ?? '',
 					lang: section.dataset.lang ?? '',
 					dictionary: nestTexts([
-						// An empty text only counts when the file already has it.
+						// Empty texts only count if they're in the file.
 						...keys.map(toText).filter(({ text, hasEmpty }) => text !== '' || hasEmpty),
 						...(extraTexts ? JSON.parse(extraTexts) : []),
 					]),
@@ -71,7 +71,7 @@ if (section && toolbar && table && bar) {
 		return formatKeys(edited().map(toText));
 	};
 
-	// The text each edited key started from, to tell when the file changed since.
+	// Used to know if the file changed after the draft.
 	let draftFrom: Record<string, string> = {};
 
 	const actionBar = setUpActionBar(bar, {
@@ -154,7 +154,7 @@ if (section && toolbar && table && bar) {
 		},
 	});
 
-	// We don't filter again, so a key doesn't disappear while it's edited.
+	// Filtering again could hide the key being edited.
 	table.addEventListener('input', (event) => {
 		const key = keys.find(({ field }) => field === event.target);
 		if (!key) return;

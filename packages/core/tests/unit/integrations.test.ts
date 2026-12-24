@@ -4,12 +4,9 @@ import { stripVTControlCharacters } from 'node:util';
 import { validateFinalConfig, validateInitialConfig } from '../../src/config/config.ts';
 import type { LunariaUserConfig } from '../../src/config/types.ts';
 import { runSetupHook } from '../../src/integrations/integrations.ts';
-import type {
-	CompleteLunariaUserConfig,
-	LunariaIntegration,
-} from '../../src/integrations/types.ts';
+import type { LunariaIntegration } from '../../src/integrations/types.ts';
 import { createLogger } from '../../src/logger/logger.ts';
-import { sampleValidConfig } from '../utils.ts';
+import { type CompleteLunariaUserConfig, sampleValidConfig } from '../utils.ts';
 
 describe('Integration setup hook', async () => {
 	it("should throw if it tries to update the config's `integrations` field", async () => {
@@ -126,7 +123,7 @@ describe('Integration setup hook', async () => {
 			name: '@lunariajs/test',
 			hooks: {
 				setup: ({ config, updateConfig }) => {
-					// Always objects here, whichever way they're written in the configuration.
+					// These are always objects here.
 					labels.push(...(config.locales ?? []).map((locale) => locale.label));
 					updateConfig({ locales: [...(config.locales ?? []), 'ja'] });
 				},

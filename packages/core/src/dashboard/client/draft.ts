@@ -1,6 +1,6 @@
 import type { Dictionary } from '../../dictionaries/types.ts';
 
-/** Counts the source's paragraphs of prose that a draft still has word for word. */
+/** Counts the source paragraphs that are still in a draft. */
 export function countUnlocalized(source: string) {
 	const paragraphs: string[] = [];
 	const lines: string[] = [];
@@ -33,7 +33,7 @@ export function countUnlocalized(source: string) {
 
 	const prose = paragraphs.filter(
 		(paragraph) =>
-			// Component tags, comments, tables and code don't need localizing.
+			// Components, comments and tables don't need localization.
 			!/^[<{|]/.test(paragraph) &&
 			(paragraph.replace(/`[^`]*`|<[^>]*>|\{[^}]*\}/g, ' ').match(/\p{L}{3,}/gu) ?? []).length >= 2,
 	);
@@ -44,12 +44,12 @@ export function countUnlocalized(source: string) {
 	};
 }
 
-/** For a format that can't write its file. */
+/** Used if the format can't write files. */
 export function formatKeys(edits: { key: string[]; text: string }[]) {
 	return `${JSON.stringify(nestTexts(edits), null, 2)}\n`;
 }
 
-/** A name can't be both a text and a group, so the first one to use it keeps it. */
+/** If a name is both a text and a group, the first one is kept. */
 export function nestTexts(texts: { key: string[]; text: string }[]) {
 	const dictionary: Dictionary = {};
 

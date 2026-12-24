@@ -26,16 +26,14 @@ describe('Files matrix rows', () => {
 
 		assert.deepEqual(order('name'), ['a', 'b', 'c', 'd']);
 		assert.deepEqual(order('outdated'), ['c', 'd', 'b', 'a']);
-		// Sorted by a locale, its outdated files come first, then the missing ones, then the rest,
-		// each from A to Z.
+		// Outdated files come first, then missing ones.
 		assert.deepEqual(order(0), ['c', 'd', 'a', 'b']);
 		assert.deepEqual(order(2), ['c', 'd', 'b', 'a']);
 	});
 });
 
 describe('Files matrix keys', () => {
-	// Three rows, with a header of three cells, a folder with only its button, and a file with
-	// three cells.
+	// A header, a folder and a file. The folder only has one cell.
 	const cells = [
 		{ row: 0, col: 0 },
 		{ row: 0, col: 1 },
@@ -64,7 +62,7 @@ describe('Files matrix keys', () => {
 
 	it('should keep the column while moving through rows that do not have it', () => {
 		assert.equal(move(2, 'ArrowDown'), 3);
-		// Past the folder row, the column being walked down is picked up again.
+		// The column is kept after the folder.
 		assert.equal(move(3, 'ArrowDown', 2), 6);
 		assert.equal(move(6, 'ArrowUp'), 3);
 		assert.equal(move(3, 'ArrowUp', 2), 2);

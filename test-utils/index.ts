@@ -62,7 +62,7 @@ export function makeTestRepo() {
 			return runInRepo('git', ['rev-parse', 'HEAD']).trim();
 		},
 		cleanup() {
-			// A Git process that just ended can hold its folder for a moment on Windows.
+			// On Windows, Git can still be using the directory.
 			rmSync(repoPath, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
 		},
 		getRepoPath() {
@@ -119,7 +119,7 @@ export function makeTestSite(packagePath: string) {
 		readFileSync(join(packagePath, 'package.json'), 'utf8'),
 	);
 
-	// Linked one by one, so Astro's and Vite's caches stay in the site.
+	// Keeps the caches of Astro and Vite inside the site.
 	mkdirSync(repo.getFilePath('node_modules'));
 	for (const name of readdirSync(packages)) {
 		if (!name.startsWith('.')) {
@@ -137,7 +137,7 @@ export function makeTestSite(packagePath: string) {
 	return {
 		...repo,
 		cleanup() {
-			// A build can leave a process running in the site, which keeps its folder on Windows.
+			// On Windows, a build can still be using the directory.
 			try {
 				repo.cleanup();
 			} catch {}
@@ -145,7 +145,7 @@ export function makeTestSite(packagePath: string) {
 	};
 }
 
-/** Checks the texts of each language in a package's `i18n` folder against its `en.json`. */
+/** Checks that all languages match `en.json`. */
 export function checkTexts(dir: string) {
 	const read = (file: string): Record<string, string | Record<string, string>> =>
 		JSON.parse(readFileSync(join(dir, file), 'utf8'));

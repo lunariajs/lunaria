@@ -13,9 +13,8 @@ import { logoImages } from './data/paths.ts';
 import type { DashboardPage } from './types.ts';
 
 /**
- * Builds the dashboard of a status into a directory, as `lunaria build` does, for example to put it
- * in another site. Builds nothing while `dashboard` is `false`. Links are relative, or start and end
- * like the `url` of the dashboard, like `/status/`.
+ * Builds the dashboard into a directory, e.g. to include it in another site. Links are relative, or
+ * start and end like the `url` of the dashboard, e.g. `/status/`.
  */
 export async function buildDashboard({
 	lunaria,
@@ -32,14 +31,14 @@ export async function buildDashboard({
 	const { dashboard: options } = config;
 	if (!options) return;
 
-	// Both this file and its build are two folders below the package root.
+	// Both the source and the build are two directories below the root.
 	const packageDir = fileURLToPath(new URL('../../', import.meta.url));
 	const assetsDir = join(outDir, '_lunaria');
 	const links = lunaria.gitHostingLinks();
 	const now = new Date();
 	const head = await lunaria.git.getHeadCommit();
 
-	// A slot or override that sorts it in place would reorder later pages.
+	// Components can't change the order for other pages.
 	const readonlyStatus = Object.freeze([...status]);
 
 	const writePage = async (page: DashboardPage) => {
@@ -52,7 +51,7 @@ export async function buildDashboard({
 
 	await mkdir(assetsDir, { recursive: true });
 
-	// GitHub Pages leaves out folders that start with an underscore, unless it finds this file.
+	// GitHub Pages needs this to serve directories that start with an underscore.
 	await writeFile(join(outDir, '.nojekyll'), '');
 	await copyFile(join(packageDir, 'assets', 'dashboard.css'), join(assetsDir, 'dashboard.css'));
 	await copyFile(join(packageDir, 'assets', 'badge.svg'), join(assetsDir, 'badge.svg'));
@@ -64,7 +63,6 @@ export async function buildDashboard({
 		await copyFile(join(clientDir, script), join(assetsDir, script));
 	}
 
-	// Written as scripts, since sites can block `eval()`.
 	for (const [index, { serialize }] of allFormats(config.dictionary.formats).entries()) {
 		if (serialize) await writeFile(join(assetsDir, `format-${index}.js`), toModule(serialize));
 	}
@@ -103,12 +101,12 @@ export async function buildDashboard({
 			url,
 		});
 
-		// The only dictionary's page takes the place of the locale's.
+		// A single dictionary doesn't need a page for each locale.
 		if (status.length > 1 || status[0]?.type !== 'dictionary') await writePage(page);
 		filePages.push(...localeFilePages);
 	}
 
-	// 32 at a time, since writing all at once runs out of file handles.
+	// Writing all pages at once would open too many files.
 	const pending = filePages.values();
 
 	await Promise.all(
@@ -118,7 +116,7 @@ export async function buildDashboard({
 	);
 }
 
-/** The source of a method, unlike other functions, isn't an expression by itself. */
+/** Methods aren't valid expressions by themselves. */
 function toModule(serialize: NonNullable<DictionaryFormat['serialize']>) {
 	const source = serialize.toString();
 

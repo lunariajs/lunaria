@@ -121,7 +121,7 @@ describe('Overview page', () => {
 		assert.ok(page.includes('aria-label="Spanish: 2 up to date, 1 outdated, 1 missing of 4"'));
 		assert.ok(page.includes('aria-label="Japanese: 0 up to date, 1 outdated, 3 missing of 4"'));
 		assert.ok(page.includes('style="width: 50.0%;"'));
-		// Every column is there at any width, so the progress isn't repeated under the name.
+		// The progress isn't repeated below the name.
 		assert.equal(page.match(/50%<|50% up to date/g)?.length, 1);
 		assert.ok(page.includes('data-lang="es" data-up="2" data-out="1" data-miss="1"'));
 		assert.equal(render([status[2] as StatusEntry]).includes('since the last update'), false);
@@ -179,7 +179,6 @@ describe('Overview page', () => {
 				'<a class="ln-quiet ln-path" href="ja/src/content/en/a.mdx/" aria-label="a.mdx, Japanese"><bdi>a.mdx</bdi></a>',
 			),
 		);
-		// A commit message is text, whatever it contains.
 		assert.ok(
 			page.includes(
 				'<bdi>Rewrite &lt;the&gt; intro</bdi>\u00a0<span aria-hidden="true">·</span> <span class="num" style="white-space: nowrap;">Nov 10, 2026</span>',

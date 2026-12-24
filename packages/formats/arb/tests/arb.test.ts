@@ -113,15 +113,15 @@ describe('ARB', () => {
 		);
 	});
 
-	it('should write the locale of a new file whose name has none, with its line breaks', () => {
+	it('should write the locale of a new file whose name has none', () => {
 		assert.equal(
-			write({ title: 'Bienvenido' }, undefined, source.replaceAll('\n', '\r\n'), 'l10n/es/app.arb'),
-			'{\r\n  "@@locale": "es",\r\n  "title": "Bienvenido"\r\n}\r\n',
+			write({ title: 'Bienvenido' }, undefined, source, 'l10n/es/app.arb'),
+			'{\n  "@@locale": "es",\n  "title": "Bienvenido"\n}\n',
 		);
 	});
 
 	it('should write texts back with nothing but what is in the function', () => {
-		// The dashboard passes the function to the browser as source text only.
+		// The browser only gets the function's source code.
 		const serialize = new Function(`return (${arb().serialize})`)();
 
 		assert.equal(

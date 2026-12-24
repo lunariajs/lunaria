@@ -11,7 +11,7 @@ export function pagination({
 
 	const { t } = createTranslator(options.ui);
 
-	// Both links are always there, since the script points them at the files of a filtered list.
+	// The script can change both links.
 	return (
 		<nav class="ln-pager" aria-label={t('file.moreFiles')}>
 			{(['prev', 'next'] as const).map((rel) => {

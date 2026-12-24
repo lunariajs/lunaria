@@ -35,10 +35,7 @@ export async function preview({ outDir, port = 3000 }: { outDir: string; port?: 
 	return { port: await listen(server, port), server };
 }
 
-/**
- * Serves a file of the dashboard in `outDir`, or calls `next` when there is none. Under a mount
- * path, as in Connect, `url` is relative to it and `originalUrl` is the full one.
- */
+/** Serves a file of the dashboard, or calls `next()` if it doesn't exist. */
 export async function serveDashboardFile(
 	outDir: string,
 	request: IncomingMessage & { originalUrl?: string | undefined },
@@ -60,7 +57,7 @@ export async function serveDashboardFile(
 	response.end(found.contents);
 }
 
-/** Throws when the file is missing or the URL can't be decoded. */
+/** Throws if the file doesn't exist or the URL is invalid. */
 async function findFile(
 	root: string,
 	request: IncomingMessage & { originalUrl?: string | undefined },
@@ -71,7 +68,7 @@ async function findFile(
 		`.${decodeURIComponent(new URL(request.url ?? '/', 'http://localhost').pathname)}`,
 	);
 
-	// An encoded `..` survives the URL's own normalization.
+	// The URL can have an encoded `..`.
 	if (file !== root && !file.startsWith(root + sep)) return undefined;
 	if (!(await stat(file)).isDirectory()) return { file, contents: await readFile(file) };
 
@@ -80,8 +77,7 @@ async function findFile(
 		'http://localhost',
 	);
 
-	// Relative links need the trailing slash. The redirect is relative too, so it can't leave the
-	// host.
+	// Relative links need a trailing slash. A relative redirect can't leave the host.
 	if (trailingSlash && !pathname.endsWith('/')) {
 		return { redirect: `./${pathname.split('/').at(-1)}/${search}` };
 	}
@@ -101,7 +97,7 @@ function listen(server: http.Server, port: number) {
 			reject(error);
 		});
 
-		// `localhost` can resolve to ::1 while another server holds the port on 127.0.0.1.
+		// `localhost` can be `::1`, which wouldn't find a server on 127.0.0.1.
 		server.listen(port, '127.0.0.1', () => {
 			resolvePort((server.address() as AddressInfo).port);
 		});

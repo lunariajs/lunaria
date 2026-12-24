@@ -3,7 +3,7 @@ import type { Dictionary, DictionaryFormat } from '../types.ts';
 export const yaml: DictionaryFormat = {
 	name: 'yaml',
 	extensions: ['.yml', '.yaml'],
-	// Only projects with a YAML dictionary load the parser.
+	// Only imported for YAML dictionaries.
 	parse: async (contents) => (await import('yaml')).parse(contents),
 	serialize: ({ dictionary, contents, source }) => {
 		const unit = /\n( +)\S/.exec(contents ?? source)?.[1] ?? '  ';
@@ -19,7 +19,7 @@ export const yaml: DictionaryFormat = {
 		}
 
 		function quoted(text: string) {
-			// Line breaks and other control characters only have escapes in double quotes.
+			// Control characters need double quotes.
 			if (/\p{Cc}/u.test(text)) return JSON.stringify(text);
 
 			const isPlain =

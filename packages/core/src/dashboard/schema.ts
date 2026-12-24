@@ -13,30 +13,30 @@ import type {
 } from './types.ts';
 
 export const DashboardOptionsSchema = z.strictObject({
-	/** Shown in the header. Defaults to the repository's name, without its owner. */
+	/** The title of your dashboard, which defaults to the repository's name. */
 	title: z.string().optional(),
-	/** Used in the meta tags of its pages. */
+	/** The description used in the meta tags. */
 	description: z.string().optional(),
-	/** The deployed URL, used in the meta tags of its pages. */
+	/** The deployed URL, used in the meta tags. */
 	site: z.url().optional(),
-	/** Path bases to hide from the file paths it shows. */
+	/** Array of path bases to hide from the displayed paths. */
 	basesToHide: z.array(z.string()).default([]),
-	/** One or a list, each a URL or relative to the directory Lunaria runs in. */
+	/** The favicon(s) of your dashboard, as paths or URLs. */
 	favicon: z
 		.union([z.string(), z.array(z.string())])
 		.default([])
 		.transform((favicon) => [favicon].flat()),
-	/** Added after the dashboard's styles, relative to the directory Lunaria runs in. */
+	/** Array of paths to CSS files to add to the dashboard. */
 	customCss: z.array(z.string()).default([]),
-	/** Either `src`, or both `light` and `dark`. */
+	/** Use `src`, or both `light` and `dark`. */
 	logo: z
 		.strictObject({
-			/** Relative to the directory Lunaria runs in, or a URL. */
+			/** The path or URL of the logo. */
 			src: z.string().optional(),
 			light: z.string().optional(),
 			dark: z.string().optional(),
 			alt: z.string().optional(),
-			/** Shows the logo without the title next to it. */
+			/** Hides the title next to the logo. */
 			replacesTitle: z.boolean().default(false),
 		})
 		.refine((logo) => (logo.src ? !logo.light && !logo.dark : logo.light && logo.dark), {
@@ -45,16 +45,21 @@ export const DashboardOptionsSchema = z.strictObject({
 		.optional(),
 	/** Shows "Made with Lunaria" in the footer. */
 	badge: z.boolean().default(true),
-	/** A page per locale and file, or everything on one page. */
+	/** Use one page, or one for each locale and file. */
 	layout: z.enum(['multi-page', 'one-page']).default('multi-page'),
-	/** The placeholders in the texts of dictionaries. By default, `{name}` and `{{name}}`. */
+	/** Finds the placeholders in dictionary texts, e.g. `{name}` and `{{name}}`. */
 	placeholders: z.instanceof(RegExp).default(/\{\{[^{}]+\}\}|\{[^{}]+\}/),
-	/** The language and direction of the dashboard's own text, and any texts to replace. */
+	/** The language, direction and texts of the dashboard. */
 	ui: z
 		.object({
-			/** The language of its texts, dates and numbers, and the `lang` attribute of its pages. */
-			lang: z.string().default('en'),
-			/** The `dir` attribute of its pages. */
+			/** The BCP-47 tag of the dashboard's UI, e.g. `'en'` or `'pt-BR'`. */
+			lang: z
+				.string()
+				.refine(isLanguageTag, {
+					message: 'The `ui.lang` of the dashboard should be a language tag, like `pt-BR`',
+				})
+				.default('en'),
+			/** The text direction, `'ltr'` or `'rtl'`. */
 			dir: z.enum(['ltr', 'rtl']).default('ltr'),
 		})
 		.catchall(z.union([z.string(), z.record(z.string(), z.string())]))
@@ -65,7 +70,7 @@ export const DashboardOptionsSchema = z.strictObject({
 			if (keys.length > 0) ctx.addIssue({ code: 'unrecognized_keys', keys });
 		})
 		.prefault({}),
-	/** Content to add to the pages, each a function of the page that is built. */
+	/** Functions that add content to the pages. */
 	slots: z
 		.strictObject({
 			head: slot('head'),
@@ -76,7 +81,7 @@ export const DashboardOptionsSchema = z.strictObject({
 			afterContent: slot('afterContent'),
 		} satisfies Record<keyof DashboardSlots, unknown>)
 		.prefault({}),
-	/** Content in place of parts of the pages, each a function of the page that is built. */
+	/** Functions that replace parts of the pages. */
 	overrides: z
 		.strictObject({
 			meta: override('meta'),
@@ -96,6 +101,14 @@ export const DashboardOptionsSchema = z.strictObject({
 		} satisfies Record<keyof DashboardOverrides, unknown>)
 		.prefault({}),
 });
+
+function isLanguageTag(lang: string) {
+	try {
+		return Intl.getCanonicalLocales(lang).length > 0;
+	} catch {
+		return false;
+	}
+}
 
 function slot(name: string) {
 	return z

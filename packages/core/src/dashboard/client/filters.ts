@@ -3,7 +3,6 @@ import { formatText } from './text.ts';
 interface Filters {
 	q: string;
 	status: string;
-	/** The folders opened by hand. Without them, each folder uses its default. */
 	folders: string[] | undefined;
 }
 
@@ -47,7 +46,6 @@ export function setUpListToolbar(
 	page: {
 		total: number;
 		show: (filters: Filters) => number;
-		/** Another setting of the page, like a sort, that the URL and Clear handle too. */
 		setting?: { isSet: () => boolean; clear: () => void; write: (params: URLSearchParams) => void };
 	},
 ) {
@@ -60,7 +58,7 @@ export function setUpListToolbar(
 	const allCount = count?.textContent ?? '';
 	let filters = readFilters(location.search);
 
-	// There can already be a search from before this script loaded.
+	// The user can type before this script loads.
 	if (input?.value) filters.q = input.value;
 
 	const update = (changes: Partial<Filters>) => {
@@ -115,7 +113,7 @@ export function setUpListToolbar(
 	};
 }
 
-/** A long folder shows its first 10 files until "Show all", unless only one or two would be hidden. */
+/** Folders show 10 files until "Show all" is clicked. */
 export function setUpFolders(list: HTMLElement, showAll: string | undefined) {
 	const rowsBy = (attribute: 'folder' | 'more') =>
 		new Map(
@@ -135,7 +133,6 @@ export function setUpFolders(list: HTMLElement, showAll: string | undefined) {
 			const folder = folders.get(name);
 			const more = mores.get(name);
 			const searching = filters.q.trim() !== '';
-			// Loose files have no folder row, so they always show.
 			const open = !folder || searching || (filters.folders?.includes(name) ?? opens);
 			const limit = searching || unfolded.has(name) || matching <= 12 ? matching : 10;
 			const truncated = open && limit < matching;
@@ -160,7 +157,7 @@ export function setUpFolders(list: HTMLElement, showAll: string | undefined) {
 			const more = button?.closest<HTMLElement>('[data-more]')?.dataset.more;
 
 			if (folder !== undefined && button) {
-				// The first choice keeps the other folders as they are.
+				// Keeps the other folders as they are.
 				const chosen = new Set(
 					filters.folders ??
 						[...folders]

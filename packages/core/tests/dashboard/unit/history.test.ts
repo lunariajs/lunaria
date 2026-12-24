@@ -24,7 +24,7 @@ describe('Source history', () => {
 		getFileContentsAt: async (_path: string, hash: string) => `as of: ${hash}\nline 2\nline 3\n`,
 	} as unknown as Lunaria['git'];
 
-	// `getSourceChanges()` only reads this from the instance.
+	// `getSourceChanges()` only uses this.
 	const withGit = (answers: Lunaria['git']) => new Lunaria({} as never, answers, {} as never);
 
 	it('should list the source commits since each localization was last updated', async () => {
@@ -96,7 +96,7 @@ describe('Source history', () => {
 			[entry],
 		);
 
-		// Spanish and French were both last updated after "Add the page", and Japanese before it.
+		// Spanish and French share the same source version.
 		assert.deepEqual(read, ['Add the page:src/content/en/a.mdx']);
 		assert.equal(history?.changes.es?.diff?.removed, 1);
 		assert.equal(history?.changes.es?.diff, history?.changes.fr?.diff);

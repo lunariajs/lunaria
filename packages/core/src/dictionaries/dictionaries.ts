@@ -36,7 +36,7 @@ export async function readDictionary(
 	return parsed.data;
 }
 
-/** Later formats win, and the config's come after core's. */
+/** Custom formats replace the built-in ones. */
 export function findFormat(path: string, configFormats: DictionaryFormat[] = []) {
 	return allFormats(configFormats).findLast(({ extensions }) =>
 		extensions.some((extension) => path.endsWith(extension)),
@@ -47,7 +47,7 @@ export function allFormats(configFormats: DictionaryFormat[]) {
 	return [...formats, ...configFormats];
 }
 
-/** The locale's own keys always win. Base dictionaries fill in the rest, in order. */
+/** Fills in the missing keys from the base dictionaries, in order. */
 export function mergeBaseDictionaries(localeDict: Dictionary, baseDicts: Dictionary[]): Dictionary {
 	return baseDicts.reduce((merged, base) => deepMergeUnder(merged, base), localeDict);
 }
@@ -91,7 +91,7 @@ function textsOf(dictionary: Dictionary, parents: KeyPath = []): [KeyPath, strin
 	);
 }
 
-/** Only own keys count, not inherited ones like `constructor`. */
+/** Ignores inherited properties like `constructor`. */
 export function valueAt(dictionary: Dictionary | OptionalKeys, key: KeyPath) {
 	return key.reduce<Dictionary | OptionalKeys | string | boolean | undefined>(
 		(value, part) =>

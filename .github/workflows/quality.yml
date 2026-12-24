@@ -5,7 +5,7 @@ on:
     branches: [main]
   pull_request:
 
-# Cancels a run when a newer commit of the same branch starts one.
+# New commits cancel the previous run.
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
@@ -24,7 +24,7 @@ jobs:
         with:
           persist-credentials: false
 
-      # Without a `version`, this installs the Biome version in the lockfile.
+      # Uses the Biome version from the lockfile.
       - name: Set up Biome
         uses: biomejs/setup-biome@77af1e9ce0cc32955e83b0c3e30c28ae3b81cab7 # v2.8.0
 

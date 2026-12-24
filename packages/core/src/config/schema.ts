@@ -1,22 +1,22 @@
-import { isAbsolute, relative, resolve, sep } from 'node:path';
+import { resolve } from 'node:path';
 import { z } from 'zod';
 import { DashboardOptionsSchema } from '../dashboard/schema.ts';
 import type { DictionaryFormat } from '../dictionaries/types.ts';
 import type { LunariaIntegration } from '../integrations/types.ts';
-import { getLanguageName, isRelative, stripTrailingSlash } from '../utils/utils.ts';
+import { getLanguageName, isInside, stripTrailingSlash } from '../utils/utils.ts';
 import type { Locale, OptionalKeys } from './types.ts';
 
 const RepositorySchema = z.strictObject({
-	name: z.string().transform((path) => stripTrailingSlash(path)),
+	name: z.string().transform(stripTrailingSlash),
 	branch: z.string().default('main'),
 	rootDir: z
 		.string()
 		.default('.')
-		.refine((path) => !isRelative(path), {
+		.refine((path) => !/^\.\.?\//.test(path), {
 			message:
 				'The root directory should not be a relative path, it should follow the example: `examples/vitepress`',
 		})
-		.transform((path) => stripTrailingSlash(path)),
+		.transform(stripTrailingSlash),
 	hosting: z.enum(['github', 'gitlab']).default('github'),
 });
 
@@ -127,10 +127,10 @@ const BaseLunariaConfigSchema = z.strictObject({
 		.transform((value, ctx) => {
 			if (value === false) return false;
 
-			// In a union with `false`, a wrong option would only fail as matching neither.
+			// A union with `false` would hide which option is wrong.
 			const options = DashboardOptionsSchema.safeParse(value ?? {}, { reportInput: true });
 
-			// The error map writes every message but the custom ones.
+			// The error map writes all messages except the custom ones.
 			for (const { message, ...issue } of options.error?.issues ?? []) {
 				ctx.issues.push({
 					...issue,
@@ -143,7 +143,7 @@ const BaseLunariaConfigSchema = z.strictObject({
 	outDir: z.string().default('./dist/lunaria'),
 });
 
-/** The config before the setup hooks run, which can still add these. */
+/** Setup hooks can still add these options. */
 export const LunariaPreSetupSchema = BaseLunariaConfigSchema.partial({
 	sourceLocale: true,
 	locales: true,
@@ -176,14 +176,7 @@ export const LunariaConfigSchema = BaseLunariaConfigSchema.superRefine((config, 
 		}
 	}
 
-	// The output directory is emptied before each build, which would delete a clone inside it.
-	const cloneDirFromOutDir = relative(resolve(config.outDir), resolve(config.cloneDir));
-	if (
-		config.external &&
-		cloneDirFromOutDir !== '..' &&
-		!cloneDirFromOutDir.startsWith(`..${sep}`) &&
-		!isAbsolute(cloneDirFromOutDir)
-	) {
+	if (config.external && isInside(resolve(config.outDir), resolve(config.cloneDir))) {
 		ctx.addIssue({
 			code: 'custom',
 			message:

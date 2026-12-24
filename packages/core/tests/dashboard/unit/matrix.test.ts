@@ -167,7 +167,7 @@ describe('Files matrix', () => {
 			page,
 			/<div role="gridcell" class="ln-mx-c" data-s="outdated"><a class="ln-cell-link" href="https:\/\/example\.com\/blob\/src\/content\/ja\/guides\/i18n\.mdx" aria-label="guides\/i18n\.mdx, Japanese: Outdated\. Opens on GitHub" data-c="2"><svg class="ln-i ln-c-outdated"/,
 		);
-		// A missing file is created there. A path is text, whatever it contains.
+		// Missing files link to create them.
 		assert.match(
 			page,
 			/<div role="gridcell" class="ln-mx-c" data-s="missing"><a class="ln-cell-link" href="https:\/\/example\.com\/new\?filename=src\/content\/es\/guides\/&lt;images&gt;\.mdx" aria-label="guides\/&lt;images&gt;\.mdx, Spanish: Missing\. Create it on GitHub" data-c="1">/,

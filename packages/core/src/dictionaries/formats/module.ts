@@ -8,7 +8,7 @@ export const module: DictionaryFormat = {
 	parse: async (contents, path) => {
 		// With a cache, earlier versions could be used in place of the current files.
 		const jiti = createJiti(import.meta.url, { moduleCache: false });
-		// The contents can be from an earlier commit, so we can't import the file.
+		// The contents can be from an earlier commit.
 		const module = (await jiti.evalModule(contents, {
 			filename: resolve(path),
 			async: true,
@@ -19,10 +19,7 @@ export const module: DictionaryFormat = {
 	serialize,
 };
 
-/**
- * Replaces the object the file exports, and keeps the code around it. A module of named exports
- * gets named exports again, and a CommonJS one `module.exports`.
- */
+/** Replaces the exported object and keeps the rest of the file. */
 function serialize({
 	path,
 	dictionary,
@@ -30,16 +27,15 @@ function serialize({
 	source,
 }: Parameters<NonNullable<DictionaryFormat['serialize']>>[0]) {
 	const model = contents ?? source;
-	// Without its strings and comments, which can have braces and code too.
+	// Strings and comments can also have braces and code.
 	const code = model.replace(
 		/(["'])(?:\\[\s\S]|(?!\1)[^\\\n])*\1|`(?:\\[\s\S]|[^\\`])*`|\/\/.*|\/\*[\s\S]*?\*\//g,
 		(match) => '#'.repeat(match.length),
 	);
 	const unit = /\n([ \t]+)\S/.exec(code)?.[1] ?? '\t';
-	// Single quotes, unless the file mostly has double ones.
 	const quote = (model.match(/"/g)?.length ?? 0) > (model.match(/'/g)?.length ?? 0) ? '"' : "'";
 
-	// The object after `export default` or `module.exports =`, maybe given to a function.
+	// The exported object can be inside a function call.
 	const opening =
 		/\b(?:export\s+default|module\.exports\s*=)\s*(?:[\w$.]+\s*(?:<[^>]*>)?\s*\(\s*)?\{/.exec(code);
 	const start = opening ? opening.index + opening[0].length - 1 : -1;
@@ -76,7 +72,7 @@ function serialize({
 		return entries.length > 0 ? `{\n${entries.join('\n')}\n${indent}}` : '{}';
 	}
 
-	/** Uses the other quotes when that saves escaping the text, like most formatters. */
+	/** Uses the other quotes if that avoids escaping the text. */
 	function quoted(text: string) {
 		const other = quote === "'" ? '"' : "'";
 		const like = text.includes(quote) && !text.includes(other) ? other : quote;

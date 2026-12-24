@@ -1,10 +1,10 @@
 import { type InspectColor, styleText } from 'node:util';
 import type { LogLevel, LunariaLogger } from './types.ts';
 
-// A logger shows the messages of its level and the ones after it.
+// Each level also shows the ones after it.
 const levels: LogLevel[] = ['debug', 'info', 'warn', 'error', 'silent'];
 
-// Any other label is the name of an integration, in blue.
+// Integrations use blue.
 const labelColors = new Map<string, InspectColor>([
 	['lunaria', 'magenta'],
 	['build', 'cyan'],
@@ -29,7 +29,7 @@ export function createLogger({
 			warn: `${style('yellow', '▲', stream)} `,
 			error: `${style('red', '✗', stream)} `,
 		};
-		// Aligns the other lines past the label.
+		// Aligns all lines with the first.
 		const text = message.replaceAll(/\n(?=.)/g, `\n${' '.repeat(label.length + 3)}`);
 
 		stream.write(
@@ -46,10 +46,7 @@ export function createLogger({
 	};
 }
 
-/**
- * `FORCE_COLOR` wins over what the stream supports. We check both here, since the `validateStream`
- * option of `styleText()` only exists from Node.js 22.13.
- */
+/** `FORCE_COLOR` wins over the stream. `validateStream` was only added in Node.js 22.13. */
 export function style(
 	format: Parameters<typeof styleText>[0],
 	text: string,

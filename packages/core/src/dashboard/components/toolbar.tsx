@@ -2,7 +2,7 @@ import { createTranslator } from '../../i18n/format.ts';
 import type { DashboardOptions } from '../types.ts';
 import { Icon } from './icons.tsx';
 
-/** The stylesheet hides it without scripts. */
+/** Hidden without scripts. */
 export function Toolbar({
 	options,
 	of,
@@ -12,7 +12,6 @@ export function Toolbar({
 	options: DashboardOptions;
 	of: 'files' | 'keys';
 	total: number;
-	/** Counted in the filter. */
 	statuses?: readonly string[];
 }) {
 	const { t, forms, number } = createTranslator(options.ui);

@@ -2,8 +2,7 @@ import { strict as assert } from 'node:assert';
 import { describe, it } from 'node:test';
 import { withTestRepo } from '../../../../test-utils/index.ts';
 import { createLunaria, type Lunaria } from '../../src/index.ts';
-import type { CompleteLunariaUserConfig } from '../../src/integrations/types.ts';
-import { getLocalization, sampleValidConfig } from '../utils.ts';
+import { type CompleteLunariaUserConfig, getLocalization, sampleValidConfig } from '../utils.ts';
 
 describe('Dictionaries', () => {
 	it('should report missing dictionary keys', async () => {
@@ -18,7 +17,7 @@ describe('Dictionaries', () => {
 			const lunaria = await loadDictionaries();
 			const localization = await readDictionaryStatus(lunaria);
 
-			// The dictionaries were committed together, so only the missing key makes it outdated.
+			// Only the missing key makes it outdated.
 			assert.equal(localization.status, 'outdated');
 			assert.deepEqual(localization.missingKeys, [['bye']]);
 		});
@@ -85,7 +84,7 @@ describe('Dictionaries', () => {
 				},
 			);
 
-			// The process doesn't exit, so other programs can handle the error.
+			// Other programs need to handle the error.
 			await assert.rejects(lunaria.getFileStatus('src/i18n/en.json'), /src\/i18n\/es\.json/);
 
 			repo.writeFile('src/i18n/es.json', JSON.stringify({ hello: 'Hola' }));
@@ -100,23 +99,25 @@ describe('Dictionaries', () => {
 
 	it('should list the keys of a dictionary with the optional ones marked', async () => {
 		await withTestRepo(async (repo) => {
-			repo.writeFile(
-				'src/i18n/en.json',
-				JSON.stringify({ hello: 'Hello', a11y: { skip: 'Skip', label: 'Label' }, bye: 'Bye' }),
-			);
-			repo.writeFile('src/i18n/es.json', JSON.stringify({ a11y: { skip: 'Saltar' } }));
+			const source = JSON.stringify({
+				hello: 'Hello',
+				a11y: { skip: 'Skip', label: 'Label' },
+				bye: 'Bye',
+			});
+			const localization = JSON.stringify({ a11y: { skip: 'Saltar' } });
+			repo.writeFile('src/i18n/en.json', source);
+			repo.writeFile('src/i18n/es.json', localization);
 			repo.commitAllChanges('add dictionaries', '2024-01-01');
 
 			const lunaria = await loadDictionaries({ optionalKeys: { a11y: true, bye: true } });
 
-			assert.deepEqual(await lunaria.getDictionaryKeys('src/i18n/en.json'), [
+			assert.deepEqual(await lunaria.getDictionaryKeys('src/i18n/en.json', source), [
 				{ key: ['hello'], text: 'Hello', optional: false },
 				{ key: ['a11y', 'skip'], text: 'Skip', optional: true },
 				{ key: ['a11y', 'label'], text: 'Label', optional: true },
 				{ key: ['bye'], text: 'Bye', optional: true },
 			]);
-			// The path of a localization finds the same `files` entry.
-			assert.deepEqual(await lunaria.getDictionaryKeys('src/i18n/es.json'), [
+			assert.deepEqual(await lunaria.getDictionaryKeys('src/i18n/es.json', localization), [
 				{ key: ['a11y', 'skip'], text: 'Saltar', optional: true },
 			]);
 		});
@@ -137,7 +138,7 @@ describe('Dictionaries', () => {
 				pattern: 'src/i18n/@lang.@ext',
 			});
 
-			// A module's contents from an earlier commit still resolve imports from the file's folder.
+			// Earlier versions can still import other files.
 			assert.deepEqual(
 				await lunaria.getDictionaryKeys(
 					'src/i18n/en.ts',
@@ -148,10 +149,6 @@ describe('Dictionaries', () => {
 					{ key: ['hello'], text: 'Hello', optional: false },
 				],
 			);
-			assert.deepEqual(await lunaria.getDictionaryKeys('src/i18n/en.ts'), [
-				{ key: ['title'], text: 'Lunaria', optional: false },
-				{ key: ['hello'], text: 'Hello there', optional: false },
-			]);
 			assert.deepEqual(
 				await lunaria.getDictionaryKeys('src/i18n/en.json', JSON.stringify({ hello: 'Hello' })),
 				[{ key: ['hello'], text: 'Hello', optional: false }],
@@ -203,7 +200,7 @@ describe('Dictionaries', () => {
 			const status = await lunaria.getFileStatus('src/i18n/en.json');
 			assert.ok(status);
 
-			// The regional file only holds what differs from the source, which covers the rest.
+			// `en-US` gets its missing keys from the source.
 			for (const [lang, missingKeys] of [
 				['en-US', []],
 				['es', [['bye']]],
@@ -228,7 +225,7 @@ describe('Dictionaries', () => {
 			const lunaria = await loadDictionaries();
 			const localization = await readDictionaryStatus(lunaria);
 
-			// Only a top-level `$schema` is for editors. Nested, it's a key like any other.
+			// `$schema` is only ignored at the top level.
 			assert.deepEqual(localization.missingKeys, [['nested', '$schema']]);
 		});
 	});
@@ -247,7 +244,7 @@ describe('Dictionaries', () => {
 							{
 								name: 'properties',
 								extensions: ['.properties'],
-								// A format can take its time to read a file.
+								// Formats can be async.
 								parse: async (contents: string) =>
 									Object.fromEntries(
 										contents
@@ -266,8 +263,7 @@ describe('Dictionaries', () => {
 			const localization = getLocalization(status, 'es');
 			assert.ok(localization.status !== 'missing' && localization.type === 'dictionary');
 			assert.deepEqual(localization.missingKeys, [['bye']]);
-			// The keys of a dictionary are read by the same formats.
-			assert.deepEqual(await lunaria.getDictionaryKeys('src/i18n/es.properties'), [
+			assert.deepEqual(await lunaria.getDictionaryKeys('src/i18n/es.properties', 'hello=Hola'), [
 				{ key: ['hello'], text: 'Hola', optional: false },
 			]);
 		});
@@ -282,7 +278,7 @@ describe('Dictionaries', () => {
 			const lunaria = await loadDictionaries(
 				{},
 				{
-					// Both replace core's JSON format. The first one finds no keys.
+					// Both replace the JSON format. The first one returns no keys.
 					dictionary: {
 						formats: [
 							{ name: 'first', extensions: ['.json'], parse: () => ({}) },
@@ -369,7 +365,7 @@ describe('Outdated dictionary keys', () => {
 
 	it('should not count a key as changed when the source only added it', async () => {
 		await withTestRepo(async (repo) => {
-			// Like a feature translated with it, before the source dictionary was extracted again.
+			// The localization can come before the source.
 			write(repo, {
 				en: { hello: 'Hello' },
 				es: { hello: 'Hola', bye: 'Adiós' },
@@ -522,13 +518,13 @@ describe('Outdated dictionary keys', () => {
 			write(repo, { es: { hello: 'Hola', bye: 'Hasta luego' } });
 			repo.commitAllChanges('update the farewell', '2024-03-01');
 
-			// Fixes the greeting, which the translation already had right.
+			// The localization was already right.
 			write(repo, { en: { hello: 'Hello', bye: 'Goodbye' } });
 			repo.commitAllChanges('fix typo', '2024-04-01');
 
 			const localization = await readStatus();
 			assert.equal(localization.status, 'outdated');
-			// The greeting last changed in a tracked commit before the update, which left it as it was.
+			// The update didn't change the greeting.
 			assert.deepEqual(localization.outdatedKeys, [['hello']]);
 		});
 	});
@@ -600,7 +596,7 @@ describe('Outdated dictionary keys', () => {
 			repo.writeFile('src/i18n/en.json', '\ufeff{ "hello": "Hello!", "bye": "Bye" }');
 			repo.commitAllChanges('reword the greeting', '2024-02-01');
 
-			// The older versions are read too, and so is the locale another one is merged with.
+			// This also applies to earlier versions and base dictionaries.
 			assert.deepEqual((await readStatus()).outdatedKeys, [['hello']]);
 			assert.deepEqual((await readStatus('es-LAT')).missingKeys, []);
 

@@ -11,11 +11,13 @@ export const errorMap: z.core.$ZodErrorMap = (issue) => {
 	const path = (issue.path ?? []).join('.');
 
 	if (issue.code === 'invalid_union' && issue.errors.length > 0) {
-		// Type and literal errors for keys that are common across ALL union types are combined into
-		// one. For example, a union between `{ key: z.literal('tutorial') }` and `{ key:
-		// z.literal('blog') }` raises this single error when `key` does not match.
-		// > Did not match union.
-		// > key: Expected `'tutorial' | 'blog'`, received 'foo'
+		/*
+		 * Type and literal errors for keys that are common across ALL union types are combined into
+		 * one. For example, a union between `{ key: z.literal('tutorial') }` and
+		 * `{ key: z.literal('blog') }` raises this single error when `key` does not match.
+		 * > Did not match union.
+		 * > key: Expected `'tutorial' | 'blog'`, received 'foo'
+		 */
 		const unionErrors = issue.errors.flat();
 		const typeErrors = Map.groupBy(
 			unionErrors.filter((error) => error.code === 'invalid_type'),
@@ -75,6 +77,7 @@ export const errorMap: z.core.$ZodErrorMap = (issue) => {
 		return prefix(path, typeMessage(issue.input, [issue.expected], issue.message));
 	}
 
+	// Zod's own message doesn't include the path.
 	const message = issue.message ?? zodErrorMap(issue);
 	if (!message) return;
 
@@ -95,7 +98,7 @@ function stringify(value: unknown) {
 	return JSON.stringify(value, null, 1).replace(/\n\s*/g, ' ');
 }
 
-/** With the names Zod gives them. */
+/** Uses the same names as Zod. */
 function typeName(value: unknown) {
 	if (Number.isNaN(value)) return 'NaN';
 	if (Array.isArray(value)) return 'array';

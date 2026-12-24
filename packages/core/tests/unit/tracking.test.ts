@@ -1,6 +1,6 @@
 import { strict as assert } from 'node:assert';
 import { describe, it } from 'node:test';
-import { findLatestTrackedCommit } from '../../src/status/git.ts';
+import { findLatestTrackedCommit } from '../../src/git/git.ts';
 
 describe('Tracking', () => {
 	const path = 'src/content/docs/en/test.mdx';
@@ -79,7 +79,7 @@ describe('Tracking', () => {
 	});
 
 	it('should read ignored keywords as plain text, whatever their case', () => {
-		// As regexes, the first keyword would match any of its letters, and the second is invalid.
+		// These aren't valid as regular expressions.
 		const tracking = { ignoredKeywords: ['[i18nIgnore]', 'c++'] };
 		const commits = [
 			commit({ message: '[I18NIGNORE] reorder the sidebar' }),
@@ -96,7 +96,7 @@ describe('Tracking', () => {
 		}
 
 		assert.equal(latest('@lunaria-track')?.body, '@lunaria-track');
-		// A word that only starts like one is not a directive.
+		// This isn't a directive.
 		assert.equal(latest('@lunaria-ignored by mistake')?.body, '@lunaria-ignored by mistake');
 	});
 
@@ -109,7 +109,7 @@ describe('Tracking', () => {
 	});
 
 	it('should read the paths of a tracker directive copied from GitHub', () => {
-		// GitHub shows a path between invisible marks, and copying it can take either of them along.
+		// Paths copied from GitHub can have invisible marks.
 		for (const copied of [`\u200e${path}\u200e`, `\u200e${path}`, `${path}\u200e`]) {
 			assert.ok(latest(`@lunaria-track:other.mdx; ${copied}`), copied);
 			assert.equal(latest(`@lunaria-ignore:${copied};other.mdx`), undefined, copied);

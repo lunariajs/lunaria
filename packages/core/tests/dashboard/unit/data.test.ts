@@ -54,7 +54,7 @@ describe('Dashboard data', () => {
 			statusKeys: Parameters<typeof summarizeLocales>[2],
 		) => summarizeLocales(makeConfig(), status, statusKeys).map(({ counts }) => counts);
 
-		// Optional keys don't count, as on the page of the dictionary.
+		// Optional keys aren't counted.
 		assert.deepEqual(counts(dictionaries, keys), [
 			{ upToDate: 3, outdated: 1, missing: 1, total: 5 },
 			{ upToDate: 0, outdated: 0, missing: 5, total: 5 },
@@ -175,10 +175,10 @@ describe('Dashboard data', () => {
 
 	it('should give each file of a locale a page of its own', () => {
 		assert.equal(filePagePath('ja', 'src/i18n/en.json'), 'ja/src/i18n/en.json/index.html');
-		// This file's page would replace its locale's.
+		// This would replace the locale's page.
 		assert.equal(filePagePath('ja', 'index.html'), 'ja/index.html-file/index.html');
 		assert.equal(filePagePath('ja', 'docs/index.html'), 'ja/docs/index.html/index.html');
-		// This file's page would be outside the dashboard.
+		// This would leave the dashboard.
 		assert.equal(filePagePath('ja', '../../ui/en.json'), 'ja/_/_/ui/en.json/index.html');
 	});
 
@@ -191,7 +191,7 @@ describe('Dashboard data', () => {
 			patternName('ui/en/nav.yml', ['ui/ar/nav.yml', 'ui/de/nav.yml']),
 			'ui/{lang}/nav.yml',
 		);
-		// Locales that start or end alike are still replaced whole.
+		// Locales can share letters.
 		assert.equal(patternName('ui/en.json', ['ui/es.json']), 'ui/{lang}.json');
 		assert.equal(patternName('ui/en.json', ['ui/en-GB.json']), 'ui/{lang}.json');
 		assert.equal(patternName('ui/en.json', []), 'ui/en.json');

@@ -7,13 +7,13 @@ import {
 	readDictionary,
 	valueAt,
 } from '../dictionaries/dictionaries.ts';
+import { findKeyChanges, findOutdatedKeys, type KeyChange } from '../dictionaries/keys.ts';
 import type { Dictionary, KeyPath } from '../dictionaries/types.ts';
 import { FileNotFound, FilesEntryNotFound } from '../errors/errors.ts';
+import { findLatestTrackedCommit } from '../git/git.ts';
 import type { Lunaria } from '../index.ts';
 import type { LunariaLogger } from '../logger/types.ts';
 import { readTextFile } from '../utils/utils.ts';
-import { findLatestTrackedCommit } from './git.ts';
-import { findKeyChanges, findOutdatedKeys, type KeyChange } from './keys.ts';
 import type { StatusEntry, StatusLocalizationEntry } from './types.ts';
 
 export async function readFileStatus(lunaria: Lunaria, logger: LunariaLogger, path: string) {
@@ -36,11 +36,11 @@ export async function readFileStatus(lunaria: Lunaria, logger: LunariaLogger, pa
 	const bases = new Map<string, Promise<{ path: string; fileDictionary: Dictionary }>>();
 	const sourceKeys = sourceDictionary ? getDictionaryKeys(sourceDictionary) : [];
 
-	// Shared by the locales, since many can be merged with the same one.
+	// Many locales can share the same base.
 	let keyChanges: Promise<Map<string, KeyChange>> | undefined;
 	const outdatedInFile = new Map<string, Promise<Set<string>>>();
 
-	// So that no Git process outlives an error.
+	// No Git process should outlive an error.
 	const results = await Promise.allSettled(
 		locales.map(async ({ lang }): Promise<StatusLocalizationEntry> => {
 			const localePath = toPath(sourcePath, lang);
@@ -94,11 +94,10 @@ export async function readFileStatus(lunaria: Lunaria, logger: LunariaLogger, pa
 				),
 			);
 
-			// A key is checked in the file its text comes from, which can be a merge base.
+			// The text can come from a base dictionary.
 			const files = [{ path: localePath, fileDictionary: localeDictionary }, ...baseFiles];
 
-			// When every key is its own text, like in gettext, a new text is a new key, so nothing
-			// changed.
+			// In gettext, the source text is the key, so a change creates a new key.
 			keyChanges ??= sourceKeys.some(({ key, text }) => key.at(-1) !== text)
 				? findKeyChanges(
 						lunaria.git,
@@ -157,7 +156,7 @@ async function readFile(lunaria: Lunaria, logger: LunariaLogger, path: string, l
 		return undefined;
 	}
 
-	// Only the source decides whether a file is localizable.
+	// Only source files need to be localizable.
 	if (isSource && !isLocalizable(lunaria.config, path, contents)) {
 		logger.debug(
 			`The file \`${path}\` is being tracked but is not localizable. The frontmatter property \`${lunaria.config.tracking.localizableProperty}\` needs to be \`true\` to get a status for this file.`,
@@ -181,6 +180,7 @@ async function readFile(lunaria: Lunaria, logger: LunariaLogger, path: string, l
 		lang,
 		git: {
 			latestCommit,
+			// Uses the latest commit if all are ignored.
 			latestTrackedCommit:
 				findLatestTrackedCommit(lunaria.config.tracking, path, commits) ?? latestCommit,
 		},

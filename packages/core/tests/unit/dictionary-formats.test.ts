@@ -24,7 +24,7 @@ describe('Dictionary formats', () => {
 		});
 
 		it(`should write ${format.name} dictionaries with nothing but what is in the function`, async () => {
-			// The dashboard passes the function to the browser as source text only.
+			// The browser only gets the function's source code.
 			const serialize = new Function(`return (${format.serialize})`)();
 			const text = serialize({ lang: 'es', path, dictionary, contents: undefined, source });
 

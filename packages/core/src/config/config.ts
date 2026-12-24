@@ -1,45 +1,38 @@
+import { existsSync } from 'node:fs';
 import { extname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createJiti } from 'jiti';
 import type { z } from 'zod';
 import { ConfigNotFound, ConfigValidationError } from '../errors/errors.ts';
 import { errorMap } from '../errors/zod-map.ts';
-import type { CompleteLunariaUserConfig } from '../integrations/types.ts';
-import { exists } from '../utils/utils.ts';
 import { LunariaConfigSchema, LunariaPreSetupSchema } from './schema.ts';
-import type { LunariaUserConfig } from './types.ts';
 
-// Sorted by how likely they're to appear.
-const configPaths = Object.freeze([
+// Sorted by how common they are.
+const configPaths = [
 	'lunaria.config.mjs',
 	'lunaria.config.js',
 	'lunaria.config.ts',
 	'lunaria.config.mts',
 	'lunaria.config.cjs',
 	'lunaria.config.cts',
-]);
+];
 
-export async function findConfigPath(customPath?: string) {
-	for (const path of customPath ? [customPath] : configPaths) {
-		const resolvedPath = resolve(path);
-		if (await exists(resolvedPath)) {
-			return resolvedPath;
-		}
-	}
+export function findConfigPath(customPath?: string) {
+	const paths = customPath ? [customPath] : configPaths;
 
-	return undefined;
+	return paths.map((path) => resolve(path)).find((path) => existsSync(path));
 }
 
 export async function loadConfig(customPath?: string) {
-	const path = await findConfigPath(customPath);
+	const path = findConfigPath(customPath);
 	if (!path) {
 		throw new Error(ConfigNotFound(customPath));
 	}
 
 	const jiti = createJiti(import.meta.url, {
-		// Bun would load components with its own JSX settings, often React's.
+		// Bun would use its own JSX settings.
 		tryNative: false,
-		// A dev server loads the config again after a change.
+		// Dev servers load the configuration again after a change.
 		moduleCache: false,
 		jsx: { runtime: 'automatic', importSource: '@lunariajs/core', throwIfNamespace: false },
 		alias: {
@@ -48,23 +41,19 @@ export async function loadConfig(customPath?: string) {
 			),
 		},
 	});
-	const mod = await jiti.import(path, { default: true });
-	if (mod instanceof Error) {
-		throw mod;
-	}
 
-	return validateInitialConfig(mod as LunariaUserConfig);
+	return validateInitialConfig(await jiti.import(path, { default: true }));
 }
 
-export function validateInitialConfig(config: LunariaUserConfig) {
+export function validateInitialConfig(config: unknown) {
 	return parseWithFriendlyErrors(LunariaPreSetupSchema, config);
 }
 
-export function validateFinalConfig(config: CompleteLunariaUserConfig) {
+export function validateFinalConfig(config: unknown) {
 	return parseWithFriendlyErrors(LunariaConfigSchema, config);
 }
 
-function parseWithFriendlyErrors<T extends z.ZodType>(schema: T, input: z.input<T>): z.output<T> {
+function parseWithFriendlyErrors<T extends z.ZodType>(schema: T, input: unknown): z.output<T> {
 	const parsedConfig = schema.safeParse(input, { error: errorMap, reportInput: true });
 
 	if (!parsedConfig.success) {

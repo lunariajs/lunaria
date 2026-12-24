@@ -2,7 +2,7 @@ import { validateFinalConfig, validateInitialConfig } from '../config/config.ts'
 import type { LunariaUserConfig } from '../config/types.ts';
 import { UnsupportedIntegrationSelfUpdate } from '../errors/errors.ts';
 import type { LunariaLogger } from '../logger/types.ts';
-import type { CompleteLunariaUserConfig, LunariaSetupConfig } from './types.ts';
+import type { LunariaSetupConfig } from './types.ts';
 
 export async function runSetupHook(config: LunariaSetupConfig, logger: LunariaLogger) {
 	let lunariaConfig = config;
@@ -22,8 +22,10 @@ export async function runSetupHook(config: LunariaSetupConfig, logger: LunariaLo
 					throw new Error(UnsupportedIntegrationSelfUpdate(name));
 				}
 
-				// Not all integrations will add the missing fields, so we need to parse
-				// for a final Lunaria config only at the end.
+				/*
+				 * Not all integrations will add the missing fields, so we need to parse
+				 * for a final Lunaria config only at the end.
+				 */
 				lunariaConfig = validateInitialConfig({
 					...lunariaConfig,
 					...newConfig,
@@ -33,5 +35,5 @@ export async function runSetupHook(config: LunariaSetupConfig, logger: LunariaLo
 		});
 	}
 
-	return validateFinalConfig(lunariaConfig as CompleteLunariaUserConfig);
+	return validateFinalConfig(lunariaConfig);
 }

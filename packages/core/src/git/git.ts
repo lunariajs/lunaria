@@ -10,9 +10,9 @@ import type { LunariaConfig } from '../config/types.ts';
 import type { Commit } from './types.ts';
 
 export class LunariaGitInstance {
-	/** Where Git runs. That's the project, or the clone of an external repository. */
+	/** The directory where Git runs. */
 	cwd = process.cwd();
-	/** Without the repository Git sets for its hooks, which it would use over the one in `cwd`. */
+	/** Git hooks set these, which would override `cwd`. */
 	#env = {
 		...process.env,
 		GIT_DIR: undefined,
@@ -20,13 +20,12 @@ export class LunariaGitInstance {
 		GIT_WORK_TREE: undefined,
 	};
 	#config: LunariaConfig;
-	/** Histories read so far, by commit range. The whole history's range is empty. */
+	/** Keyed by commit range, empty for all commits. */
 	#histories = new Map<string, Promise<Map<string, Commit[]>>>();
-	/** The commit the history was last checked at. */
 	#head: string | undefined;
-	/** The path a file had at a commit, by the commit's hash and the file's current path. */
+	/** Paths before a rename, keyed by commit hash and current path. */
 	#renamedPaths = new Map<string, string>();
-	/** The index of each commit in the history, latest first. */
+	/** The position of each commit, latest first. */
 	#positions = new Map<string, number>();
 	#isReading = false;
 	#wanted: {
@@ -40,12 +39,11 @@ export class LunariaGitInstance {
 		this.#config = config;
 	}
 
-	/** Runs Git and resolves with what it printed. */
 	async run(args: string[]) {
 		const { stdout } = await promisify(execFile)('git', args, {
 			cwd: this.cwd,
 			env: this.#env,
-			// A whole history is printed at once, which is far more than the megabyte allowed by default.
+			// The default limit is 1 MB.
 			maxBuffer: Number.POSITIVE_INFINITY,
 			windowsHide: true,
 		});
@@ -57,36 +55,30 @@ export class LunariaGitInstance {
 		return (await this.run(['rev-parse', '--is-shallow-repository'])).trim() === 'true';
 	}
 
-	/**
-	 * The commit the dashboard was built from.
-	 * @internal
-	 */
+	/** @internal */
 	async getHeadCommit() {
-		const [commit, branch] = await Promise.all([
-			// Without the signature, which Git can be set to show and prints before the rest.
-			this.run(['show', '--no-patch', '--no-show-signature', '--format=%H%n%h%n%aI', 'HEAD']),
+		if (!(await this.#readHead())) return undefined;
+
+		const [shortHash, branch] = await Promise.all([
+			this.run(['show', '--no-patch', '--no-show-signature', '--format=%h', 'HEAD']),
 			this.run(['rev-parse', '--abbrev-ref', 'HEAD']),
 		]);
-		const [hash = '', shortHash = '', date = ''] = commit.trim().split('\n');
 
 		return {
-			hash,
-			shortHash,
-			// A detached head, common in continuous integration, has no branch and is named `HEAD`.
+			shortHash: shortHash.trim(),
+			// CI often uses a detached head, named `HEAD`.
 			branch: branch.trim() === 'HEAD' ? this.#config.repository.branch : branch.trim(),
-			date: new Date(date),
 		};
 	}
 
 	/** @internal */
 	getFileContentsAt(path: string, hash: string) {
-		// Where the file was at the commit, if it was renamed since.
-		const pathAtCommit = this.#renamedPaths.get(`${hash}:${normalize(path.split(sep).join('/'))}`);
+		const pathAtCommit = this.#renamedPaths.get(`${hash}:${toGitPath(path)}`);
 
 		return new Promise<string>((resolve, reject) => {
 			this.#wanted.push({ path: pathAtCommit ?? path, hash, resolve, reject });
 
-			// Files asked for together are read together, since a process per file is slow.
+			// Files are read together, since a process for each one is slow.
 			if (!this.#isReading) {
 				this.#isReading = true;
 				setImmediate(() => this.#readContents());
@@ -96,7 +88,7 @@ export class LunariaGitInstance {
 
 	async #readContents() {
 		while (this.#wanted.length > 0) {
-			// Each path stays in one process, which reuses what it unpacked for its other versions.
+			// Git reads the versions of a path faster in the same process.
 			const allWanted = this.#wanted.splice(0);
 			const paths = [...new Set(allWanted.map(({ path }) => path))];
 			const parts = Math.min(8, availableParallelism(), paths.length);
@@ -115,7 +107,7 @@ export class LunariaGitInstance {
 						const chunks: Buffer[] = [];
 
 						git.stdout.on('data', (chunk: Buffer) => chunks.push(chunk));
-						// Git can close early, and every file is then rejected below.
+						// If Git closes early, the files are rejected below.
 						git.stdin.on('error', () => {});
 						// Git takes one path per line.
 						git.stdin.end(
@@ -126,14 +118,14 @@ export class LunariaGitInstance {
 
 						let output = Buffer.concat(chunks);
 
-						// Each answer is a header that ends in the size, then the contents.
+						// Git writes a header with the size before the contents.
 						for (const { path, hash, resolve, reject } of wanted) {
 							const start = output.indexOf('\n') + 1;
 							const header = output.toString('utf8', 0, start);
 							const [, type, size] = /^[0-9a-f]+ (\w+) (\d+)\n$/.exec(header) ?? [];
 							const contents = output.subarray(start, start + Number(size));
 
-							// Unlike `toString()`, this drops the byte order mark.
+							// Unlike `toString()`, this removes the byte order mark.
 							if (type === 'blob') resolve(new TextDecoder().decode(contents));
 							else reject(new Error(`Could not read \`${path}\` at the commit \`${hash}\`.`));
 
@@ -150,32 +142,29 @@ export class LunariaGitInstance {
 	}
 
 	/**
-	 * Follows the order of the log, since a rebased commit keeps its old date.
+	 * Compares positions, since rebased commits keep their old date.
 	 * @internal
 	 */
 	isLaterCommit(commit: Commit, than: Commit) {
 		const position = this.#positions.get(commit.hash);
 		const thanPosition = this.#positions.get(than.hash);
 
-		// Commits read from a range have no position.
+		// Commits from a range don't have a position.
 		if (position === undefined || thanPosition === undefined) return commit.date > than.date;
 		return position < thanPosition;
 	}
 
+	/** Checks if a commit counts as a change to a file. */
 	isTrackedCommit(path: string, commit: Commit) {
 		return findLatestTrackedCommit(this.#config.tracking, path, [commit]) !== undefined;
 	}
 
 	/**
-	 * Forgets histories read at another `HEAD`, so they are read again.
+	 * Clears the history if `HEAD` changed.
 	 * @internal
 	 */
 	async refreshHistory() {
-		// A repository without commits has no `HEAD` yet, and no history to forget either.
-		const head = await this.run(['rev-parse', 'HEAD']).then(
-			(head) => head.trim(),
-			() => undefined,
-		);
+		const head = await this.#readHead();
 
 		if (head !== this.#head) {
 			this.#histories.clear();
@@ -186,35 +175,45 @@ export class LunariaGitInstance {
 		this.#head = head;
 	}
 
+	/** Returns `undefined` if there are no commits. */
+	#readHead() {
+		return this.run(['rev-parse', '--verify', '--quiet', 'HEAD']).then(
+			(head) => head.trim(),
+			(error) => {
+				if (error.code === 1) return undefined;
+				throw error;
+			},
+		);
+	}
+
 	/**
-	 * Reads every file's commits from a single `git log`, since a process per file is slow with
-	 * thousands of files. Unlike `--follow`, it follows a file to where its contents came from, and
-	 * keeps a branch's commits even when a merge left their change out.
+	 * Reads the commits of all files at once, which is faster than one `git log` for each. Unlike
+	 * `--follow`, it keeps commits discarded by a merge.
 	 */
 	async #readLog(range: string) {
-		// `HEAD` is pinned so every part reads the same history. `--end-of-options` keeps a range
-		// that starts with "-" from being read as an option. Only ranges get it, since it needs Git 2.24.
-		const revision = range
-			? ['--end-of-options', range]
-			: [this.#head ?? (await this.run(['rev-parse', 'HEAD'])).trim()];
+		// All processes need to read the same `HEAD`.
+		const revision = range || this.#head || (await this.#readHead());
+		if (!revision) return new Map<string, Commit[]>();
 
-		// Counted on its own, so a range that Git doesn't know fails here, with nothing else running.
-		const count = await this.run(['rev-list', '--count', ...revision]);
+		// `--end-of-options` requires Git 2.24, so only ranges use it.
+		const revisionArgs = range ? ['--end-of-options', revision] : [revision];
+		const count = await this.run(['rev-list', '--count', ...revisionArgs]);
 
-		// Long histories are split across processes, one per 500 commits up to the processor count,
-		// since comparing each commit's files is what's slow.
+		// Large histories are split into processes of 500 commits.
 		const parts = Math.max(1, Math.min(8, availableParallelism(), Math.ceil(Number(count) / 500)));
 		const size = Math.ceil(Number(count) / parts);
-		// Goes before each commit, and is random since names and messages can have any other text.
+		// Messages can contain any text, so it's random.
 		const separator = randomUUID();
 
 		const [prefix, ...logs] = await Promise.all([
-			// The log names the files from the root of the repository.
+			// Log paths are relative to the repository, not `cwd`.
 			this.run(['rev-parse', '--show-prefix']).then((prefix) => prefix.trim()),
 			...Array.from({ length: parts }, (_, part) =>
 				this.run([
-					// Settings that leave the first commit without files, and that name files from the
-					// current directory. Set back here, since older versions of Git lack `--no-relative`.
+					/*
+					 * The user's Git configuration can change these. Older versions of Git don't have
+					 * `--no-relative`.
+					 */
 					'-c',
 					'log.showRoot=true',
 					'-c',
@@ -222,38 +221,30 @@ export class LunariaGitInstance {
 					'log',
 					'-z',
 					'--name-status',
-					// Without `-B`, which also follows files renumbered or replaced in place, but is far
-					// slower for large files that change often, like dictionaries.
+					// `-B` finds more renames, but is much slower.
 					'-M',
-					// The limit Git has for merges. Without one, a commit that adds and removes
-					// thousands of unrelated files takes minutes to compare.
+					// Without a limit, large commits take minutes.
 					'-l7000',
-					// Git can be set to check the signature of every commit, which is slow.
 					'--no-show-signature',
-					// A null character ends each field, since no name, message or path can have one.
 					`--format=${separator}%H%x00%aI%x00%an%x00%ae%x00%D%x00%s%x00%b`,
 					`--skip=${part * size}`,
 					`--max-count=${size}`,
-					...revision,
+					...revisionArgs,
 				]),
 			),
 		]);
 
 		// `HEAD` can change while the log is read.
-		const isCurrent = !range && (this.#head === undefined || this.#head === revision[0]);
+		const isCurrent = !range && (this.#head === undefined || this.#head === revision);
 
 		const history = new Map<string, Commit[]>();
-		// The paths a path was renamed to later on, whose history its older commits belong to.
+		// The newer paths of each renamed file.
 		const renamedTo = new Map<string, string[]>();
 
-		// The history names the files from where Git runs.
-		const fromCwd = (path: string | undefined) =>
-			path === undefined || path.startsWith(prefix)
-				? path?.slice(prefix.length)
-				: relative(prefix, path);
+		const fromCwd = (path = '') =>
+			path.startsWith(prefix) ? path.slice(prefix.length) : relative(prefix, path);
 
-		// A record is a commit, then the status and paths of each file it changed. Logs are split
-		// one by one, since joined they can exceed the max string length.
+		// Joining the logs could exceed the maximum string length.
 		for (const record of logs.flatMap((log) => log.split(separator).slice(1))) {
 			const [
 				hash = '',
@@ -266,7 +257,6 @@ export class LunariaGitInstance {
 				...files
 			] = record.split('\0');
 
-			// Frozen, since every file's history shares it.
 			const commit = Object.freeze({
 				author: Object.freeze({ name, email }),
 				message,
@@ -279,31 +269,28 @@ export class LunariaGitInstance {
 
 			const fields = files.filter(Boolean);
 			const followers = new Set<string>();
-			// The paths files were renamed from in this commit, and the paths they were renamed to.
+			// The new paths of each file.
 			const renames = new Map<string, string[]>();
 			const taken: string[] = [];
 
 			let index = 0;
 			while (index < fields.length) {
-				// A copy continues the file like a rename, and the original goes on too.
+				// Copies are treated like renames.
 				const isRename = /^\s*[RC]\d*$/.test(fields[index++] ?? '');
 				const from = isRename ? fromCwd(fields[index++]) : undefined;
-				const path = fromCwd(fields[index++]) ?? '';
-				const pathFollowers = renamedTo.get(path) ?? [path];
+				const path = fromCwd(fields[index++]);
 
-				// The whole history notes where each file was before a rename, to read it there.
-				for (const follower of pathFollowers) {
-					followers.add(follower);
-					if (isCurrent && follower !== path) this.#renamedPaths.set(`${hash}:${follower}`, path);
+				for (const name of from === undefined ? [path] : [path, from]) {
+					for (const follower of renamedTo.get(name) ?? [name]) {
+						followers.add(follower);
+						if (isCurrent && follower !== name) this.#renamedPaths.set(`${hash}:${follower}`, name);
+					}
 				}
 
 				if (from !== undefined) {
-					for (const follower of renamedTo.get(from) ?? [from]) {
-						followers.add(follower);
-						if (!range && follower !== from) this.#renamedPaths.set(`${hash}:${follower}`, from);
-					}
+					const laterNames = renamedTo.get(path) ?? [path];
 
-					renames.set(from, [...(renames.get(from) ?? []), ...pathFollowers]);
+					renames.set(from, [...(renames.get(from) ?? []), ...laterNames]);
 					taken.push(path);
 				}
 			}
@@ -315,8 +302,7 @@ export class LunariaGitInstance {
 				else history.set(follower, [commit]);
 			}
 
-			// Renames only apply to older commits, and what was at a path before a file was renamed to it
-			// is another file.
+			// Before a rename, the new path was a different file.
 			for (const path of taken) renamedTo.set(path, []);
 			for (const [from, to] of renames) {
 				renamedTo.set(from, [...new Set([...(renamedTo.get(from) ?? [from]), ...to])]);
@@ -327,7 +313,7 @@ export class LunariaGitInstance {
 		return history;
 	}
 
-	/** The commits of a file, the latest first, following it through its renames. */
+	/** Returns the commits of a file, latest first, including renames. */
 	async getFileCommits(path: string, from?: string, to?: string): Promise<readonly Commit[]> {
 		const range = from || to ? `${from ?? ''}...${to ?? ''}` : '';
 		const history =
@@ -338,9 +324,12 @@ export class LunariaGitInstance {
 			});
 
 		this.#histories.set(range, history);
-		// The path is looked up the way Git writes it.
-		return (await history).get(normalize(path.split(sep).join('/'))) ?? [];
+		return (await history).get(toGitPath(path)) ?? [];
 	}
+}
+
+function toGitPath(path: string) {
+	return normalize(path.split(sep).join('/'));
 }
 
 export function findLatestTrackedCommit(
@@ -349,8 +338,7 @@ export function findLatestTrackedCommit(
 	commits: readonly Commit[],
 ) {
 	return commits.find((commit) => {
-		// Ignored keywords win over tracker directives. They are matched as plain text, ignoring case.
-		// As a pattern, a keyword like `[i18nIgnore]` would match about any commit.
+		// Keywords are plain text, e.g. `[i18nIgnore]`.
 		if (
 			['lunaria-ignore', ...tracking.ignoredKeywords].some((keyword) =>
 				commit.message.toLowerCase().includes(keyword.toLowerCase()),
@@ -359,13 +347,13 @@ export function findLatestTrackedCommit(
 			return false;
 		}
 
-		// A directive applies to the paths or globs after its colon, or to every file without one.
+		// Without a list of paths, a directive applies to all files.
 		const directive = [
 			...commit.body.matchAll(/(@lunaria-track|@lunaria-ignore)(?::([^\n]*)|(?![\w-]))/g),
 		]
 			.map(([, name, list]) => ({
 				name,
-				// An invisible mark that is copied along with a path from GitHub.
+				// Paths copied from GitHub have an invisible mark.
 				globs: list
 					?.replaceAll('\u200e', '')
 					.split(';')
@@ -379,7 +367,7 @@ export function findLatestTrackedCommit(
 			directive.globs === undefined ||
 			directive.globs.some((glob) => picomatch.isMatch(path, glob));
 
-		// `@lunaria-track` tracks only the listed files, and `@lunaria-ignore` only the others.
+		// `@lunaria-track` tracks the listed files, and `@lunaria-ignore` the others.
 		return listed === (directive.name === '@lunaria-track');
 	});
 }

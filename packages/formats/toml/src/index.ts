@@ -2,7 +2,7 @@ import type { DictionaryFormat } from '@lunariajs/core';
 import { parse, type TomlTable } from 'smol-toml';
 import { serialize } from './serialize.ts';
 
-/** Reads TOML files as Lunaria dictionaries. */
+/** Adds support for TOML files. */
 export default function toml(): DictionaryFormat {
 	return {
 		name: 'toml',
@@ -11,7 +11,7 @@ export default function toml(): DictionaryFormat {
 			const dictionary = parse(contents);
 			checkTable(dictionary, [], path);
 
-			// The parsed tables have no prototype, so we copy them as plain objects.
+			// The parsed tables have no prototype.
 			return JSON.parse(JSON.stringify(dictionary));
 		},
 		serialize,

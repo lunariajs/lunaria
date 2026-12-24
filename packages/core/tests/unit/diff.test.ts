@@ -1,6 +1,6 @@
 import { strict as assert } from 'node:assert';
 import { describe, it } from 'node:test';
-import { diffSource } from '../../src/status/diff.ts';
+import { diffSource } from '../../src/git/changes.ts';
 
 describe('Source diff', () => {
 	const text = (diff: ReturnType<typeof diffSource>) =>

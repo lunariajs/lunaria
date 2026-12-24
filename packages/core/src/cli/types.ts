@@ -9,6 +9,5 @@ export type Command = {
 
 export type CommandOptions = {
 	config?: string | undefined;
-	/** Only for `lunaria preview`. */
 	port?: string | undefined;
 };

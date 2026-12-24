@@ -218,7 +218,6 @@ export function filesTable({
 	);
 }
 
-/** Empty when the file is up to date. */
 function fileDetail(
 	{ t }: ReturnType<typeof createTranslator>,
 	{ entry, localization, sourceChanges, outdatedKeys, keyCounts }: LocaleFile,
@@ -236,7 +235,7 @@ function fileDetail(
 		if (outdatedKeys > 0) details.push(t('source.keysOutdated', { count: outdatedKeys }));
 		if (missingKeys > 0) details.push(t('source.keysMissing', { count: missingKeys }));
 
-		// The keys already say what the commits changed.
+		// The keys already show what changed.
 		if (details.length === 0 && sourceChanges > 0) {
 			details.push(t('source.commitsBehind', { count: sourceChanges }));
 		}

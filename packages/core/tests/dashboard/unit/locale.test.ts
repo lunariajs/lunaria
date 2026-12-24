@@ -136,11 +136,11 @@ describe('Locale page', () => {
 
 		assert.ok(page.includes('>2 commits behind<'));
 		assert.ok(page.includes('>1 commit behind<'));
-		// A missing file has no changes to tell, so it says how much there is to localize.
+		// Missing files show how much there is to localize.
 		assert.ok(page.includes('>1 line to localize<'));
 		assert.ok(!page.includes('Source added'));
 		assert.ok(page.includes('>1 key outdated, 2 keys missing<'));
-		// Nothing is left to do in a file that is up to date, which its icon already says.
+		// Up-to-date files don't have details.
 		assert.match(
 			page,
 			/<bdi>index\.mdx<\/bdi>.*?<div role="cell" class="ln-ft-c ln-wide ln-muted ln-body-sm num"><\/div>/,
@@ -158,7 +158,7 @@ describe('Locale page', () => {
 		assert.ok(
 			page.includes('data-draft-file="https://example.com/edit/src/content/ja/guides/i18n.mdx"'),
 		);
-		// The same name before and after a missing file is created.
+		// The draft keeps its name after the file is created.
 		assert.ok(
 			page.includes(
 				'data-draft-file="https://example.com/edit/src/content/ja/guides/&lt;fonts&gt;.mdx"',
@@ -241,7 +241,6 @@ describe('Locale page', () => {
 			),
 		);
 		assert.ok(page.includes('<bdi>content/ja/ui/en.json</bdi></a>'));
-		// A path is text, whatever it contains.
 		assert.ok(page.includes('<bdi>&lt;fonts&gt;.mdx</bdi></a>'));
 		assert.ok(page.includes('data-status="missing" data-path="guides/&lt;fonts&gt;.mdx"'));
 	});
@@ -264,7 +263,7 @@ describe('Locale page', () => {
 		assert.doesNotMatch(files, /data-folder="\."/);
 		assert.ok(files.includes('data-in="." data-status="up-to-date" data-path="index.mdx"'));
 		assert.ok(files.includes('<bdi>index.mdx</bdi></a>'));
-		// After a folder, these files would read as inside it.
+		// Files without a folder come first.
 		assert.ok(files.indexOf('data-path="index.mdx"') < files.indexOf('data-folder="guides"'));
 	});
 

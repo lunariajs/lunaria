@@ -1,6 +1,6 @@
 import { strict as assert } from 'node:assert';
 import { describe, it } from 'node:test';
-import { createGitHostingLinks } from '../../src/utils/utils.ts';
+import { createGitHostingLinks } from '../../src/git/links.ts';
 
 describe('Git hosting links', () => {
 	it('should correctly create paths for GitHub', () => {

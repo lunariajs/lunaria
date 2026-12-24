@@ -72,15 +72,15 @@ export function keysTable({
 }: PartContext<DictionaryPage>) {
 	const { t } = createTranslator(options.ui);
 	const format = findFormat(localization.path, config.dictionary.formats);
-	// Imported by the page's script, from the same folder.
+	// Imported by the page's script.
 	const writer =
 		format?.serialize && `./format-${allFormats(config.dictionary.formats).indexOf(format)}.js`;
 	const isNew = localization.status === 'missing';
 
-	// A text can start with a placeholder, which would give the wrong direction.
+	// The first letter can be from a placeholder.
 	const sourceDir = textDirection(config.sourceLocale.lang);
 
-	// Dictionaries keyed by their source text don't need a key column.
+	// The column of keys would repeat the source texts.
 	const keyedBySource = keys.every(({ key, source }) => key.length === 1 && key[0] === source);
 	const optionalTag = <span class="ln-pill ln-pill-quiet">{t('keys.optional')}</span>;
 
@@ -106,13 +106,13 @@ export function keysTable({
 				total={keys.length}
 				statuses={keys.map(({ status }) => status)}
 			/>
-			{/* Before the keys, which take a while to load. The stylesheet shows it after them. */}
 			<ActionBar
+				// The keys take a while to load, so the action bar comes first.
 				options={options}
 				links={links}
 				hosting={hosting}
 				localization={localization}
-				// Only GitHub is known to take a new file's text from the URL.
+				// Only GitHub supports this.
 				prefills={isNew && writer !== undefined && hosting === 'GitHub'}
 				hint="send.hintKey"
 				blocked="send.blockedKeys"
@@ -140,7 +140,7 @@ export function keysTable({
 						</div>
 					</div>
 					{[
-						// After a group, ungrouped keys would read as part of it.
+						// Keys without a group come first.
 						...new Set(['', ...keys.map(({ key }) => (key.length > 1 ? key[0] : ''))]),
 					].map((group) => (
 						<>
@@ -156,14 +156,13 @@ export function keysTable({
 
 								const placeholders = [...source.matchAll(placeholderPattern)].filter((match) => {
 									const before = source.slice(0, match.index);
-									// Inside an odd number of braces, others are the text of a plural form, like `{#
-									// file}` in `{count, plural, one {# file} other {# files}}`.
+									// Text in an open brace is a plural form, e.g. `{count, plural, one {# file}}`.
 									const isForm = (before.split('{').length - before.split('}').length) % 2 === 1;
 
 									return match[0] && !isForm;
 								});
 
-								// Where each text around the placeholders starts.
+								// Where the text after each placeholder starts.
 								const starts = [0, ...placeholders.map((match) => match.index + match[0].length)];
 								const sourceText = (
 									<bdi dir={sourceDir}>
@@ -239,11 +238,13 @@ export function keysTable({
 													Math.ceil(Math.max(text?.length ?? 0, source.length) / 48),
 												)}
 												data-key={JSON.stringify(key)}
-												// Tells an empty text in the file from a key that isn't in it.
+												// An empty text isn't the same as a missing key.
 												data-has-empty={text === ''}
 											>
-												{/* Browsers drop a textarea's first line break, so this keeps the text's own. */}
-												{'\n'}
+												{
+													// Browsers remove the first line break.
+													'\n'
+												}
 												{text}
 											</textarea>
 											{placeholders.length > 0 && (
@@ -279,11 +280,14 @@ export function keysTable({
 				style="display:none"
 				data-copy-text
 			/>
-			{/* For the writer, with the line breaks that browsers give texts. */}
 			{writer && (
 				<>
 					{localization.status !== 'missing' && (
-						<JsonScript id="ln-dictionary" value={localization.contents.replaceAll('\r\n', '\n')} />
+						<JsonScript
+							id="ln-dictionary"
+							// Browsers always use `\n`.
+							value={localization.contents.replaceAll('\r\n', '\n')}
+						/>
 					)}
 					<JsonScript id="ln-source" value={entry.source.contents.replaceAll('\r\n', '\n')} />
 					<JsonScript id="ln-extra" value={extraTexts} />

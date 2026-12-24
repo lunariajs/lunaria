@@ -41,7 +41,7 @@ export const DictionaryNotRead = (path: string, format: string, cause: string) =
 	`Could not read the dictionary \`${path}\` as \`${format}\`: ${cause}`;
 
 export const UnsupportedDictionaryFileFormat = (file: string) =>
-	`The file \`${file}\` has an unsupported file format. Dictionaries can be JSON, YAML, or JavaScript/TypeScript modules, and other formats can be added in \`dictionary.formats\`, like gettext PO/POT files with \`@lunariajs/gettext\`. Use one of these file formats or instead track this file without key completion checking by setting it to \`type: "universal"\` instead.`;
+	`The file \`${file}\` has an unsupported file format. Dictionaries can be JSON, YAML, or JavaScript/TypeScript modules, and other formats can be added in \`dictionary.formats\`, like gettext PO/POT files with \`@lunariajs/gettext\`. Use one of these file formats, or track this file without key completion checking by setting it to \`type: "universal"\`.`;
 
 export const AssetNotFound = (path: string) =>
 	`Could not find the asset file at \`${path}\`. Verify the paths in your \`dashboard\` configuration point to existing files.`;
@@ -56,13 +56,13 @@ export const DashboardNotFound = (path: string) =>
 	`Could not find a dashboard to preview at \`${path}\`. Run \`lunaria build\` to build one first.`;
 
 export const ShallowRepositoryFound =
-	'The repository is a shallow clone, which hides the git history necessary to compute an accurate status. Ensure the full history is available before running Lunaria, e.g. by setting `fetch-depth: 0` in `actions/checkout` or by running `git fetch --unshallow`.';
+	'The repository is a shallow clone, which hides the Git history necessary to compute an accurate status. Ensure the full history is available before running Lunaria, e.g. by setting `fetch-depth: 0` in `actions/checkout` or by running `git fetch --unshallow`.';
 
 export const OutDirContainsProject = (path: string) =>
 	`\`lunaria build\` empties the output directory before building, and \`${path}\` contains the directory Lunaria is running in. Set \`outDir\` to a directory of its own, like \`./dist/lunaria\`.`;
 
-export const OutDirContainsTrackedFile = (path: string, file: string) =>
-	`\`lunaria build\` empties the output directory before building, and \`${path}\` contains the tracked file \`${file}\`. Set \`outDir\` to a directory of its own, like \`./dist/lunaria\`.`;
+export const OutDirContainsFile = (path: string, file: string) =>
+	`\`lunaria build\` empties the output directory before building, and \`${path}\` contains \`${file}\`. Move the file, or set \`outDir\` to a directory of its own.`;
 
 export const RootDirNotFound = (rootDir: string, clonePath: string) =>
 	`Could not find the \`repository.rootDir\` directory \`${rootDir}\` in the clone of your external repository at \`${clonePath}\`. Verify that it is the path of a directory in the repository.`;

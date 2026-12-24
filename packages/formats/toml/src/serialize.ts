@@ -2,8 +2,7 @@ import type { Dictionary, DictionaryFormat } from '@lunariajs/core';
 
 /**
  * Writes the whole file again, without its comments.
- * The dashboard runs this function in the browser from its source alone, so it can't use anything
- * outside of its own body.
+ * Runs in the browser, so it can't use anything outside of its body.
  */
 export function serialize({
 	dictionary,
@@ -11,11 +10,10 @@ export function serialize({
 	source,
 }: Parameters<NonNullable<DictionaryFormat['serialize']>>[0]) {
 	const model = contents ?? source;
-	const lineBreak = model.includes('\r\n') ? '\r\n' : '\n';
 	const isLiteral =
 		(model.match(/=[ \t]*'/g)?.length ?? 0) > (model.match(/=[ \t]*"/g)?.length ?? 0);
 
-	// The texts outside a table come first, as they'd belong to the table before them otherwise.
+	// Texts without a table need to come first.
 	const tables = new Map<string, string[]>([['[]', []]]);
 	addTexts(dictionary, []);
 
@@ -26,7 +24,7 @@ export function serialize({
 		return [key.length > 0 ? [`[${key.map(quotedKey).join('.')}]`, ...lines] : lines];
 	});
 
-	return `${blocks.map((lines) => lines.join('\n')).join('\n\n')}\n`.replaceAll('\n', lineBreak);
+	return `${blocks.map((lines) => lines.join('\n')).join('\n\n')}\n`;
 
 	function addTexts(group: Dictionary, parents: string[]) {
 		for (const [name, value] of Object.entries(group)) {
@@ -47,7 +45,7 @@ export function serialize({
 	}
 
 	function quotedText(text: string, canSpread = true) {
-		// A literal string has no escapes.
+		// Literal strings have no escapes.
 		if (isLiteral && canSpread && !/'|(?!\t)\p{Cc}/u.test(text)) return `'${text}'`;
 
 		const escapes: Record<string, string> = {
@@ -63,8 +61,7 @@ export function serialize({
 			escapes[character] ??
 			`\\u${character.charCodeAt(0).toString(16).padStart(4, '0').toUpperCase()}`;
 
-		// A text with Windows line breaks would read back with them, so it keeps its escapes instead.
-		if (canSpread && text.includes('\n') && lineBreak === '\n') {
+		if (canSpread && text.includes('\n')) {
 			return `"""\n${text.replace(/\\|(?![\t\n])\p{Cc}|"(?="|$)/gu, escaped)}"""`;
 		}
 

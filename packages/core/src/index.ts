@@ -3,20 +3,20 @@ import { glob } from 'tinyglobby';
 import { loadConfig, validateInitialConfig } from './config/config.ts';
 import type { LunariaConfig, Pattern } from './config/types.ts';
 import { getDictionaryKeys, readDictionary } from './dictionaries/dictionaries.ts';
+import type { KeyChange } from './dictionaries/keys.ts';
 import { ShallowRepositoryFound } from './errors/errors.ts';
-import { createPathResolver } from './files/paths.ts';
+import { createPathResolver, describePattern } from './files/paths.ts';
 import type { PathResolver } from './files/types.ts';
+import { cloneRepository } from './git/clone.ts';
+import { LunariaGitInstance } from './git/git.ts';
+import { createGitHostingLinks } from './git/links.ts';
+import type { SourceChanges } from './git/types.ts';
 import { runSetupHook } from './integrations/integrations.ts';
 import { createLogger } from './logger/logger.ts';
 import type { LunariaLogger } from './logger/types.ts';
-import { readSourceChanges } from './status/changes.ts';
-import { cloneRepository } from './status/clone.ts';
-import { LunariaGitInstance } from './status/git.ts';
-import type { KeyChange } from './status/keys.ts';
 import { fsPath, readFileStatus } from './status/status.ts';
-import type { LunariaStatus, SourceChanges, StatusEntry } from './status/types.ts';
+import type { LunariaStatus, StatusEntry } from './status/types.ts';
 import type { LunariaOpts } from './types.ts';
-import { createGitHostingLinks, readTextFile } from './utils/utils.ts';
 
 export type * from './config/types.ts';
 export { type HtmlContent, html } from './dashboard/html.ts';
@@ -40,6 +40,7 @@ export type {
 } from './dashboard/types.ts';
 export type * from './dictionaries/types.ts';
 export type * from './files/types.ts';
+export type * from './git/types.ts';
 export type { LunariaIntegration } from './integrations/types.ts';
 export type { LunariaLogger } from './logger/types.ts';
 export type * from './status/types.ts';
@@ -60,18 +61,12 @@ export class Lunaria {
 		this.#logger = logger;
 	}
 
-	/** Returns an array with the source path of every tracked file. */
+	/** Returns an array of the source path of all tracked files. */
 	async getSourcePaths() {
 		const sourcePaths: string[] = [];
 
 		for (const { include, exclude, pattern } of this.config.files) {
-			this.#logger.debug(
-				`Processing files with pattern: ${
-					typeof pattern === 'string'
-						? pattern
-						: `${pattern.source} (source) - ${pattern.locales} (locales)`
-				}`,
-			);
+			this.#logger.debug(`Processing files with pattern: ${describePattern(pattern)}`);
 
 			const { isSourcePath } = this.getPathResolver(pattern);
 			const paths = await glob(include, {
@@ -83,12 +78,10 @@ export class Lunaria {
 			const filteredOutPaths = paths.filter((path) => !isSourcePath(path));
 
 			if (filteredOutPaths.length > 0) {
+				const list = filteredOutPaths.map((path) => `\n- ${path}`).join('');
+
 				this.#logger.warn(
-					`The following paths were filtered out by not matching the source pattern: ${filteredOutPaths
-						.map((path) => `\n- ${path}`)
-						.join(
-							'',
-						)}\n\nVerify if your \`files\`'s \`pattern\`, \`include\`, and \`exclude\` are correctly set.`,
+					`The following paths were filtered out by not matching the source pattern: ${list}\n\nVerify if your \`files\`'s \`pattern\`, \`include\`, and \`exclude\` are correctly set.`,
 				);
 			}
 
@@ -97,18 +90,17 @@ export class Lunaria {
 			);
 		}
 
-		// More than one entry can match a file.
+		// A file can match more than one entry.
 		return [...new Set(sourcePaths)];
 	}
 
+	/** Returns the status of all tracked files. */
 	async getFullStatus(): Promise<LunariaStatus> {
 		const sourcePaths = await this.getSourcePaths();
 
-		// Checked once for all the files, since each check starts a process.
 		await this.git.refreshHistory();
 
-		// Kept in source path order, so the status is stable between builds. Ten files at a time,
-		// since all at once can open more files than the system allows a process.
+		// Reading all files at once can exceed the system's limit.
 		const entries = new Array<StatusEntry | undefined>(sourcePaths.length);
 		const paths = sourcePaths.entries();
 
@@ -122,8 +114,8 @@ export class Lunaria {
 	}
 
 	/**
-	 * Takes the path of a source or a localization. Returns `undefined` when no `files` entry matches
-	 * it, or when its source is missing, not localizable or not committed.
+	 * Returns the status of a file from its source or localized path, or `undefined` if it isn't
+	 * tracked.
 	 */
 	async getFileStatus(path: string) {
 		await this.git.refreshHistory();
@@ -131,21 +123,20 @@ export class Lunaria {
 		return this.#getFileStatus(path);
 	}
 
-	/**
-	 * Returns how the source of a file changed since each localization was last updated, by `lang`.
-	 * Takes an entry from `getFullStatus()` or `getFileStatus()`, not one read from `status.json`.
-	 */
+	/** Returns the source changes since each localization was last updated, by `lang`. */
 	getSourceChanges(entry: StatusEntry): Promise<Record<string, SourceChanges | undefined>> {
 		const cached = this.#sourceChanges.get(entry);
 		if (cached) return cached;
 
-		const changes = readSourceChanges(this.git, entry);
+		const changes = import('./git/changes.ts').then(({ readSourceChanges }) =>
+			readSourceChanges(this.git, entry),
+		);
 		this.#sourceChanges.set(entry, changes);
 		return changes;
 	}
 
 	/**
-	 * The last change to the source text of each key of a dictionary, by key as JSON.
+	 * Returns the last change to each key's source text.
 	 * @internal
 	 */
 	getKeyChanges(entry: StatusEntry) {
@@ -168,8 +159,7 @@ export class Lunaria {
 		return this.config.files.find((file) => {
 			const { isSourcePath, isLocalesPath, toPath } = this.getPathResolver(file.pattern);
 
-			// A pattern can match only part of a path, so we also check its source path against `include`
-			// and `exclude`.
+			// The pattern can match files left out by `include` and `exclude`.
 			try {
 				if (!isSourcePath(path) && !isLocalesPath(path)) return false;
 
@@ -183,25 +173,17 @@ export class Lunaria {
 		});
 	}
 
+	/** Returns functions that create links to the repository, e.g. `source()` and `history()`. */
 	gitHostingLinks() {
 		return createGitHostingLinks(this.config.repository);
 	}
 
-	/**
-	 * Returns a dictionary file's keys and texts in file order, read from disk unless `contents` is
-	 * given, for example from an earlier commit.
-	 * @internal
-	 */
-	async getDictionaryKeys(path: string, contents?: string) {
+	/** @internal */
+	async getDictionaryKeys(path: string, contents: string) {
 		const entry = this.findFilesEntry(path);
-		const filePath = fsPath(this, path);
 
 		return getDictionaryKeys(
-			await readDictionary(
-				filePath,
-				contents ?? (await readTextFile(filePath)),
-				this.config.dictionary.formats,
-			),
+			await readDictionary(fsPath(this, path), contents, this.config.dictionary.formats),
 			entry?.type === 'dictionary' ? entry.optionalKeys : undefined,
 		);
 	}
@@ -214,6 +196,7 @@ export class Lunaria {
 	}
 }
 
+/** Creates a Lunaria instance from your configuration. */
 export async function createLunaria(opts?: LunariaOpts) {
 	const logger = createLogger({ level: opts?.logLevel ?? 'info', label: 'lunaria' });
 
@@ -227,12 +210,11 @@ export async function createLunaria(opts?: LunariaOpts) {
 	if (config.external) {
 		await cloneRepository(git, config, logger);
 	} else {
-		// Shallow clones don't have the commit history we need. We don't unshallow them, since some
-		// hosting platforms don't allow it.
+		// Some hosting platforms don't allow fetching the rest of the history.
 		if (await git.isShallowRepository()) throw new Error(ShallowRepositoryFound);
 
-		// Netlify and Vercel clone without the contents of files.
-		const platform = process.env.NETLIFY ? 'Netlify' : process.env.VERCEL ? 'Vercel' : undefined;
+		// Netlify and Vercel clone without the file contents.
+		const platform = ['Netlify', 'Vercel'].find((name) => process.env[name.toUpperCase()]);
 		if (platform) {
 			logger.info(`${platform} deployment detected. Missing blobs will be fetched.`);
 			await git.run(['fetch', '--refetch', '--no-filter']);

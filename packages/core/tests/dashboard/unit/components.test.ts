@@ -12,8 +12,8 @@ import type {
 	DashboardSlots,
 	DashboardUserOptions,
 } from '../../../src/dashboard/types.ts';
-import { diffSource } from '../../../src/status/diff.ts';
-import { createGitHostingLinks } from '../../../src/utils/utils.ts';
+import { diffSource } from '../../../src/git/changes.ts';
+import { createGitHostingLinks } from '../../../src/git/links.ts';
 import { makeConfig, makeEntry } from '../fixtures.ts';
 
 describe('Dashboard slots and overrides', () => {
@@ -54,7 +54,7 @@ describe('Dashboard slots and overrides', () => {
 		status: 'up-to-date' as const,
 	};
 
-	// Frozen, as `readKeys()` makes them.
+	// `readKeys()` also freezes them.
 	const keys = [
 		undefined,
 		{
@@ -82,7 +82,7 @@ describe('Dashboard slots and overrides', () => {
 	if (!file || !dictionary) throw new Error('Expected the page of a file and of a dictionary.');
 
 	it('should hand out lists that a slot or an override cannot change', () => {
-		// A list that was sorted for one page would be out of order for every page after it.
+		// Pages share these lists.
 		for (const list of [
 			overview.locales,
 			overview.recentChanges,
@@ -131,7 +131,7 @@ describe('Dashboard slots and overrides', () => {
 			await render(file),
 			await render(dictionary),
 		]) {
-			// Outside of a `<bdi>`, `src/` reads as `/src` in a right-to-left dashboard.
+			// Without `<bdi>`, right-to-left pages show `/src`.
 			assert.match(page, /<bdi>src\//);
 			assert.doesNotMatch(
 				page,
@@ -250,7 +250,7 @@ describe('Dashboard slots and overrides', () => {
 				/`banner` slot.*`ja\/index\.html`.*boom/,
 			);
 
-			// Also when a promise in a returned list rejects after the slot returns.
+			// Promises in a list can also fail.
 			await assert.rejects(
 				render(locale, {
 					slots: { banner: () => ['Hi', Promise.reject(new Error('later boom'))] },
@@ -308,7 +308,6 @@ describe('Dashboard slots and overrides', () => {
 
 				assert.equal(seen.length, 1, name);
 				assert.equal(seen[0]?.page, page, name);
-				// Returning the default gives the same page as no override.
 				assert.ok(wrapped.includes(written), name);
 				assert.equal(
 					wrapped.replace(`<!--before ${name}-->`, '').replace(`<!--after ${name}-->`, ''),

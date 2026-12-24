@@ -1,11 +1,8 @@
 /**
  * The attributes of HTML and SVG elements, for the JSX of `@lunariajs/core/jsx-runtime`.
  *
- * A copy of `astro-jsx.d.ts` of Astro v7.4.7, without what only Astro knows of, like its
- * directives, and without style objects, as style is written as text in HTML. Text can also be
- * the result of `html`, an attribute that is not listed is taken as it is, and `unknown` stands
- * where Astro had `any`. Astro adapted it from the definitions of React and of
- * babel-plugin-react-html-attrs on DefinitelyTyped.
+ * Adapted from Astro v7.4.7, without its directives and style objects. Astro adapted it from the
+ * definitions of React and babel-plugin-react-html-attrs on DefinitelyTyped.
  *
  * Based on https://github.com/withastro/astro/blob/astro%407.4.7/packages/astro/astro-jsx.d.ts
  *
@@ -1060,14 +1057,16 @@ export interface VideoHTMLAttributes extends MediaHTMLAttributes {
 	disablepictureinpicture?: boolean | string | RawHtml | undefined | null;
 }
 
-// this list is "complete" in that it contains every SVG attribute
-// that React supports, but the types can be improved.
-// Full list here: https://facebook.github.io/react/docs/dom-elements.html
-//
-// The three broad type categories are (in order of restrictiveness):
-//   - "number | string"
-//   - "string"
-//   - union of string literals
+/*
+ * this list is "complete" in that it contains every SVG attribute
+ * that React supports, but the types can be improved.
+ * Full list here: https://facebook.github.io/react/docs/dom-elements.html
+ *
+ * The three broad type categories are (in order of restrictiveness):
+ *   - "number | string"
+ *   - "string"
+ *   - union of string literals
+ */
 export interface SVGAttributes extends AriaAttributes, DOMAttributes {
 	/** An attribute that is not listed here, which is written as it is. */
 	[attribute: string]: unknown;

@@ -1,7 +1,4 @@
-/**
- * Entries are mostly separated by blank lines, but a comment, a context or a message after a
- * translation also starts the next one. Lines are counted from 0.
- */
+/** Entries don't always have a blank line between them. Lines start from 0. */
 export function readEntries(contents: string) {
 	const entries: {
 		comments: { at: number; text: string }[];
@@ -11,12 +8,12 @@ export function readEntries(contents: string) {
 	let entry: (typeof entries)[number] | undefined;
 	let field: string[] | undefined;
 
-	// Trimming also takes out the carriage returns of Windows line endings.
+	// Also removes Windows line endings.
 	for (const [index, line] of contents
 		.split('\n')
 		.map((line) => line.trim())
 		.entries()) {
-		// Only the lines of fields start with "m". The others skip the pattern, which is slow.
+		// Only fields start with "m", and the pattern is slow.
 		const name = line.startsWith('m')
 			? /^(msgctxt|msgid|msgid_plural|msgstr(?:\[\d+\])?)\s+"/.exec(line)?.[1]
 			: undefined;
@@ -52,7 +49,7 @@ export function readEntries(contents: string) {
 	return entries;
 }
 
-/** Escaped bytes, like `\303\251`, are read together as UTF-8. */
+/** Escaped bytes are read together as UTF-8, e.g. `\303\251`. */
 export function fieldText(field: { lines: string[] } | undefined) {
 	if (!field) return undefined;
 

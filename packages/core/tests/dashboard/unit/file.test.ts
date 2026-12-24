@@ -2,7 +2,7 @@ import { strict as assert } from 'node:assert';
 import { describe, it } from 'node:test';
 import type { readHistory } from '../../../src/dashboard/data/pages.ts';
 import { DashboardOptionsSchema } from '../../../src/dashboard/schema.ts';
-import { diffSource } from '../../../src/status/diff.ts';
+import { diffSource } from '../../../src/git/changes.ts';
 import type { StatusEntry } from '../../../src/status/types.ts';
 import { filePage, links, makeConfig, makeEntry } from '../fixtures.ts';
 
@@ -44,7 +44,7 @@ describe('File page', () => {
 					changes: {
 						ja: history && {
 							...history,
-							// The history compares the source with what it was, once for all the locales.
+							// Locales share the diff.
 							diff:
 								history.base === undefined
 									? undefined
@@ -95,7 +95,7 @@ describe('File page', () => {
 	it('should show the whole source with the lines added and removed', () => {
 		const page = outdated();
 
-		// One element per line, numbered by the stylesheet, as a long file has thousands.
+		// Files can have thousands of lines, so each one is a single element.
 		assert.ok(
 			page.includes(
 				'tabindex="0"><div>Intro</div><div></div><div class="ln-del"><span class="ln-sr">Removed: </span>Add a `locales` <span class="ln-hl-del">object</span>.</div><div class="ln-add"><span class="ln-sr">Added: </span>Add a `locales` <span class="ln-hl-add">array</span>.</div><div>&lt;Steps&gt;</div></div>',
@@ -120,7 +120,7 @@ describe('File page', () => {
 	it('should let the keyboard reach the parts that scroll on their own', () => {
 		const page = outdated();
 
-		// Not every browser puts a scrolling region in the Tab order.
+		// Some browsers don't focus scrollable elements.
 		assert.ok(page.includes('<span class="ln-h3" id="source-h" lang="en">English</span>'));
 		assert.ok(
 			page.includes(
@@ -162,7 +162,7 @@ describe('File page', () => {
 			page,
 			/<textarea id="tr-editor" class="ln-textarea" lang="ja" dir="ltr"[^>]*>\n導入\n&lt;\/textarea&gt;\n<\/textarea>/,
 		);
-		// The draft is named by the file it edits, as another project can be on the same domain.
+		// Projects on the same domain share the storage.
 		assert.ok(
 			page.includes(
 				'data-draft-file="https://example.com/edit/src/content/ja/guides/&lt;i18n&gt;.mdx"',
@@ -172,7 +172,7 @@ describe('File page', () => {
 			page.includes('data-url="https://example.com/edit/src/content/ja/guides/&lt;i18n&gt;.mdx"'),
 		);
 		assert.ok(page.includes('>Edit the localization to propose changes.</span>'));
-		// The script shows it for a draft started from another version of the file.
+		// The script shows this if the file changed after the draft.
 		assert.match(
 			page,
 			/<span class="ln-warn" style="display:none" data-stale>.*?This file changed since your draft was saved\./,
@@ -202,10 +202,11 @@ describe('File page', () => {
 	});
 
 	it('should not say the source changed for a file outdated with no source changes since', () => {
-		// Like a dictionary whose keys changed before its last update, which left them as they were.
 		const page = render('outdated', { commits: [], base: undefined });
 
-		assert.ok(page.includes('Last updated on Aug 17, 2026, with keys left to update.'));
+		assert.ok(page.includes('Last updated on Aug 17, 2026.'));
+		// Only dictionaries have keys.
+		assert.ok(!page.includes('keys left'));
 		assert.ok(!page.includes('behind'));
 	});
 
@@ -216,7 +217,7 @@ describe('File page', () => {
 		assert.ok(page.includes('Source added on Mar 4, 2025, not localized yet.'));
 		assert.doesNotMatch(page, /Localization on GitHub/);
 		assert.match(page, /<textarea[^>]* data-from-source="newline">\n<\/textarea>/);
-		// The name of its draft stays the same once the file is created.
+		// The draft keeps its name after the file is created.
 		assert.ok(
 			page.includes(
 				'data-draft-file="https://example.com/edit/src/content/ja/guides/&lt;i18n&gt;.mdx" data-url="https://example.com/new?filename=src/content/ja/guides/&lt;i18n&gt;.mdx" data-new data-prefill',

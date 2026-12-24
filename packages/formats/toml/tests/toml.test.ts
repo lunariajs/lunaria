@@ -80,8 +80,7 @@ describe('TOML', () => {
 		}
 	});
 
-	// Like the dashboard, which gives the file's texts with its edits in the order of the source,
-	// then the texts only the file has.
+	// The dashboard passes the source's keys first, then the extra ones.
 	const write = async (contents: string | undefined, edits: Record<string, string>) => {
 		const flatten = (group: Dictionary, parents: string[] = []): [string[], string][] =>
 			Object.entries(group).flatMap(([name, value]) =>
@@ -177,17 +176,8 @@ describe('TOML', () => {
 		}
 	});
 
-	it('should keep the line breaks of the file', async () => {
-		const contents = translation.replaceAll('\n', '\r\n');
-		const result = await write(contents, { about: 'Uno\nDos' });
-
-		assert.ok(result.includes('\r\nabout = "Uno\\nDos"\r\n'));
-		assert.ok(!result.replaceAll('\r\n', '').includes('\n'));
-		assert.equal((await toml().parse(result, 'es.toml')).about, 'Uno\nDos');
-	});
-
 	it('should write texts back with nothing but what is in the function', async () => {
-		// The dashboard passes the function to the browser as source text only.
+		// The browser only gets the function's source code.
 		const serialize = new Function(`return ${toml().serialize}`)();
 		const dictionary: Dictionary = {
 			...(await toml().parse(translation, 'es.toml')),

@@ -45,7 +45,7 @@ describe('Draft', () => {
 			),
 			1,
 		);
-		// The source is read once, for every draft after it.
+		// The source is only read once.
 		assert.equal(count(''), 0);
 		assert.equal(count(source), 3);
 	});
@@ -67,7 +67,7 @@ describe('Dictionary draft', () => {
 
 		assert.deepEqual(nestTexts([edited, old]), { nav: { home: 'Início' } });
 		assert.deepEqual(nestTexts([old, edited]), { nav: 'Navegação' });
-		// Names that every object has are free.
+		// Inherited names are valid keys.
 		assert.deepEqual(nestTexts([{ key: ['constructor'], text: 'Construtor' }]), {
 			constructor: 'Construtor',
 		});

@@ -6,7 +6,7 @@ export const json: DictionaryFormat = {
 	parse: (contents) => {
 		const dictionary = JSON.parse(contents);
 
-		// `$schema` is for editors, not a text to localize.
+		// `$schema` is only for editors.
 		if (typeof dictionary === 'object' && dictionary !== null) delete dictionary.$schema;
 
 		return dictionary;

@@ -23,7 +23,7 @@ export function help(cli: { commands: Command[]; options: Option[] }, name?: str
 }
 
 function table(rows: Option[], width: number) {
-	// Descriptions go below the names in a narrow terminal.
+	// Narrow terminals show the descriptions below the names.
 	return rows.map(({ name, description }) =>
 		process.stdout.columns < 60
 			? `    ${name}\n      ${style('dim', description)}`

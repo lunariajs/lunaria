@@ -104,7 +104,7 @@ function color(format: Parameters<typeof styleText>[0], text: string) {
 	return styleText(format, text, { validateStream: false });
 }
 
-/** Until the test ends. An undefined `hasColors` is like a pipe. */
+/** `hasColors` is `undefined` for piped output. */
 function setColors(t: TestContext, { hasColors, force }: { hasColors?: boolean; force?: string }) {
 	const { FORCE_COLOR } = process.env;
 	const streams = [process.stdout, process.stderr];

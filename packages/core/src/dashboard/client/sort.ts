@@ -5,7 +5,7 @@ export interface Sort {
 
 const textKeys = ['lang', 'path'];
 
-/** Sorts the rows of a table by its columns with `data-sort`, and keeps the sort in the URL. */
+/** Sorts a table by its headers and stores the sort in the URL. */
 export function setUpSort(
 	table: Element,
 	show: (sorted: (rows: HTMLElement[]) => HTMLElement[]) => void,
@@ -13,11 +13,10 @@ export function setUpSort(
 	const headers = [...table.querySelectorAll<HTMLElement>('[data-sort]')];
 
 	const apply = (sort: Sort) => {
+		const direction = sort.descending ? 'descending' : 'ascending';
+
 		for (const header of headers) {
-			header.setAttribute(
-				'aria-sort',
-				header.dataset.sort !== sort.key ? 'none' : sort.descending ? 'descending' : 'ascending',
-			);
+			header.setAttribute('aria-sort', header.dataset.sort === sort.key ? direction : 'none');
 		}
 
 		show((rows) => sortRows(rows, sort));
@@ -35,7 +34,7 @@ export function setUpSort(
 			const current = header.getAttribute('aria-sort');
 			const sort = {
 				key,
-				// Text sorts from A to Z first, numbers and dates from the largest.
+				// Text starts from A to Z, and numbers from the largest.
 				descending: current === 'none' ? !textKeys.includes(key) : current === 'ascending',
 			};
 

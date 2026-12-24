@@ -2,14 +2,18 @@ import { strict as assert } from 'node:assert';
 import { spawn, spawnSync } from 'node:child_process';
 import { once } from 'node:events';
 import { fileURLToPath } from 'node:url';
-import type { LunariaUserConfig } from '../src/config/types.ts';
-import type { CompleteLunariaUserConfig } from '../src/integrations/types.ts';
+import type { File, Locale, LunariaUserConfig } from '../src/config/types.ts';
 import type { LunariaStatus } from '../src/status/types.ts';
+
+export interface CompleteLunariaUserConfig extends LunariaUserConfig {
+	sourceLocale: Locale;
+	locales: Locale[];
+	files: File[];
+}
 
 const cliPath = fileURLToPath(new URL('../src/cli/index.ts', import.meta.url));
 
-// The CLI runs from source in processes of its own, which need tsx (Node can't load .tsx files)
-// and the tests' tsconfig.
+// The CLI runs from source, which needs tsx and the tests' tsconfig.
 process.env.NODE_OPTIONS = `${process.env.NODE_OPTIONS ?? ''} --import=${import.meta.resolve('tsx')}`;
 process.env.TSX_TSCONFIG_PATH = fileURLToPath(new URL('./tsconfig.json', import.meta.url));
 
@@ -55,13 +59,13 @@ export function runCli(
 
 export async function startPreview(cwd: string, port: string) {
 	const server = spawn(process.execPath, [cliPath, 'preview', '--port', port], { cwd });
-	// Listened for right away, since the server can exit before `stop()` is called.
+	// The server can exit before `stop()` is called.
 	const exited = once(server, 'exit');
 	let output = '';
 
 	return {
 		port: await new Promise<string>((resolve, reject) => {
-			// Read for as long as it runs, since the server stops once it can't write its next line.
+			// The server stops if its output isn't read.
 			server.stdout.on('data', (chunk) => {
 				output += chunk;
 				const [, openPort] = output.match(/localhost:(\d+)/) ?? [];

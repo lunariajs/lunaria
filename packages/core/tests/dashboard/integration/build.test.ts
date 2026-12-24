@@ -49,7 +49,7 @@ describe('Dashboard build', () => {
 		assert.ok(page.includes('>guides/a b.mdx</bdi></a>'));
 		assert.ok(page.includes('Add &lt;docs&gt;'));
 		assert.match(page, /from <span class="ln-mono">main@[0-9a-f]{7,}<\/span>/);
-		// The site works from any folder, since nothing points to the root of the server.
+		// Absolute links would break in a subfolder.
 		assert.doesNotMatch(page, /(href|src)="\//);
 
 		for (const asset of [
@@ -87,7 +87,7 @@ describe('Dashboard build', () => {
 			page.includes('<link rel="icon" href="_lunaria/favicon-0.svg" type="image/svg+xml">'),
 		);
 		assert.ok(existsSync(join(outDir, '_lunaria', 'favicon-0.svg')));
-		// GitHub Pages leaves out folders that start with an underscore without this file.
+		// GitHub Pages needs this to serve directories that start with an underscore.
 		assert.ok(existsSync(join(outDir, '.nojekyll')));
 
 		const locale = readFileSync(join(outDir, 'es', 'index.html'), 'utf8');
@@ -174,12 +174,11 @@ describe('Dashboard build', () => {
 		);
 		assert.ok(page.includes('<script type="module" src="_lunaria/matrix.js">'));
 		assert.doesNotMatch(page, /(href|src)="\//);
-		// Not even pages left by the previous build.
 		assert.ok(!existsSync(join(outDir, 'es')));
 	});
 
 	it('should build the slots and overrides of the configuration into its pages', () => {
-		// Core isn't installed in the project, so it's imported from its source.
+		// Core isn't installed in the project.
 		const core = JSON.stringify(new URL('../../../src/index.ts', import.meta.url).href);
 
 		const dashboard = (overrides: string) => `import { html } from ${core};
@@ -240,7 +239,7 @@ export default {
 		assert.match(failed.stderr, /editor/);
 		assert.match(failed.stderr, /No editor today/);
 
-		// Every page shares the status, so a part that reorders it fails the build.
+		// Pages share the status, so components can't change it.
 		repo.writeFile(
 			'lunaria.config.mjs',
 			dashboard(`footer: ({ status }) => String(status.reverse().length),`),
@@ -268,7 +267,7 @@ export default function Banner({ page }: DashboardContext) {
 `,
 		);
 
-		// Node can load an `.mjs` configuration itself, without Lunaria's JSX settings.
+		// Node.js can import `.mjs` files without Lunaria.
 		rmSync(join(project, 'lunaria.config.mjs'), { force: true });
 		repo.writeFile(
 			'lunaria.config.ts',
@@ -355,7 +354,7 @@ export default {
 				assert.equal(serialize({ dictionary: { hello: 'Adiós' }, source: '{}' }), written);
 			}
 
-			// A site's security policy can block it, and then none of the script would run.
+			// Sites can block these.
 			for (const script of readdirSync(join(outDir, '_lunaria'))) {
 				if (!script.endsWith('.js')) continue;
 				assert.doesNotMatch(readScript(script), /\beval\(|\bFunction\(/, script);
@@ -459,7 +458,6 @@ export default {
 
 			const lunaria = await createLunaria({ config: sampleValidConfig, logLevel: 'silent' });
 
-			// As a site putting the dashboard in its own output would.
 			const outDir = repo.getFilePath(join('site', 'dist', 'lunaria'));
 			await buildDashboard({ lunaria, status: await lunaria.getFullStatus(), outDir });
 

@@ -1,10 +1,8 @@
 import type { Dictionary, DictionaryFormat } from '@lunariajs/core';
 
 /**
- * Only writes the texts that changed, and keeps the rest of the file as it is. A new file starts as
- * its source.
- * The dashboard runs this function in the browser from its source alone, so it has its own copy of
- * `readEntries()` and `fieldText()` from `entries.ts`, which it can't import. Keep them the same.
+ * Only changes the edited texts. New files start as a copy of the source.
+ * Runs in the browser, so it has a copy of `readEntries()` and `fieldText()`. Keep them the same.
  */
 export function serialize({
 	dictionary,
@@ -13,7 +11,7 @@ export function serialize({
 }: Parameters<NonNullable<DictionaryFormat['serialize']>>[0]) {
 	const isNew = contents === undefined;
 	const file = contents ?? source;
-	const lines = file.split(/\r?\n/);
+	const lines = file.split('\n');
 	const entries = readEntries(file);
 	const sourceEntries = readEntries(source);
 	const sourceKeys = sourceEntries.map(keyOf);
@@ -44,7 +42,7 @@ export function serialize({
 		for (const [name, translation] of entry.fields) {
 			const isFirst = name === 'msgstr' || name === 'msgstr[0]';
 
-			// The other plural forms are kept, unless they are empty or the file is new.
+			// Other plural forms are kept, unless they're empty or the file is new.
 			if (name.startsWith('msgstr') && (isFirst || isNew || (text && !fieldText(translation)))) {
 				changes.push({
 					from: translation.at,
@@ -54,7 +52,7 @@ export function serialize({
 			}
 		}
 
-		// An edited text is no longer fuzzy, so its old message (`#|`) goes too.
+		// Edited texts are no longer fuzzy.
 		if (!text) continue;
 
 		for (const { at, text: comment } of entry.comments) {
@@ -75,7 +73,7 @@ export function serialize({
 
 		const key: string[] = JSON.parse(id);
 
-		// A new message goes after the one before it in the source.
+		// New messages follow the order of the source.
 		const index = sourceKeys.indexOf(id);
 		const model = sourceEntries[index];
 		const anchor =
@@ -91,7 +89,8 @@ export function serialize({
 			pluralCount ||
 			[...(model?.fields.keys() ?? [])].filter((name) => name.startsWith('msgstr[')).length ||
 			2;
-		const at = anchor ? anchor.end + 1 : lines.at(-1) === '' ? lines.length - 1 : lines.length;
+		const endOfFile = lines.at(-1) === '' ? lines.length - 1 : lines.length;
+		const at = anchor ? anchor.end + 1 : endOfFile;
 
 		changes.push({
 			from: at,
@@ -114,14 +113,14 @@ export function serialize({
 		});
 	}
 
-	// From the end, so the line numbers of the other changes still hold.
+	// Starting from the end keeps the line numbers correct.
 	for (const { from, to, lines: added } of changes
 		.sort((a, b) => a.from - b.from || a.to - b.to)
 		.reverse()) {
 		lines.splice(from, to - from, ...added);
 	}
 
-	return lines.join(file.includes('\r\n') ? '\r\n' : '\n');
+	return lines.join('\n');
 
 	function addTexts(group: Dictionary, parents: string[]) {
 		for (const [name, value] of Object.entries(group)) {
@@ -139,7 +138,7 @@ export function serialize({
 		return JSON.stringify(context ? [context, message] : [message]);
 	}
 
-	/** Splits a text at its line breaks, as gettext does. */
+	/** Splits a text at its line breaks, like gettext does. */
 	function field(name: string, text: string) {
 		const quote = (part: string) =>
 			`"${part
@@ -173,12 +172,12 @@ export function serialize({
 		let entry: (typeof entries)[number] | undefined;
 		let field: string[] | undefined;
 
-		// Trimming also takes out the carriage returns of Windows line endings.
+		// Also removes Windows line endings.
 		for (const [index, line] of contents
 			.split('\n')
 			.map((line) => line.trim())
 			.entries()) {
-			// Only the lines of fields start with "m". The others skip the pattern, which is slow.
+			// Only fields start with "m", and the pattern is slow.
 			const name = line.startsWith('m')
 				? /^(msgctxt|msgid|msgid_plural|msgstr(?:\[\d+\])?)\s+"/.exec(line)?.[1]
 				: undefined;

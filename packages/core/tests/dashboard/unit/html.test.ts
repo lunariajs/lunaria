@@ -20,7 +20,7 @@ describe('HTML template', () => {
 	});
 
 	it('should take the result of another copy of itself for what it is', async () => {
-		// A project can end up with two copies of the package, each with an `html` of its own.
+		// A project can have two copies of the package.
 		const copy: typeof import('../../../src/dashboard/html.ts') = await import(
 			new URL('../../../src/dashboard/html.ts?copy', import.meta.url).href
 		);

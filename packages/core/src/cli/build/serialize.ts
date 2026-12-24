@@ -1,6 +1,6 @@
-import type { LunariaStatus } from './types.ts';
+import type { LunariaStatus } from '../../status/types.ts';
 
-/** The status as written to `status.json`, without the contents of the files. */
+/** Returns the status without the file contents. */
 export function serializeStatus(status: LunariaStatus) {
 	return status.map(({ source, localizations, ...entry }) => {
 		const { contents: _sourceContents, ...serializedSource } = source;

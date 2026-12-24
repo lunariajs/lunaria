@@ -26,7 +26,7 @@ if (toolbar && table) {
 				const folderMatching = inFolder.filter((row) => matchesFilters(row.dataset, filters));
 				matching.push(...folderMatching);
 
-				// Folders with outdated files start open, and so do all of them with a status filter.
+				// Folders with outdated files start open, or all of them with a status filter.
 				const limit = folders.show(
 					name,
 					folderMatching.length,
@@ -38,7 +38,7 @@ if (toolbar && table) {
 				for (const row of inFolder) row.style.display = shown.has(row) ? '' : 'none';
 			}
 
-			// The pages of the files link back to this list, and to the files next to theirs in it.
+			// File pages use this list for their links.
 			try {
 				const files = matching.map((row) => {
 					const link = row.querySelector('a');

@@ -5,13 +5,13 @@ export function collapsePath(path: string, basesToHide: string[]) {
 	return basesToHide.reduce((collapsedPath, base) => collapsedPath.replace(base, ''), path);
 }
 
-/** The first folder of a path, or `.` for a file outside of one. */
+/** Returns the first folder of a path, or `.` if there's none. */
 export function topFolder(path: string) {
 	return path.includes('/') ? path.slice(0, path.indexOf('/')) : '.';
 }
 
 export function groupByFolder<File>(files: readonly File[], folderOf: (file: File) => string) {
-	// After a folder, loose files would read as part of it.
+	// Files without a folder come first.
 	return [...Map.groupBy(files, folderOf)].sort(
 		([a], [b]) => Number(b === '.') - Number(a === '.'),
 	);
@@ -27,10 +27,7 @@ export function rootLinks(pagePath: string, url?: string) {
 	return { root, home: root || './' };
 }
 
-/**
- * The page of a root `index.html` would replace the locale's, so it gets a `-file` suffix. Each
- * `..` becomes `_`, so that pages stay in the dashboard.
- */
+/** Keeps the page from replacing the locale's page or leaving the dashboard. */
 export function filePagePath(lang: string, sourcePath: string) {
 	const path = sourcePath.replaceAll('../', '_/');
 
@@ -45,20 +42,14 @@ export function pageHref(page: string, home: string) {
 	return path.replace(home.endsWith('/') ? /index\.html$/ : /\/?index\.html$/, '');
 }
 
-/**
- * Returns the link to a file's page from the root of the dashboard, like
- * `ja/src/content/docs/en/guide.mdx/`, or from its URL. The one-page layout has no such pages.
- */
+/** Returns the link to a file's page from the root of the dashboard, or from its URL. */
 export function getFilePageHref(lang: string, sourcePath: string, url?: string) {
 	const { root, home } = rootLinks('index.html', url);
 
 	return root + pageHref(filePagePath(lang, sourcePath), home);
 }
 
-/**
- * Names a file by the pattern of its paths, like `ui/{lang}.json` for `ui/en.json` and
- * `ui/ja.json`.
- */
+/** Returns the pattern of a dictionary's paths, e.g. `ui/{lang}.json`. */
 export function patternName(sourcePath: string, localizationPaths: string[]) {
 	if (localizationPaths.every((path) => path === sourcePath)) return sourcePath;
 
@@ -75,14 +66,14 @@ export function patternName(sourcePath: string, localizationPaths: string[]) {
 		end++;
 	}
 
-	// Widen to whole words, for locales that start or end alike, like `en` and `es`.
+	// Locales can share letters, like `en` and `es`.
 	while (/[\p{L}\p{N}]/u.test(sourcePath[start - 1] ?? '')) start--;
 	while (end > 0 && /[\p{L}\p{N}]/u.test(sourcePath.at(-end) ?? '')) end--;
 
 	return `${sourcePath.slice(0, start)}{lang}${sourcePath.slice(sourcePath.length - end)}`;
 }
 
-/** `theme` is a suffix for file names, and `file` is empty when the logo is a URL. */
+/** `theme` is a file name suffix, and `file` is empty for URLs. */
 export function logoImages(logo: DashboardOptions['logo']) {
 	const images = logo?.src
 		? [{ theme: '', src: logo.src }]

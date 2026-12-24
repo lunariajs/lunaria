@@ -17,7 +17,6 @@ export function ActionBar({
 	links: PartContext['links'];
 	hosting: string;
 	localization: StatusLocalizationEntry;
-	/** Whether the new-file form takes its text from the URL. */
 	prefills: boolean;
 	hint: keyof Texts;
 	blocked: keyof Texts;
@@ -29,7 +28,7 @@ export function ActionBar({
 	return (
 		<div
 			class="ln-actionbar ln-idle"
-			// The draft's name in storage, which other projects on the same domain share.
+			// Projects on the same domain share the storage.
 			data-draft-file={links.edit(localization.path)}
 			data-url={url}
 			data-new={isNew}

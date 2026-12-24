@@ -7,7 +7,7 @@ updates:
     directory: /
     schedule:
       interval: monthly
-    # Wait a week: a compromised release is usually pulled by then.
+    # Compromised releases are usually removed within a week.
     cooldown:
       default-days: 7
 

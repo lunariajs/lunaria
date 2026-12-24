@@ -134,7 +134,6 @@ describe('Path resolver', () => {
 		assert.equal(isSourcePath('docs/ES/intro.md'), true);
 		assert.equal(toPath('docs/ES/intro.md', 'es'), 'docs/es/ES/intro.md');
 
-		// The same goes for the static parts of the pattern.
 		assert.equal(isSourcePath('DOCS/intro.md'), false);
 		assert.equal(isLocalesPath('DOCS/es/intro.md'), false);
 		assert.throws(() => toPath('DOCS/es/intro.md', 'en'));
@@ -204,7 +203,6 @@ describe('Path resolver', () => {
 			},
 		);
 
-		// Errors caused by a placeholder point to its start.
 		assert.throws(
 			() => createPathResolver('docs/@lang/a-@path+', sourceLocale, locales),
 			(error: Error) => {
@@ -359,7 +357,6 @@ describe('Path resolver', () => {
 		assert.equal(tagResolver.toPath('src/i18n/en-US.yml', 'zh-cn'), 'src/i18n/zh-CN.yml');
 		assert.equal(tagResolver.toPath('src/i18n/zh-CN.yml', 'en'), 'src/i18n/en-US.yml');
 
-		// The shorter placeholders keep working alongside the longer ones.
 		const mixedResolver = createPathResolver(
 			'@pathPrefix/@lang/@langTag/@path',
 			sourceLocale,

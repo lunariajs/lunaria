@@ -6,8 +6,7 @@ import { sep } from 'node:path';
 import { describe, it } from 'node:test';
 import { type makeTestRepo, withTestRepo } from '../../../../test-utils/index.ts';
 import { createLunaria } from '../../src/index.ts';
-import type { CompleteLunariaUserConfig } from '../../src/integrations/types.ts';
-import { sampleValidConfig } from '../utils.ts';
+import { type CompleteLunariaUserConfig, sampleValidConfig } from '../utils.ts';
 
 describe('History', () => {
 	const config = {
@@ -21,7 +20,6 @@ describe('History', () => {
 		],
 	} satisfies CompleteLunariaUserConfig;
 
-	// What `git log --follow` reports for a file, to compare against.
 	const followed = (repo: ReturnType<typeof makeTestRepo>, path: string) =>
 		repo
 			.runInRepo('git', ['log', '--follow', '--format=%H', '--', path])
@@ -54,7 +52,7 @@ describe('History', () => {
 			assert.equal(status[0]?.source.git.latestCommit.message, 'change a page');
 			assert.equal(status[0]?.localizations[0]?.status, 'outdated');
 			assert.equal(status[1]?.localizations[0]?.status, 'up-to-date');
-			// Git runs for `HEAD`, the prefix, the commit count and one log, not once per file.
+			// Git shouldn't run for each file.
 			assert.deepEqual(commands.sort(), ['log', 'rev-list', 'rev-parse', 'rev-parse']);
 		});
 	});
@@ -79,7 +77,6 @@ describe('History', () => {
 				);
 			}
 
-			// Each commit says the same as when it is read for one file, here since the first one.
 			assert.deepEqual(
 				(await lunaria.git.getFileCommits('docs/en/guide.md')).slice(0, 1),
 				await lunaria.git.getFileCommits('docs/en/guide.md', first),
@@ -97,7 +94,7 @@ describe('History', () => {
 			repo.writeFile('docs/en/guide.md', '# Guide\n');
 			repo.commitAllChanges('add the guide', '2024-01-01');
 
-			// A log split on these characters would lose this commit, and could gain a made-up one.
+			// These characters could split the log and add a fake commit.
 			const message = `change it\x1e${'0'.repeat(40)}\x1f2030-01-01\x1fMe\x1fme@example.com\x1f\x1fmade up`;
 			repo.runInRepo('git', ['config', 'user.name', 'lunaria\x1ftest']);
 			repo.writeFile('docs/en/guide.md', '# Guide, changed\n');
@@ -129,7 +126,6 @@ describe('History', () => {
 			repo.writeFile('docs/en/new.md', '# Guide\n\nOne.\nTwo.\nThree.\nFour.\nFive.\nSix.\n');
 			repo.commitAllChanges('rename the guide', '2024-03-01');
 
-			// A file that takes the old name later is another file.
 			repo.writeFile('docs/en/old.md', '# Something else entirely\n');
 			repo.commitAllChanges('reuse the name', '2024-04-01');
 
@@ -212,7 +208,7 @@ describe('History', () => {
 			repo.writeFile('site/docs/en/guide.md', '# Guide\n');
 			repo.writeFile('site/docs/es/guide.md', '# Guía\n');
 			repo.commitAllChanges('add the guide', '2024-01-01');
-			// Leaves the first commit without files, and names files from the current directory.
+			// These hide the first commit's files and change the paths.
 			repo.runInRepo('git', ['config', 'log.showRoot', 'false']);
 			repo.runInRepo('git', ['config', 'diff.relative', 'true']);
 			process.chdir('site');
@@ -232,7 +228,7 @@ describe('History', () => {
 			repo.writeFile('site/package.json', '{}\n');
 			repo.commitAllChanges('add the files', '2024-01-01');
 
-			// The docs move into the directory Lunaria runs in, and bring their history along.
+			// The docs keep their history after moving.
 			repo.runInRepo('git', ['mv', 'docs', 'site/docs']);
 			repo.commitAllChanges('move the docs', '2024-02-01');
 
@@ -250,7 +246,7 @@ describe('History', () => {
 					(await lunaria.git.getFileCommits('../shared/en/ui.json')).map(({ message }) => message),
 					['add the files'],
 				);
-				// Their contents at a commit are looked up from that directory too.
+				// The contents use the same paths.
 				assert.deepEqual(
 					await Promise.all(
 						['docs/en/guide.md', '../shared/en/ui.json'].map((path) =>
@@ -286,7 +282,7 @@ describe('History', () => {
 
 			const lunaria = await createLunaria({ config, logLevel: 'silent' });
 
-			// Without `-B`, the path keeps its history, and the file moved away starts anew.
+			// Without `-B`, the history stays with the path.
 			assert.deepEqual(
 				(await lunaria.git.getFileCommits('docs/en/getting-started.md')).map(
 					({ message }) => message,
@@ -316,7 +312,7 @@ describe('History', () => {
 
 			const lunaria = await createLunaria({ config, logLevel: 'silent' });
 
-			// The rewritten file keeps the history of its path, like any change, and its copy starts anew.
+			// The history stays with the path, not the copy.
 			for (const path of ['docs/en/guide.md', 'docs/en/other.md']) {
 				assert.deepEqual(
 					(await lunaria.git.getFileCommits(path)).map(({ message }) => message),
@@ -339,7 +335,7 @@ describe('History', () => {
 			repo.writeFile('docs/en/guide.md', '# Guide\n\nOne.\nTwo.\nThree.\nFour.\nFive.\n');
 			repo.commitAllChanges('extend the guide', '2024-02-01');
 
-			// A localization that starts as a copy of its source is not the source.
+			// Localizations can start as a copy of the source.
 			repo.writeFile('docs/es/guide.md', '# Guide\n\nOne.\nTwo.\nThree.\nFour.\nFive.\n');
 			repo.commitAllChanges('add the localization', '2024-03-01');
 
@@ -454,7 +450,7 @@ describe('History', () => {
 				const output = await run.call(lunaria.git, args);
 
 				commands.push(args);
-				// A commit made while the history is being read.
+				// Someone commits while the history is read.
 				if (commands.length === 1) {
 					repo.writeFile('docs/en/guide.md', '# Guide, changed again\n');
 					repo.commitAllChanges('change the guide again', '2024-03-01');
@@ -467,7 +463,7 @@ describe('History', () => {
 				(await lunaria.git.getFileCommits('docs/en/guide.md')).map(({ message }) => message),
 				['change the guide', 'add the guide'],
 			);
-			// Only a range given from outside needs `--end-of-options`, which Git has since 2.24.
+			// `--end-of-options` requires Git 2.24.
 			assert.ok(commands.every((args) => !args.includes('--end-of-options')));
 		});
 	});
@@ -517,7 +513,7 @@ describe('History', () => {
 				assert.equal((await lunaria.git.getFileCommits('docs\\en\\guide.md')).length, 1);
 			}
 
-			// Every call shares the commits, so they're frozen.
+			// Calls share the commits.
 			const commits = await lunaria.git.getFileCommits('docs/en/guide.md');
 			const [commit] = commits;
 			assert.ok(commit);
@@ -539,7 +535,7 @@ describe('History', () => {
 
 			const lunaria = await createLunaria({ config, logLevel: 'silent' });
 
-			// As an option, this would have Git write its output to a file.
+			// Git would write its output to a file.
 			await assert.rejects(
 				lunaria.git.getFileCommits('docs/en/guide.md', '--output=leaked', 'txt'),
 			);
@@ -549,7 +545,6 @@ describe('History', () => {
 
 	it('should read a long history in parts, as one', async () => {
 		await withTestRepo(async (repo) => {
-			// Too many commits to make one by one. Each one changes one of three pages.
 			const imported = spawnSync('git', ['fast-import', '--quiet'], {
 				cwd: repo.getRepoPath(),
 				input: Array.from({ length: 1200 }, (_, index) => {
@@ -592,7 +587,7 @@ describe('History', () => {
 				);
 			}
 
-			// One part per 500 commits, up to the processor count.
+			// One process for every 500 commits.
 			assert.equal(logs, Math.min(3, availableParallelism()));
 		});
 	});

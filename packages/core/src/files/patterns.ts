@@ -17,7 +17,6 @@ interface Key {
 
 type Token = string | Key;
 
-/** Repeated parameters have a list of values. */
 type Params = Record<string | number, string | string[]>;
 
 export class PatternError extends TypeError {
@@ -38,11 +37,19 @@ interface LexToken {
 	value: string;
 }
 
+const singleCharTokens: Record<string, LexToken['type']> = {
+	'*': 'MODIFIER',
+	'+': 'MODIFIER',
+	'?': 'MODIFIER',
+	'{': 'OPEN',
+	'}': 'CLOSE',
+};
+
 export function escapeString(str: string) {
 	return str.replace(/([.+*?=^!:${}()[\]|/\\])/g, '\\$1');
 }
 
-/** Named groups count as capturing. */
+/** Named groups are also capturing. */
 function groupKind(str: string, index: number): 'capturing' | 'lookbehind' | 'other' {
 	if (str.charAt(index + 1) !== '?') return 'capturing';
 	if (str.charAt(index + 2) !== '<') return 'other';
@@ -57,14 +64,7 @@ function lexer(str: string): LexToken[] {
 	while (i < str.length) {
 		const char = str.charAt(i);
 
-		const type = '*+?'.includes(char)
-			? 'MODIFIER'
-			: char === '{'
-				? 'OPEN'
-				: char === '}'
-					? 'CLOSE'
-					: undefined;
-
+		const type = singleCharTokens[char];
 		if (type) {
 			tokens.push({ type, index: i, value: char });
 			i++;

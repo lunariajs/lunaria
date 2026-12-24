@@ -181,7 +181,7 @@ describe('Dictionary page', () => {
 			{ config: makeConfig({ sourceLocale: { label: 'Arabic', lang: 'ar' } }) },
 		);
 
-		// Its first letter can be the one of a placeholder, so it can't tell the direction.
+		// The first letter can be from a placeholder.
 		assert.ok(page.includes('<s dir="rtl">{count} file</s>'));
 		assert.ok(page.includes('<bdi dir="rtl"><bdi class="ln-ph">{count}</bdi> files</bdi>'));
 	});
@@ -193,7 +193,7 @@ describe('Dictionary page', () => {
 			key('search.cancel', 'Cancel', 'missing'),
 		]);
 
-		// After a group, an ungrouped key would read as part of it.
+		// Keys without a group come first.
 		assert.ok(page.indexOf('data-path="title docs"') < page.indexOf('class="ln-kg"><bdi>search<'));
 		assert.ok(page.indexOf('class="ln-kg"><bdi>search<') < page.indexOf('data-path="search.label'));
 	});
@@ -282,7 +282,7 @@ describe('Dictionary page', () => {
 			),
 		);
 		assert.ok(page.includes('data-file="src/i18n/ja/ui.json"'));
-		// The file is embedded as JSON, with `<` escaped so it can't end the script.
+		// An unescaped `<` could close the script.
 		assert.ok(
 			page.includes(
 				'<script type="application/json" id="ln-dictionary">"{\\n\\t\\"a\\": \\"\\u003c/script>\\"\\n}\\n"</script>',
@@ -300,7 +300,7 @@ describe('Dictionary page', () => {
 				extraTexts: [{ key: ['b'], text: '<b>' }],
 			});
 
-			// The file's line breaks are the browser's, which keeps the code around the texts the same.
+			// Browsers always use `\n`.
 			assert.ok(
 				page.includes(
 					'<script type="application/json" id="ln-dictionary">"export default { a: \'\\u003c/script>\' };\\n"</script>',

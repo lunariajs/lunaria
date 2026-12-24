@@ -15,12 +15,12 @@ import type {
 	LocaleSummary,
 	PartContext,
 } from '../../src/dashboard/types.ts';
+import { createGitHostingLinks } from '../../src/git/links.ts';
 import type {
 	LunariaStatus,
 	StatusEntry,
 	StatusLocalizationEntry,
 } from '../../src/status/types.ts';
-import { createGitHostingLinks } from '../../src/utils/utils.ts';
 
 export function makeConfig(partial: Partial<LunariaConfig> = {}): LunariaConfig {
 	return {
@@ -138,7 +138,7 @@ export function makeKeys(statuses: DictionaryKey['status'][]) {
 	return { keys, extraTexts: [] };
 }
 
-/** A page's content parts as the dashboard builds them, without overrides. */
+/** Renders the page's content without overrides. */
 function renderParts(context: Omit<PartContext, 'hosting'>) {
 	return pageParts({
 		...context,
@@ -214,7 +214,6 @@ export function filePage({
 }: {
 	config: LunariaConfig;
 	entry: StatusEntry;
-	/** Every tracked file, for a page that tells how many there are. */
 	status?: LunariaStatus;
 	history?: Awaited<ReturnType<typeof readHistory>>[number];
 	keys?: readonly DictionaryKey[];

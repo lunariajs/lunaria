@@ -117,7 +117,7 @@ export function recentChangesCard({
 	page: { locales, recentChanges, root, home },
 	options,
 }: PartContext<OverviewPage>) {
-	// A single dictionary would be the whole list, whatever changed.
+	// A single dictionary would always be the only change.
 	if (status.length === 0 || (status.length === 1 && status[0]?.type === 'dictionary')) {
 		return html``;
 	}
@@ -134,7 +134,7 @@ export function recentChangesCard({
 				{recentChanges.map(({ entry, outdatedIn }) => {
 					const path = collapsePath(entry.source.path, options.basesToHide);
 					const change = entry.source.git.latestTrackedCommit;
-					// Its name opens the first locale with something to do.
+					// Links to the first locale that needs changes.
 					const { lang } =
 						entry.localizations.find(({ lang }) => lang === outdatedIn[0]) ??
 						entry.localizations.find(({ status }) => status === 'missing') ??

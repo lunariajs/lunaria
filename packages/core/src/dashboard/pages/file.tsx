@@ -4,31 +4,19 @@ import { Icon, StatusPill } from '../components/icons.tsx';
 import { textDirection } from '../data/pages.ts';
 import type { DashboardOptions, FilePage, LocaleFile, PartContext } from '../types.ts';
 
-export function fileTitle({
-	page: {
-		file: { entry, localization, path, sourceAdded, sourceChanges },
-	},
-	options,
-	links,
-	hosting,
-}: PartContext<FilePage>) {
+const lineClasses: Record<string, string> = { added: 'ln-add', removed: 'ln-del' };
+
+export function fileTitle({ page: { file }, options, links, hosting }: PartContext<FilePage>) {
+	const { entry, localization, path, sourceAdded, sourceChanges } = file;
 	const { t, date } = createTranslator(options.ui);
 
-	// A dictionary can also be outdated for the keys it misses.
 	const lead =
 		localization.status === 'missing'
 			? sourceAdded && t('file.addedOn', { date: date(sourceAdded) })
-			: t(
-					localization.status === 'up-to-date'
-						? 'file.updatedOn'
-						: sourceChanges > 0
-							? 'file.behind'
-							: 'file.keysToUpdate',
-					{
-						count: sourceChanges,
-						date: date(localization.git.latestTrackedCommit.date),
-					},
-				);
+			: t(updateText(file), {
+					count: sourceChanges,
+					date: date(localization.git.latestTrackedCommit.date),
+				});
 
 	return (
 		<section class="ln-section">
@@ -74,7 +62,7 @@ export function fileEditor({
 }: PartContext<FilePage>) {
 	const { t, forms } = createTranslator(options.ui);
 
-	// Without a diff, every line is unchanged.
+	// Without a diff, no lines changed.
 	const lines =
 		diff?.lines ??
 		entry.source.contents
@@ -82,10 +70,12 @@ export function fileEditor({
 			.split(/\r?\n/)
 			.map((text) => ({ type: 'context', segments: [{ text, changed: false }] }));
 
-	// A run of added and removed lines is one change.
+	// Consecutive changed lines are a single change.
 	const changes = lines.filter(
 		({ type }, index) => type !== 'context' && (lines[index - 1]?.type ?? 'context') === 'context',
 	).length;
+
+	const sourceEnd = entry.source.contents.endsWith('\n') ? 'newline' : '';
 
 	return (
 		<section aria-labelledby="edit-h" class="ln-section">
@@ -146,9 +136,9 @@ export function fileEditor({
 						aria-labelledby="source-h"
 						tabindex="0"
 					>
-						{/* One element per line, since a long file has thousands. */}
 						{lines.map(({ type, segments }) => (
-							<div class={type === 'added' ? 'ln-add' : type === 'removed' ? 'ln-del' : undefined}>
+							// One element per line, since files can be long.
+							<div class={lineClasses[type]}>
 								{type !== 'context' && (
 									<span class="ln-sr">
 										{t(type === 'added' ? 'diff.addedLine' : 'diff.removedLine')}
@@ -181,17 +171,13 @@ export function fileEditor({
 						autocapitalize="off"
 						autocorrect="off"
 						rows="17"
-						// A new file starts as its source, which the script copies from the source pane.
-						data-from-source={
-							localization.status === 'missing'
-								? /\n$/.test(entry.source.contents)
-									? 'newline'
-									: ''
-								: undefined
-						}
+						// The script copies the source text from its pane.
+						data-from-source={localization.status === 'missing' ? sourceEnd : undefined}
 					>
-						{/* Browsers drop a textarea's first line break, so this keeps the text's own. */}
-						{'\n'}
+						{
+							// Browsers remove the first line break.
+							'\n'
+						}
 						{localization.status === 'missing' ? '' : localization.contents}
 					</textarea>
 				</div>
@@ -201,7 +187,7 @@ export function fileEditor({
 				links={links}
 				hosting={hosting}
 				localization={localization}
-				// Only GitHub is known to take a new file's text from the URL.
+				// Only GitHub supports this.
 				prefills={localization.status === 'missing' && hosting === 'GitHub'}
 				hint={localization.status === 'missing' ? 'send.hintNew' : 'send.hintEdit'}
 				blocked="send.blocked"
@@ -218,7 +204,6 @@ export function SourceLinks({
 	options,
 }: {
 	file: Pick<LocaleFile, 'entry' | 'localization'>;
-	/** To the source's commits since the localization was last updated. */
 	history?: string | undefined;
 	links: PartContext['links'];
 	hosting: PartContext['hosting'];
@@ -248,4 +233,12 @@ export function SourceLinks({
 			)}
 		</div>
 	);
+}
+
+function updateText({ entry, localization, sourceChanges }: LocaleFile) {
+	if (localization.status !== 'outdated') return 'file.updatedOn';
+	if (sourceChanges > 0) return 'file.behind';
+
+	// Dictionaries can also be outdated because of missing keys.
+	return entry.type === 'dictionary' ? 'file.keysToUpdate' : 'file.updatedOn';
 }
