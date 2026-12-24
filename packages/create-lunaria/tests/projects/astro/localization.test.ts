@@ -16,11 +16,9 @@ describe('readLocalization()', () => {
 				es: { label: 'Castellano' },
 			}`),
 			{
-				sourceLocale: { label: 'English', lang: 'en' },
-				locales: [
-					{ label: '日本語', lang: 'ja' },
-					{ label: 'Castellano', lang: 'es' },
-				],
+				sourceLocale: 'en',
+				// Lunaria already uses the name of Japanese.
+				locales: ['ja', { label: 'Castellano', lang: 'es' }],
 				files: [
 					{
 						include: [`${docs}/**/*.{md,mdx}`],
@@ -39,11 +37,7 @@ describe('readLocalization()', () => {
 			'pt-br': { label: 'Português do Brasil', lang: 'pt-BR' },
 		}`);
 
-		assert.deepEqual(localization?.sourceLocale, {
-			label: 'English',
-			lang: 'en',
-			parameters: { folder: '' },
-		});
+		assert.deepEqual(localization?.sourceLocale, { lang: 'en', parameters: { folder: '' } });
 		assert.deepEqual(localization.locales, [
 			{ label: 'Português do Brasil', lang: 'pt-BR', parameters: { folder: 'pt-br' } },
 		]);
@@ -99,14 +93,14 @@ describe('readLocalization()', () => {
 			});
 			const localization = readLocalization(project, starlightType);
 
-			assert.deepEqual(localization?.locales, [{ label: '日本語', lang: 'ja' }], line);
+			assert.deepEqual(localization?.locales, ['ja'], line);
 		}
 	});
 
 	it('should read the locales of an Astro site, with an example of its files', () => {
 		assert.deepEqual(astro("defaultLocale: 'en', locales: ['en', 'es']"), {
-			sourceLocale: { label: 'English', lang: 'en' },
-			locales: [{ label: 'Español', lang: 'es' }],
+			sourceLocale: 'en',
+			locales: ['es'],
 			exampleFiles: [
 				{
 					include: ['src/content/blog/en/**/*.md'],
@@ -119,8 +113,8 @@ describe('readLocalization()', () => {
 		assert.deepEqual(
 			astro("defaultLocale: 'en', locales: ['en', { path: 'brazil', codes: ['pt-BR', 'pt'] }]"),
 			{
-				sourceLocale: { label: 'English', lang: 'en', parameters: { folder: 'en' } },
-				locales: [{ label: 'Português (Brasil)', lang: 'pt-BR', parameters: { folder: 'brazil' } }],
+				sourceLocale: { lang: 'en', parameters: { folder: 'en' } },
+				locales: [{ lang: 'pt-BR', parameters: { folder: 'brazil' } }],
 				exampleFiles: [
 					{
 						include: ['src/content/blog/en/**/*.md'],

@@ -102,7 +102,75 @@ describe('Configuration validation', () => {
 		}
 	});
 
+	it('should take a locale as only its language, labeled with the name of the language', () => {
+		const config = {
+			...sampleValidConfig,
+			sourceLocale: 'en',
+			locales: [
+				'pt-BR',
+				{ lang: 'ja' },
+				{ label: '简体中文', lang: 'zh-CN' },
+				// Node has no Aragonese names, and would use the language of the computer.
+				'an',
+				'pseudo',
+				'pt_BR',
+			],
+		};
+		const locales = [
+			{ label: 'Português (Brasil)', lang: 'pt-BR' },
+			{ label: '日本語', lang: 'ja' },
+			{ label: '简体中文', lang: 'zh-CN' },
+			{ label: 'Aragonese', lang: 'an' },
+			{ label: 'pseudo', lang: 'pseudo' },
+			{ label: 'pt_BR', lang: 'pt_BR' },
+		];
+
+		for (const validated of [
+			validateInitialConfig(config),
+			// Both run on every configuration, one before and one after the setup hooks.
+			validateFinalConfig(validateInitialConfig(config) as never),
+		]) {
+			assert.deepEqual(validated.sourceLocale, { label: 'English', lang: 'en' });
+			assert.deepEqual(validated.locales, locales);
+		}
+
+		assert.deepEqual(
+			validateInitialConfig({
+				...config,
+				locales: [{ lang: 'es', parameters: { tag: 'es-ES' } }],
+			}).locales,
+			[{ label: 'Español', lang: 'es', parameters: { tag: 'es-ES' } }],
+		);
+	});
+
+	it('should explain a locale of the wrong type', () => {
+		const expected = 'Expected a language, like `"es"`, or an object with its `lang`';
+
+		for (const [config, message] of [
+			[{ locales: ['es', 3] }, `- locales.1: ${expected}`],
+			[{ sourceLocale: ['en'] }, `- sourceLocale: ${expected}`],
+			[{ locales: 'es' }, '- locales: Expected type `"array"`, received `"string"`'],
+			[{ locales: [{ label: 'Spanish' }] }, '- locales.0.lang: Required'],
+		] as const) {
+			for (const validate of [validateInitialConfig, validateFinalConfig]) {
+				assert.throws(
+					() => validate({ ...sampleValidConfig, ...config } as never),
+					(error: Error) => error.message.split('\n').includes(message),
+					message,
+				);
+			}
+		}
+
+		assert.throws(
+			() => validateFinalConfig({ ...sampleValidConfig, sourceLocale: undefined } as never),
+			/^- sourceLocale: Required$/m,
+		);
+	});
+
 	it('should throw when there are repeated locales', () => {
+		const repeated = validateInitialConfig({ ...sampleValidConfig, locales: ['es', 'es'] });
+		assert.throws(() => validateFinalConfig(repeated as never), /Repeated `locales` value/);
+
 		assert.throws(() =>
 			validateFinalConfig({
 				...sampleValidConfig,

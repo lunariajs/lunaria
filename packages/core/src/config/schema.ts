@@ -3,7 +3,7 @@ import { z } from 'zod';
 import { DashboardOptionsSchema } from '../dashboard/schema.ts';
 import type { DictionaryFormat } from '../dictionaries/types.ts';
 import type { LunariaIntegration } from '../integrations/types.ts';
-import { isRelative, stripTrailingSlash } from '../utils/utils.ts';
+import { getLanguageName, isRelative, stripTrailingSlash } from '../utils/utils.ts';
 import type { Locale, OptionalKeys } from './types.ts';
 
 const RepositorySchema = z.strictObject({
@@ -71,24 +71,40 @@ const DictionaryFormatSchema = z.object({
 		.optional(),
 });
 
-const LocaleSchema = z.strictObject({
-	label: z.string(),
-	lang: z.string(),
-	parameters: z
-		.record(z.string(), z.string())
-		// Parameter names are used as pattern parameters, which only accept letters, numbers, and underscores.
-		.superRefine((parameters, ctx) => {
-			for (const name of Object.keys(parameters)) {
-				if (/^[A-Za-z0-9_]+$/.test(name)) continue;
-				ctx.addIssue({
-					code: 'custom',
-					path: [name],
-					message: `\`${name}\` is not a valid parameter name. Parameter names can only contain letters, numbers, and underscores`,
-				});
-			}
-		})
-		.optional(),
-});
+const LocaleSchema = z.preprocess(
+	(locale) => (typeof locale === 'string' ? { lang: locale } : locale),
+	z
+		.strictObject(
+			{
+				label: z.string().optional(),
+				lang: z.string(),
+				parameters: z
+					.record(z.string(), z.string())
+					// Parameter names are used as pattern parameters, which only accept letters, numbers, and underscores.
+					.superRefine((parameters, ctx) => {
+						for (const name of Object.keys(parameters)) {
+							if (/^[A-Za-z0-9_]+$/.test(name)) continue;
+							ctx.addIssue({
+								code: 'custom',
+								path: [name],
+								message: `\`${name}\` is not a valid parameter name. Parameter names can only contain letters, numbers, and underscores`,
+							});
+						}
+					})
+					.optional(),
+			},
+			{
+				error: ({ code, input, path }) =>
+					code === 'invalid_type' && input !== undefined
+						? `${path?.join('.')}: Expected a language, like \`"es"\`, or an object with its \`lang\``
+						: undefined,
+			},
+		)
+		.transform(({ label, ...locale }) => ({
+			label: label ?? getLanguageName(locale.lang),
+			...locale,
+		})),
+);
 
 const BaseLunariaConfigSchema = z.strictObject({
 	repository: RepositorySchema,

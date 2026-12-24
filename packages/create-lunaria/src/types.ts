@@ -29,7 +29,8 @@ export type Localization = {
 	exampleFiles?: File[];
 };
 
-export type Locale = { label: string; lang: string; parameters?: Record<string, string> };
+export type Locale =
+	string | { label?: string | undefined; lang: string; parameters?: Record<string, string> };
 
 export type File = {
 	include: string[];

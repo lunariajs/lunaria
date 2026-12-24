@@ -34,8 +34,8 @@ import { defineConfig } from '@lunariajs/core/config';
 
 export default defineConfig({
 	repository: { name: 'me/my-site' },
-	sourceLocale: { label: 'English', lang: 'en' },
-	locales: [{ label: '日本語', lang: 'ja' }],
+	sourceLocale: 'en',
+	locales: ['ja'],
 	files: [
 		{
 			include: ['src/content/blog/en/**/*.md'],

@@ -10,11 +10,13 @@ export function describeLocales(
 	if (!source || locales.length === 0) return undefined;
 
 	const isNamedByLang = all.every(({ folder, lang }) => !folder || folder === lang);
-	const toLocale = ({ folder, lang, label }: (typeof all)[number]): Locale => ({
-		label: label || getLanguageName(lang) || lang,
-		lang,
-		...(isNamedByLang ? {} : { parameters: { folder } }),
-	});
+	const toLocale = ({ folder, lang, label }: (typeof all)[number]): Locale => {
+		// Lunaria already uses this name.
+		const ownLabel = label && label !== getLanguageName(lang) ? { label } : undefined;
+		if (isNamedByLang) return ownLabel ? { ...ownLabel, lang } : lang;
+
+		return { ...ownLabel, lang, parameters: { folder } };
+	};
 
 	return {
 		sourceLocale: toLocale(source),
@@ -23,6 +25,7 @@ export function describeLocales(
 	};
 }
 
+// The same names as `@lunariajs/core`.
 function getLanguageName(lang: string) {
 	try {
 		const names = new Intl.DisplayNames([lang, 'en'], { type: 'language', fallback: 'none' });

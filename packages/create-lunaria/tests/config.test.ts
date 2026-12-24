@@ -25,8 +25,8 @@ describe('createConfigFile()', () => {
 				'\t// Complete your configuration with your source locale, localized locales, and tracked files.',
 				'\t// Read the configuration reference: https://lunaria.dev/reference/configuration/',
 				'\t//',
-				'\t// sourceLocale: { label: "English", lang: "en" },',
-				'\t// locales: [{ label: "Português", lang: "pt" }],',
+				'\t// sourceLocale: "en",',
+				'\t// locales: ["pt"],',
 				'\t// files: [',
 				'\t// \t{',
 				'\t// \t\tinclude: ["src/content/docs/**/*.mdx"],',
@@ -81,7 +81,7 @@ describe('createConfigFile()', () => {
 		const config = createConfigFile({
 			...answers,
 			localization: {
-				sourceLocale: { label: 'English', lang: 'en', parameters: { folder: '' } },
+				sourceLocale: { lang: 'en', parameters: { folder: '' } },
 				locales: [{ label: 'Português do Brasil', lang: 'pt-BR', parameters: { folder: 'pt-br' } }],
 				files: [
 					{
@@ -101,7 +101,7 @@ describe('createConfigFile()', () => {
 			config.endsWith(
 				[
 					'\t},',
-					'\tsourceLocale: { label: "English", lang: "en", parameters: { folder: "" } },',
+					'\tsourceLocale: { lang: "en", parameters: { folder: "" } },',
 					'\tlocales: [',
 					'\t\t{ label: "Português do Brasil", lang: "pt-BR", parameters: { folder: "pt-br" } },',
 					'\t],',
@@ -125,8 +125,8 @@ describe('createConfigFile()', () => {
 		const config = createConfigFile({
 			...answers,
 			localization: {
-				sourceLocale: { label: 'English', lang: 'en' },
-				locales: [{ label: 'Español', lang: 'es' }],
+				sourceLocale: 'en',
+				locales: ['es', 'ja'],
 				exampleFiles: [
 					{
 						include: ['src/content/blog/en/**/*.md'],
@@ -138,9 +138,7 @@ describe('createConfigFile()', () => {
 		});
 
 		assert.ok(
-			config.includes(
-				'\t},\n\tsourceLocale: { label: "English", lang: "en" },\n\tlocales: [{ label: "Español", lang: "es" }],\n\t// ',
-			),
+			config.includes('\t},\n\tsourceLocale: "en",\n\tlocales: ["es", "ja"],\n\t// '),
 			config,
 		);
 		assert.ok(config.includes('\t// \t\tinclude: ["src/content/blog/en/**/*.md"],\n'), config);

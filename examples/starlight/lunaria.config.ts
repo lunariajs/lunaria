@@ -5,7 +5,7 @@ export default defineConfig({
 		name: 'lunariajs/lunaria',
 		rootDir: 'examples/starlight',
 	},
-	sourceLocale: { label: 'English', lang: 'en', parameters: { folder: '' } },
+	sourceLocale: { lang: 'en', parameters: { folder: '' } },
 	locales: [{ label: 'Português', lang: 'pt-BR', parameters: { folder: 'pt' } }],
 	files: [
 		{

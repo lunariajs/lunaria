@@ -29,6 +29,9 @@ export type Locale = {
 	parameters?: Record<string, string>;
 };
 
+/** A locale, or only its `lang`. The `label` defaults to the name of its language. */
+export type UserLocale = string | (Omit<Locale, 'label'> & { label?: string });
+
 export interface LunariaConfig {
 	repository: {
 		name: string;
@@ -60,8 +63,8 @@ export interface LunariaUserConfig {
 		rootDir?: string;
 		hosting?: GitHostingOptions;
 	};
-	sourceLocale?: Locale;
-	locales?: Locale[];
+	sourceLocale?: UserLocale;
+	locales?: UserLocale[];
 	files?: File[];
 	tracking?: {
 		/** Commits with any of these in their title are ignored, besides `lunaria-ignore`. */

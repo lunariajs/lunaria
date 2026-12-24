@@ -53,12 +53,7 @@ export function createConfigFile({
 					`// Complete your configuration with your ${localization ? '' : 'source locale, localized locales, and '}tracked files.`,
 					'// Read the configuration reference: https://lunaria.dev/reference/configuration/',
 					'//',
-					...(localization
-						? []
-						: [
-								'// sourceLocale: { label: "English", lang: "en" },',
-								'// locales: [{ label: "Português", lang: "pt" }],',
-							]),
+					...(localization ? [] : ['// sourceLocale: "en",', '// locales: ["pt"],']),
 					...`files: ${toCode(localization?.exampleFiles ?? exampleFiles, '')},`
 						.split('\n')
 						.map((line) => `// ${line}`),

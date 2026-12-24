@@ -33,20 +33,8 @@ export default defineConfig({
   repository: {
     name: 'me/cool-docs',
   },
-  sourceLocale: {
-    label: 'English',
-    lang: 'en',
-  },
-  locales: [
-    {
-      label: 'Português',
-      lang: 'pt',
-    },
-    {
-      label: 'Spanish',
-      lang: 'es',
-    },
-  ],
+  sourceLocale: 'en',
+  locales: ['pt', 'es'],
   files: [
     {
       include: ['content/en/**/*.md'],

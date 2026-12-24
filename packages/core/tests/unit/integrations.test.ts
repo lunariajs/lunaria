@@ -1,7 +1,7 @@
 import { strict as assert } from 'node:assert';
 import { describe, it } from 'node:test';
 import { stripVTControlCharacters } from 'node:util';
-import { validateFinalConfig } from '../../src/config/config.ts';
+import { validateFinalConfig, validateInitialConfig } from '../../src/config/config.ts';
 import type { LunariaUserConfig } from '../../src/config/types.ts';
 import { runSetupHook } from '../../src/integrations/integrations.ts';
 import type {
@@ -118,6 +118,35 @@ describe('Integration setup hook', async () => {
 		);
 
 		assert.deepEqual(resultingConfig, expectedConfig);
+	});
+
+	it('should give and take locales written as only their language', async () => {
+		const labels: string[] = [];
+		const sampleIntegration: LunariaIntegration = {
+			name: '@lunariajs/test',
+			hooks: {
+				setup: ({ config, updateConfig }) => {
+					// Always objects here, whichever way they're written in the configuration.
+					labels.push(...(config.locales ?? []).map((locale) => locale.label));
+					updateConfig({ locales: [...(config.locales ?? []), 'ja'] });
+				},
+			},
+		};
+
+		const { locales } = await runSetupHook(
+			validateInitialConfig({
+				...sampleValidConfig,
+				locales: ['es'],
+				integrations: [sampleIntegration],
+			}),
+			createLogger({ level: 'silent', label: 'test' }),
+		);
+
+		assert.deepEqual(labels, ['Español']);
+		assert.deepEqual(locales, [
+			{ label: 'Español', lang: 'es' },
+			{ label: '日本語', lang: 'ja' },
+		]);
 	});
 
 	it('should give each integration a logger labeled with its name', async (t) => {

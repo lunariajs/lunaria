@@ -40,8 +40,8 @@ describe('Starlight plugin', () => {
 		repo.writeFileTree({
 			'lunaria.config.mjs': `export default ${JSON.stringify({
 				repository: { name: 'lunariajs/lunaria' },
-				sourceLocale: { label: 'English', lang: 'en', parameters: { folder: '' } },
-				locales: [{ label: 'Português', lang: 'pt-BR', parameters: { folder: 'pt' } }],
+				sourceLocale: { lang: 'en', parameters: { folder: '' } },
+				locales: [{ lang: 'pt-BR', parameters: { folder: 'pt' } }],
 				files: [
 					{
 						include: ['src/content/docs/**/*.md'],
