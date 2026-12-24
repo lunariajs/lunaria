@@ -10,17 +10,16 @@
     "dev": "pnpm turbo dev --filter=lunaria-docs",
     "test": "pnpm turbo test",
     "typecheck": "pnpm turbo typecheck",
-    "docs": "pnpm --filter lunaria-docs dev",
     "version": "pnpm changeset version && pnpm i --no-frozen-lockfile"
   },
   "devDependencies": {
-    "@biomejs/biome": "2.6.6",
-    "@changesets/changelog-github": "^1.0.1",
-    "@changesets/cli": "^3.0.3",
+    "@biomejs/biome": "2.6.12",
+    "@changesets/changelog-github": "^2.0.1",
+    "@changesets/cli": "^3.2.0",
     "@total-typescript/tsconfig": "^1.0.4",
-    "pkg-pr-new": "^0.0.93",
-    "turbo": "^2.11.10",
-    "typescript": "^7.0.2"
+    "pkg-pr-new": "^0.0.96",
+    "turbo": "^2.11.17",
+    "typescript": "^7.1.2"
   },
   "engines": {
     "node": ">=22.23.4",

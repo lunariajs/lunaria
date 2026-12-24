@@ -54,7 +54,7 @@
     "typecheck": "tsc --noEmit && tsc --noEmit -p src/dashboard/client && tsc --noEmit -p tests/tsconfig.json"
   },
   "dependencies": {
-    "diff": "^9.0.0",
+    "diff": "^10.0.1",
     "jiti": "^2.7.0",
     "picomatch": "^4.0.7",
     "tinyglobby": "^0.2.17",
@@ -62,9 +62,9 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
-    "@types/node": "^26.6.6",
+    "@types/node": "^26.6.12",
     "@types/picomatch": "^4.0.3",
-    "tsx": "^4.19.2"
+    "tsx": "^4.23.16"
   },
   "engines": {
     "node": ">=22"

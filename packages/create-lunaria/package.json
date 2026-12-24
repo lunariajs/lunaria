@@ -33,14 +33,14 @@
     "typecheck": "tsc --noEmit && tsc --noEmit -p tests/tsconfig.json"
   },
   "dependencies": {
-    "@babel/parser": "^7.29.13",
+    "@babel/parser": "^7.29.21",
     "@clack/prompts": "^1.9.0",
-    "diff": "^9.0.0",
+    "diff": "^10.0.1",
     "package-manager-detector": "^1.10.0"
   },
   "devDependencies": {
-    "@babel/types": "^7.29.11",
-    "@types/node": "^26.6.6"
+    "@babel/types": "^7.29.20",
+    "@types/node": "^26.6.12"
   },
   "engines": {
     "node": ">=22"

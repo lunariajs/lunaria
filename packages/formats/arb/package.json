@@ -40,7 +40,7 @@
   },
   "devDependencies": {
     "@lunariajs/core": "workspace:^",
-    "@types/node": "^26.6.6"
+    "@types/node": "^26.6.12"
   },
   "peerDependencies": {
     "@lunariajs/core": "workspace:^"

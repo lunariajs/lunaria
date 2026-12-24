@@ -96,12 +96,9 @@ describe('integration.addTo()', () => {
 
 		assert.ok(
 			edited?.includes("import other from 'other';\nimport lunaria from '@lunariajs/starlight';\n"),
-			edited ?? '',
+			edited,
 		);
-		assert.ok(
-			edited?.includes("plugins: [other(), lunaria()], defaultLocale: 'en' })"),
-			edited ?? '',
-		);
+		assert.ok(edited?.includes("plugins: [other(), lunaria()], defaultLocale: 'en' })"), edited);
 	});
 
 	it('should add to a list of integrations on several lines', () => {
@@ -119,10 +116,7 @@ describe('integration.addTo()', () => {
 			'astro',
 		);
 
-		assert.ok(
-			edited?.includes('\tintegrations: [\n\t\tmdx(),\n\t\tlunaria(),\n\t],\n'),
-			edited ?? '',
-		);
+		assert.ok(edited?.includes('\tintegrations: [\n\t\tmdx(),\n\t\tlunaria(),\n\t],\n'), edited);
 	});
 
 	it('should keep the comments of an empty list', () => {
