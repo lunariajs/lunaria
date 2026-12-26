@@ -66,15 +66,14 @@ export async function readFileStatus(lunaria: Lunaria, logger: LunariaLogger, pa
 					const baseFsPath = fsPath(lunaria, path);
 					const base =
 						bases.get(baseLang) ??
-						readTextFile(baseFsPath).then(
-							async (contents) => ({
+						readContents(lunaria, path).then(async (contents) => {
+							if (contents === undefined) throw new Error(FileNotFound(path));
+
+							return {
 								path,
 								fileDictionary: await readDictionary(baseFsPath, contents, dictionary.formats),
-							}),
-							() => {
-								throw new Error(FileNotFound(path));
-							},
-						);
+							};
+						});
 
 					bases.set(baseLang, base);
 					return base;
@@ -146,12 +145,7 @@ export async function readFileStatus(lunaria: Lunaria, logger: LunariaLogger, pa
 
 async function readFile(lunaria: Lunaria, logger: LunariaLogger, path: string, lang: string) {
 	const isSource = lang === lunaria.config.sourceLocale.lang;
-	const contents = await readTextFile(fsPath(lunaria, path)).catch(
-		(error: NodeJS.ErrnoException) => {
-			if (error.code === 'ENOENT') return undefined;
-			throw error;
-		},
-	);
+	const contents = await readContents(lunaria, path);
 
 	if (contents === undefined) {
 		if (isSource) logger.debug(FileNotFound(path));
@@ -187,6 +181,17 @@ async function readFile(lunaria: Lunaria, logger: LunariaLogger, path: string, l
 				findLatestTrackedCommit(lunaria.config.tracking, path, commits) ?? latestCommit,
 		},
 	};
+}
+
+/** Returns `undefined` if the file doesn't exist. */
+function readContents(lunaria: Lunaria, path: string): Promise<string | undefined> {
+	const { git } = lunaria;
+	if (git.commit) return git.getFileContentsAt(path, git.commit).catch(() => undefined);
+
+	return readTextFile(fsPath(lunaria, path)).catch((error: NodeJS.ErrnoException) => {
+		if (error.code === 'ENOENT') return undefined;
+		throw error;
+	});
 }
 
 function isLocalizable({ tracking }: LunariaConfig, path: string, contents: string) {

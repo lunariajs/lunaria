@@ -184,6 +184,17 @@ export class Lunaria {
 		return createGitHostingLinks(this.config.repository);
 	}
 
+	/**
+	 * Returns an instance that reads the files at a commit, without checking it out.
+	 * @internal
+	 */
+	at(commit: string) {
+		const git = new LunariaGitInstance(this.config, commit);
+		git.cwd = this.git.cwd;
+
+		return new Lunaria(this.config, git, this.#logger);
+	}
+
 	/** @internal */
 	async getDictionaryKeys(path: string, contents: string) {
 		const entry = this.findFilesEntry(path);

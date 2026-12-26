@@ -12,6 +12,11 @@ import type { Commit } from './types.ts';
 export class LunariaGitInstance {
 	/** The directory where Git runs. */
 	cwd = process.cwd();
+	/**
+	 * The commit to read, instead of the files checked out.
+	 * @internal
+	 */
+	readonly commit: string | undefined;
 	/** Git hooks set these, which would override `cwd`. */
 	#env = {
 		...process.env,
@@ -35,8 +40,9 @@ export class LunariaGitInstance {
 		reject: (error: unknown) => void;
 	}[] = [];
 
-	constructor(config: LunariaConfig) {
+	constructor(config: LunariaConfig, commit?: string) {
 		this.#config = config;
+		this.commit = commit;
 	}
 
 	async run(args: string[]) {
@@ -164,6 +170,8 @@ export class LunariaGitInstance {
 	 * @internal
 	 */
 	async refreshHistory() {
+		if (this.commit) return;
+
 		const head = await this.#readHead();
 
 		if (head !== this.#head) {
@@ -177,7 +185,7 @@ export class LunariaGitInstance {
 
 	/** Returns `undefined` if there are no commits. */
 	#readHead() {
-		return this.run(['rev-parse', '--verify', '--quiet', 'HEAD']).then(
+		return this.run(['rev-parse', '--verify', '--quiet', this.commit ?? 'HEAD']).then(
 			(head) => head.trim(),
 			(error) => {
 				if (error.code === 1) return undefined;
