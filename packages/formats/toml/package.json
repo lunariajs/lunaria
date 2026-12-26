@@ -45,7 +45,7 @@
     "@lunariajs/core": "workspace:^"
   },
   "engines": {
-    "node": ">=22"
+    "node": ">=22.12"
   },
   "dependencies": {
     "smol-toml": "^1.9.1"
