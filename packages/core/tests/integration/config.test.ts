@@ -78,4 +78,17 @@ describe('Configuration', () => {
 			assert.equal(await findConfigPath('./nope.config.mjs'), undefined);
 		});
 	});
+
+	it('should not look for CommonJS config files', async () => {
+		await withTestRepo(async (repo) => {
+			for (const extension of ['cjs', 'cts']) {
+				repo.writeFile(
+					`lunaria.config.${extension}`,
+					`module.exports = ${JSON.stringify(sampleValidConfig)};\n`,
+				);
+			}
+
+			await assert.rejects(loadConfig(), /`\.mjs`, `\.js`, `\.ts` or `\.mts`/);
+		});
+	});
 });

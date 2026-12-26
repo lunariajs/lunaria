@@ -1,7 +1,7 @@
 export const ConfigNotFound = (path?: string) =>
 	path
 		? `Could not find a configuration file at \`${path}\`. Verify there are no typos in the path.`
-		: 'Could not find a valid JavaScript or TypeScript `lunaria.config` file. Have you created one yet?';
+		: 'Could not find a `lunaria.config` file ending in `.mjs`, `.js`, `.ts` or `.mts`. Have you created one yet?';
 
 export const ConfigValidationError = (errors: string) =>
 	`The configuration file does not match the expected schema. Found issues: \n${errors}`;

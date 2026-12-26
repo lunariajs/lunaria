@@ -13,8 +13,6 @@ const configPaths = [
 	'lunaria.config.js',
 	'lunaria.config.ts',
 	'lunaria.config.mts',
-	'lunaria.config.cjs',
-	'lunaria.config.cts',
 ];
 
 export function findConfigPath(customPath?: string) {

@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-import { existsSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { styleText } from 'node:util';
 import {
@@ -30,8 +30,6 @@ const configNames = [
 	'lunaria.config.js',
 	'lunaria.config.ts',
 	'lunaria.config.mts',
-	'lunaria.config.cjs',
-	'lunaria.config.cts',
 ];
 // Core already supports JSON, YAML and JavaScript.
 const formats = [
@@ -174,9 +172,7 @@ if (change && isAccepted) {
 	box(integration.instructions);
 }
 
-// The configuration uses `import`, unlike CommonJS files.
-const configName =
-	existingConfig && !/\.c[jt]s$/.test(existingConfig) ? existingConfig : 'lunaria.config.mjs';
+const configName = existingConfig ?? 'lunaria.config.mjs';
 const localization = projectType && readLocalization(project, projectType);
 writeFileSync(
 	join(cwd, configName),
@@ -189,7 +185,6 @@ writeFileSync(
 		localization,
 	}),
 );
-if (existingConfig && existingConfig !== configName) rmSync(join(cwd, existingConfig));
 log.success(`Created ${configName}.`);
 if (!localization?.files) {
 	log.warn(`Add your ${localization ? '' : 'locales and '}files to ${configName}.`);

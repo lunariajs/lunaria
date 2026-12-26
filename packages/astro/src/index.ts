@@ -66,7 +66,7 @@ export default function lunaria(options: LunariaAstroOptions = {}): AstroIntegra
 				}
 
 				// Restarts the dev server when the configuration changes.
-				for (const extension of ['mjs', 'js', 'ts', 'mts', 'cjs', 'cts']) {
+				for (const extension of ['mjs', 'js', 'ts', 'mts']) {
 					addWatchFile(resolve(`lunaria.config.${extension}`));
 				}
 
