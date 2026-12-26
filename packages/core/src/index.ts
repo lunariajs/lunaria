@@ -16,19 +16,19 @@ import { createLogger } from './logger/logger.ts';
 import type { LunariaLogger } from './logger/types.ts';
 import { fsPath, readFileStatus } from './status/status.ts';
 import type { LunariaStatus, StatusEntry } from './status/types.ts';
-import type { LunariaOpts } from './types.ts';
+import type { LunariaOptions } from './types.ts';
 
 export type * from './config/types.ts';
 export { type HtmlContent, html } from './dashboard/html.ts';
 export type {
 	DashboardContext,
-	DashboardOptions as Dashboard,
+	DashboardOptions,
 	DashboardOverride,
 	DashboardOverrides,
 	DashboardPage,
 	DashboardSlot,
 	DashboardSlots,
-	DashboardUserOptions as DashboardUserConfig,
+	DashboardUserOptions,
 	DictionaryKey,
 	DictionaryPage,
 	FilePage,
@@ -44,7 +44,7 @@ export type * from './git/types.ts';
 export type { LunariaIntegration } from './integrations/types.ts';
 export type { LunariaLogger } from './logger/types.ts';
 export type * from './status/types.ts';
-export type { LunariaOpts } from './types.ts';
+export type { LunariaOptions } from './types.ts';
 
 const alwaysExcluded = '**/node_modules/**';
 
@@ -199,7 +199,7 @@ export class Lunaria {
 }
 
 /** Creates a Lunaria instance from your configuration. */
-export async function createLunaria(opts?: LunariaOpts) {
+export async function createLunaria(opts?: LunariaOptions) {
 	const logger = createLogger({ level: opts?.logLevel ?? 'info', label: 'lunaria' });
 
 	const config = await runSetupHook(
