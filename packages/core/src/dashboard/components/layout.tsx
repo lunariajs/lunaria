@@ -2,6 +2,7 @@ import { extname } from 'node:path';
 import { DashboardComponentFailed } from '../../errors/errors.ts';
 import { createTranslator } from '../../i18n/format.ts';
 import { isUrl } from '../../utils/utils.ts';
+import { textDirection } from '../data/pages.ts';
 import { logoImages, pageHref } from '../data/paths.ts';
 import { html, type RawHtml } from '../html.ts';
 import { dictionaryTitle, keysTable } from '../pages/dictionary.tsx';
@@ -338,7 +339,7 @@ export async function renderPage(
 	);
 
 	const pageHtml = (
-		<html lang={options.ui.lang} dir={options.ui.dir}>
+		<html lang={options.ui.lang} dir={textDirection(options.ui.lang)}>
 			<head>
 				<meta charset="utf-8" />
 				<meta name="viewport" content="width=device-width, initial-scale=1" />

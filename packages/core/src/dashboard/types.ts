@@ -10,7 +10,7 @@ import type { DashboardOptionsSchema } from './schema.ts';
 export type DashboardOptions = z.output<typeof DashboardOptionsSchema>;
 
 export type DashboardUserOptions = Omit<z.input<typeof DashboardOptionsSchema>, 'ui'> & {
-	ui?: { lang?: string; dir?: 'ltr' | 'rtl' } & {
+	ui?: { lang?: string } & {
 		[Key in keyof Texts]?: Texts[Key] extends string
 			? string
 			: Partial<Record<Intl.LDMLPluralRule, string>> & { other: string };

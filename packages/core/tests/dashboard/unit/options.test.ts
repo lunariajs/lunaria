@@ -11,7 +11,7 @@ describe('Dashboard options', () => {
 			badge: true,
 			layout: 'multi-page',
 			placeholders: /\{\{[^{}]+\}\}|\{[^{}]+\}/,
-			ui: { lang: 'en', dir: 'ltr' },
+			ui: { lang: 'en' },
 			slots: {},
 			overrides: {},
 		});
@@ -66,7 +66,7 @@ describe('Dashboard options', () => {
 	it('should only take the strings the dashboard has', () => {
 		const ui = { 'theme.label': 'Tema', 'source.linesChanged': { one: 'x', other: 'y' } };
 
-		assert.deepEqual(DashboardOptionsSchema.parse({ ui }).ui, { ...ui, lang: 'en', dir: 'ltr' });
+		assert.deepEqual(DashboardOptionsSchema.parse({ ui }).ui, { ...ui, lang: 'en' });
 
 		// The second key is from v0.3, and the third is in every object.
 		for (const key of ['theme.lable', 'statusByLocale.heading', 'constructor']) {

@@ -16,7 +16,7 @@ describe('Configuration validation', () => {
 			badge: true,
 			layout: 'multi-page',
 			placeholders: /\{\{[^{}]+\}\}|\{[^{}]+\}/,
-			ui: { lang: 'en', dir: 'ltr' },
+			ui: { lang: 'en' },
 			slots: {},
 			overrides: {},
 		});
@@ -38,7 +38,7 @@ describe('Configuration validation', () => {
 					basesToHide: ['src/content/'],
 					customCss: ['./custom.css'],
 					favicon: './favicon.svg',
-					ui: { lang: 'en', dir: 'ltr', 'overview.title': 'By locale' },
+					ui: { lang: 'en', 'overview.title': 'By locale' },
 				},
 			}),
 		);
@@ -48,7 +48,7 @@ describe('Configuration validation', () => {
 				[true, /- dashboard: /],
 				[{ badge: 'yes' }, /- dashboard\.badge: /],
 				[{ layout: 'two-pages' }, /- dashboard\.layout: /],
-				[{ ui: { dir: 'up' } }, /- dashboard\.ui\.dir: /],
+				[{ ui: { dir: 'rtl' } }, /- dashboard\.ui: .*"dir"/],
 				[
 					{ favicon: { inline: './favicon.svg' } },
 					/- dashboard\.favicon: .*\n> Expected type `"string" \| "array"`/,

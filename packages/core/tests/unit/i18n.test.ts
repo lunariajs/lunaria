@@ -18,7 +18,7 @@ describe('Texts', () => {
 });
 
 describe('Translator', () => {
-	const { t, date, forms } = createTranslator({ lang: 'en', dir: 'ltr' });
+	const { t, date, forms } = createTranslator({ lang: 'en' });
 
 	it('should choose plural forms', () => {
 		assert.ok(String(t('overview.lead', { count: 1, locales: 2 })).startsWith('1 source file,'));
@@ -45,7 +45,7 @@ describe('Translator', () => {
 	it('should format numbers for the language of the dashboard', () => {
 		assert.equal(String(t('files.count', { count: 1234567 })), '1,234,567 files');
 		assert.equal(
-			String(createTranslator({ lang: 'de', dir: 'ltr' }).t('files.count', { count: 1234567 })),
+			String(createTranslator({ lang: 'de' }).t('files.count', { count: 1234567 })),
 			'1.234.567 files',
 		);
 	});
@@ -57,9 +57,7 @@ describe('Translator', () => {
 		);
 		assert.equal(forms('files.countOf'), '"{count} of {total} files"');
 		assert.equal(
-			createTranslator({ lang: 'en', dir: 'ltr', 'files.countOf': '{count}/{total}' }).forms(
-				'files.countOf',
-			),
+			createTranslator({ lang: 'en', 'files.countOf': '{count}/{total}' }).forms('files.countOf'),
 			'"{count}/{total}"',
 		);
 	});
@@ -67,7 +65,6 @@ describe('Translator', () => {
 	it('should use the texts a project replaces', () => {
 		const translator = createTranslator({
 			lang: 'en',
-			dir: 'ltr',
 			'overview.title': 'Translation progress',
 			'overview.lead': { one: '{count} page', other: '{count} pages' },
 		});

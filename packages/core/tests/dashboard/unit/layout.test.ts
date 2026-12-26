@@ -116,10 +116,9 @@ describe('Layout', () => {
 		assert.ok(!page.includes('icons.svg#ln-icon-github"'));
 	});
 
-	it('should set lang and dir from the ui options', async () => {
-		assert.ok(
-			(await render({ ui: { lang: 'ar', dir: 'rtl' } })).includes('<html lang="ar" dir="rtl">'),
-		);
+	it('should set the language of the ui options, and its direction', async () => {
+		assert.ok((await render({ ui: { lang: 'ar' } })).includes('<html lang="ar" dir="rtl">'));
+		assert.ok((await render({ ui: { lang: 'pt-BR' } })).includes('<html lang="pt-BR" dir="ltr">'));
 	});
 
 	it('should describe the page and link its custom assets', async () => {

@@ -49,7 +49,7 @@ export const DashboardOptionsSchema = z.strictObject({
 	layout: z.enum(['multi-page', 'one-page']).default('multi-page'),
 	/** Finds the placeholders in dictionary texts, e.g. `{name}` and `{{name}}`. */
 	placeholders: z.instanceof(RegExp).default(/\{\{[^{}]+\}\}|\{[^{}]+\}/),
-	/** The language, direction and texts of the dashboard. */
+	/** The language and texts of the dashboard. */
 	ui: z
 		.object({
 			/** The BCP-47 tag of the dashboard's UI, e.g. `'en'` or `'pt-BR'`. */
@@ -59,14 +59,10 @@ export const DashboardOptionsSchema = z.strictObject({
 					message: 'The `ui.lang` of the dashboard should be a language tag, like `pt-BR`',
 				})
 				.default('en'),
-			/** The text direction, `'ltr'` or `'rtl'`. */
-			dir: z.enum(['ltr', 'rtl']).default('ltr'),
 		})
 		.catchall(z.union([z.string(), z.record(z.string(), z.string())]))
 		.superRefine((ui, ctx) => {
-			const keys = Object.keys(ui).filter(
-				(key) => key !== 'lang' && key !== 'dir' && !Object.hasOwn(en, key),
-			);
+			const keys = Object.keys(ui).filter((key) => key !== 'lang' && !Object.hasOwn(en, key));
 			if (keys.length > 0) ctx.addIssue({ code: 'unrecognized_keys', keys });
 		})
 		.prefault({}),
