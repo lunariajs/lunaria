@@ -41,9 +41,10 @@ export type {
 } from './dashboard/types.ts';
 export type * from './dictionaries/types.ts';
 export type * from './files/types.ts';
+export type { LunariaGitInstance } from './git/git.ts';
 export type * from './git/types.ts';
-export type { LunariaIntegration } from './integrations/types.ts';
-export type { LunariaLogger } from './logger/types.ts';
+export type * from './integrations/types.ts';
+export type * from './logger/types.ts';
 export type * from './status/types.ts';
 export type { LunariaOptions } from './types.ts';
 
@@ -51,7 +52,7 @@ const alwaysExcluded = '**/node_modules/**';
 
 export class Lunaria {
 	readonly config: LunariaConfig;
-	git: LunariaGitInstance;
+	readonly git: LunariaGitInstance;
 	#logger: LunariaLogger;
 	#pathResolvers = new Map<string, PathResolver>();
 	#sourceMatchers = new Map<File, (path: string) => boolean>();
