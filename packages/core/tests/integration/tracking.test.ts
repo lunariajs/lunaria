@@ -59,7 +59,7 @@ describe('Tracking', () => {
 		});
 	});
 
-	it('should leave out the files in any `node_modules` folder by default', async () => {
+	it('should always leave out the files in any `node_modules` folder', async () => {
 		await withTestRepo(async (repo) => {
 			repo.writeFileTree({
 				node_modules: { dependency: { 'en.md': '# Dependency\n' } },
@@ -71,15 +71,24 @@ describe('Tracking', () => {
 				},
 			});
 
-			const lunaria = await createLunaria({
-				config: {
-					...sampleValidConfig,
-					files: [{ include: ['**/en.md'], pattern: '@path/@lang.md', type: 'universal' }],
-				},
-				logLevel: 'silent',
-			});
+			for (const exclude of [undefined, ['drafts/**']]) {
+				const lunaria = await createLunaria({
+					config: {
+						...sampleValidConfig,
+						files: [
+							{ include: ['**/en.md'], exclude, pattern: '@path/@lang.md', type: 'universal' },
+						],
+					},
+					logLevel: 'silent',
+				});
 
-			assert.deepEqual(await lunaria.getSourcePaths(), ['packages/site/en.md']);
+				assert.deepEqual(await lunaria.getSourcePaths(), ['packages/site/en.md']);
+				assert.ok(lunaria.findFilesEntry('packages/site/en.md'));
+				assert.equal(
+					lunaria.findFilesEntry('packages/site/node_modules/dependency/en.md'),
+					undefined,
+				);
+			}
 		});
 	});
 

@@ -22,7 +22,7 @@ const RepositorySchema = z.strictObject({
 
 const BaseFileSchema = z.strictObject({
 	include: z.array(z.string()).nonempty(),
-	exclude: z.array(z.string()).default(['**/node_modules']),
+	exclude: z.array(z.string()).default([]),
 	pattern: z.union([
 		z.string(),
 		z.strictObject({

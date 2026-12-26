@@ -46,6 +46,8 @@ export type { LunariaLogger } from './logger/types.ts';
 export type * from './status/types.ts';
 export type { LunariaOpts } from './types.ts';
 
+const alwaysExcluded = '**/node_modules/**';
+
 export class Lunaria {
 	readonly config: LunariaConfig;
 	git: LunariaGitInstance;
@@ -65,13 +67,13 @@ export class Lunaria {
 	async getSourcePaths() {
 		const sourcePaths: string[] = [];
 
-		for (const { include, exclude, pattern } of this.config.files) {
+		for (const { include, exclude = [], pattern } of this.config.files) {
 			this.#logger.debug(`Processing files with pattern: ${describePattern(pattern)}`);
 
 			const { isSourcePath } = this.getPathResolver(pattern);
 			const paths = await glob(include, {
 				expandDirectories: false,
-				ignore: exclude,
+				ignore: [alwaysExcluded, ...exclude],
 				cwd: this.git.cwd,
 			});
 
@@ -165,7 +167,7 @@ export class Lunaria {
 
 				const sourcePath = isSourcePath(path) ? path : toPath(path, this.config.sourceLocale.lang);
 				return picomatch.isMatch(sourcePath, file.include, {
-					ignore: file.exclude,
+					ignore: [alwaysExcluded, ...(file.exclude ?? [])],
 				});
 			} catch {
 				return false;
