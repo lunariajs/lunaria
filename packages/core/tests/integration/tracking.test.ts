@@ -111,6 +111,33 @@ describe('Tracking', () => {
 		});
 	});
 
+	it('should leave the same files out of an entry as when it lists them', async () => {
+		await withTestRepo(async (repo) => {
+			repo.writeFileTree({
+				docs: { en: { 'a.md': '# A\n', drafts: { 'b.md': '# B\n' } } },
+			});
+
+			for (const patterns of [
+				{ include: ['docs/en/**/*.md'], exclude: ['docs/en/drafts'] },
+				{ include: ['docs/en/**/*.md'], exclude: ['docs/en/drafts/'] },
+				{ include: ['docs/en/**/*.md', '!docs/en/drafts/b.md'] },
+				{ include: ['docs/en/**/*.md', '!**/drafts'] },
+			]) {
+				const lunaria = await createLunaria({
+					config: {
+						...sampleValidConfig,
+						files: [{ ...patterns, pattern: 'docs/@lang/@path', type: 'universal' }],
+					},
+					logLevel: 'silent',
+				});
+
+				assert.deepEqual(await lunaria.getSourcePaths(), ['docs/en/a.md']);
+				assert.ok(lunaria.findFilesEntry('docs/es/a.md'));
+				assert.equal(lunaria.findFilesEntry('docs/es/drafts/b.md'), undefined);
+			}
+		});
+	});
+
 	it('should ignore commits with @lunaria-ignore directives', async () => {
 		await withTestRepo(async (repo) => {
 			repo.writeFileTree({

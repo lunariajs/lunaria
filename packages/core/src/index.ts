@@ -1,7 +1,7 @@
 import picomatch from 'picomatch';
 import { glob } from 'tinyglobby';
 import { loadConfig, validateInitialConfig } from './config/config.ts';
-import type { LunariaConfig, Pattern } from './config/types.ts';
+import type { File, LunariaConfig, Pattern } from './config/types.ts';
 import { getDictionaryKeys, readDictionary } from './dictionaries/dictionaries.ts';
 import type { KeyChange } from './dictionaries/keys.ts';
 import { ShallowRepositoryFound } from './errors/errors.ts';
@@ -54,6 +54,7 @@ export class Lunaria {
 	git: LunariaGitInstance;
 	#logger: LunariaLogger;
 	#pathResolvers = new Map<string, PathResolver>();
+	#sourceMatchers = new Map<File, (path: string) => boolean>();
 	#sourceChanges = new WeakMap<StatusEntry, ReturnType<Lunaria['getSourceChanges']>>();
 	#keyChanges = new WeakMap<StatusEntry, Map<string, KeyChange>>();
 
@@ -167,9 +168,10 @@ export class Lunaria {
 				if (!isSourcePath(path) && !isLocalesPath(path)) return false;
 
 				const sourcePath = isSourcePath(path) ? path : toPath(path, this.config.sourceLocale.lang);
-				return picomatch.isMatch(sourcePath, file.include, {
-					ignore: [alwaysExcluded, ...(file.exclude ?? [])],
-				});
+				const matcher = this.#sourceMatchers.get(file) ?? createSourceMatcher(file);
+
+				this.#sourceMatchers.set(file, matcher);
+				return matcher(sourcePath);
 			} catch {
 				return false;
 			}
@@ -225,4 +227,20 @@ export async function createLunaria(opts?: LunariaOptions) {
 	}
 
 	return new Lunaria(config, git, logger);
+}
+
+/** Matches the same files as `glob()`, which also accepts folders and patterns with `!`. */
+function createSourceMatcher({ include, exclude = [] }: File) {
+	const isNegated = (pattern: string) => /^!(?!\()/.test(pattern);
+
+	const excluded = [
+		alwaysExcluded,
+		...exclude.filter((pattern) => !isNegated(pattern)),
+		...include.filter(isNegated).map((pattern) => pattern.slice(1)),
+	].map((pattern) => pattern.replace(/\/$/, ''));
+
+	return picomatch(
+		include.filter((pattern) => !isNegated(pattern)),
+		{ ignore: excluded.flatMap((pattern) => [pattern, `${pattern}/**`]) },
+	);
 }
