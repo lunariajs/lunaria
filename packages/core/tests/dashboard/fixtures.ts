@@ -84,7 +84,6 @@ export function makeEntry({
 		body: '',
 		date: new Date(`${commitDate}T00:00:00Z`),
 		hash: `${commitDate}-${commitMessage}`,
-		refs: '',
 	});
 
 	return {

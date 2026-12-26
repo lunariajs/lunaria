@@ -12,7 +12,6 @@ describe('Source history', () => {
 		body: '',
 		date: new Date(`${date}T00:00:00Z`),
 		hash: message,
-		refs: '',
 	});
 
 	const git = {

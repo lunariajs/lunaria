@@ -9,7 +9,6 @@ export type Commit = {
 	readonly body: string;
 	readonly date: Date;
 	readonly hash: string;
-	readonly refs: string;
 };
 
 export type FileGitData = {

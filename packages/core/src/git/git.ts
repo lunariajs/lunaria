@@ -226,7 +226,7 @@ export class LunariaGitInstance {
 					// Without a limit, large commits take minutes.
 					'-l7000',
 					'--no-show-signature',
-					`--format=${separator}%H%x00%aI%x00%an%x00%ae%x00%D%x00%s%x00%b`,
+					`--format=${separator}%H%x00%aI%x00%an%x00%ae%x00%s%x00%b`,
 					`--skip=${part * size}`,
 					`--max-count=${size}`,
 					...revisionArgs,
@@ -246,16 +246,8 @@ export class LunariaGitInstance {
 
 		// Joining the logs could exceed the maximum string length.
 		for (const record of logs.flatMap((log) => log.split(separator).slice(1))) {
-			const [
-				hash = '',
-				date = '',
-				name = '',
-				email = '',
-				refs = '',
-				message = '',
-				body = '',
-				...files
-			] = record.split('\0');
+			const [hash = '', date = '', name = '', email = '', message = '', body = '', ...files] =
+				record.split('\0');
 
 			const commit = Object.freeze({
 				author: Object.freeze({ name, email }),
@@ -263,7 +255,6 @@ export class LunariaGitInstance {
 				body,
 				date: new Date(date),
 				hash,
-				refs,
 			});
 			if (isCurrent) this.#positions.set(hash, this.#positions.size);
 

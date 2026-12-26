@@ -9,7 +9,6 @@ const commit = {
 	body: '',
 	date: new Date('2024-01-01T00:00:00.000Z'),
 	hash: 'abc123',
-	refs: '',
 };
 
 const git = { latestCommit: commit, latestTrackedCommit: commit };
