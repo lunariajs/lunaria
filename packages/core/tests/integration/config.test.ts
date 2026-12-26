@@ -2,7 +2,8 @@ import { strict as assert } from 'node:assert';
 import { describe, it } from 'node:test';
 import { withTestRepo } from '../../../../test-utils/index.ts';
 import { findConfigPath, loadConfig } from '../../src/config/config.ts';
-import { createLunaria } from '../../src/index.ts';
+import { defineConfig as deprecatedDefineConfig } from '../../src/config/index.ts';
+import { createLunaria, defineConfig } from '../../src/index.ts';
 import { createConfigFile, getLocalization, sampleValidConfig } from '../utils.ts';
 
 describe('Configuration', () => {
@@ -26,6 +27,10 @@ describe('Configuration', () => {
 			assert.equal(status.source.path, 'src/content/en/config.mdx');
 			assert.equal(getLocalization(status, 'es').status, 'up-to-date');
 		});
+	});
+
+	it('should still export `defineConfig()` from its old entry point', () => {
+		assert.equal(deprecatedDefineConfig, defineConfig);
 	});
 
 	it('should reject with the error of a configuration that is not valid', async () => {

@@ -1,4 +1,4 @@
-import { defineConfig } from '@lunariajs/core/config';
+import { defineConfig } from '@lunariajs/core';
 
 export default defineConfig({
 	repository: {

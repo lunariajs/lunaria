@@ -6,6 +6,7 @@ import type { z } from 'zod';
 import { ConfigNotFound, ConfigValidationError } from '../errors/errors.ts';
 import { errorMap } from '../errors/zod-map.ts';
 import { LunariaConfigSchema, LunariaPreSetupSchema } from './schema.ts';
+import type { LunariaUserConfig } from './types.ts';
 
 // Sorted by how common they are.
 const configPaths = [
@@ -14,6 +15,14 @@ const configPaths = [
 	'lunaria.config.ts',
 	'lunaria.config.mts',
 ];
+
+/**
+ * Read the full Lunaria configuration reference at
+ * https://lunaria.dev/reference/configuration/
+ */
+export function defineConfig(config: LunariaUserConfig): LunariaUserConfig {
+	return config;
+}
 
 export function findConfigPath(customPath?: string) {
 	const paths = customPath ? [customPath] : configPaths;

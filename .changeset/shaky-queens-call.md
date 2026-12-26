@@ -6,7 +6,7 @@ Moves gettext PO and POT dictionaries out of `@lunariajs/core` and into the new 
 
 ```diff
   // lunaria.config.mjs
-  import { defineConfig } from '@lunariajs/core/config';
+  import { defineConfig } from '@lunariajs/core';
 + import gettext from '@lunariajs/gettext';
 
   export default defineConfig({

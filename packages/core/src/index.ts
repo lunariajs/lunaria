@@ -18,6 +18,7 @@ import { fsPath, readFileStatus } from './status/status.ts';
 import type { LunariaStatus, StatusEntry } from './status/types.ts';
 import type { LunariaOptions } from './types.ts';
 
+export { defineConfig } from './config/config.ts';
 export type * from './config/types.ts';
 export { type HtmlContent, html } from './dashboard/html.ts';
 export type {

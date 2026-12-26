@@ -16,7 +16,7 @@ describe('createConfigFile()', () => {
 		assert.equal(
 			createConfigFile(answers),
 			[
-				'import { defineConfig } from "@lunariajs/core/config";',
+				'import { defineConfig } from "@lunariajs/core";',
 				'',
 				'export default defineConfig({',
 				'\trepository: {',
@@ -67,7 +67,7 @@ describe('createConfigFile()', () => {
 
 		assert.ok(
 			config.startsWith(
-				'import { defineConfig } from "@lunariajs/core/config";\nimport gettext from "@lunariajs/gettext";\nimport arb from "@lunariajs/arb";\n\n',
+				'import { defineConfig } from "@lunariajs/core";\nimport gettext from "@lunariajs/gettext";\nimport arb from "@lunariajs/arb";\n\n',
 			),
 			config,
 		);

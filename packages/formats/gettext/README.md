@@ -14,7 +14,7 @@ Add the format to `dictionary.formats` in your Lunaria configuration, and track 
 
 ```js
 // lunaria.config.mjs
-import { defineConfig } from '@lunariajs/core/config';
+import { defineConfig } from '@lunariajs/core';
 import gettext from '@lunariajs/gettext';
 
 export default defineConfig({

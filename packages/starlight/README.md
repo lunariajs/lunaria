@@ -36,7 +36,7 @@ And add your locales and the files to track to your Lunaria configuration:
 
 ```js
 // lunaria.config.mjs
-import { defineConfig } from '@lunariajs/core/config';
+import { defineConfig } from '@lunariajs/core';
 
 export default defineConfig({
 	repository: { name: 'me/my-docs' },

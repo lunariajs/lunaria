@@ -27,7 +27,7 @@ The example below contains all of the **required** options to generate a dashboa
 
 ```js
 // lunaria.config.mjs
-import { defineConfig } from '@lunariajs/core/config';
+import { defineConfig } from '@lunariajs/core';
 
 export default defineConfig({
   repository: {

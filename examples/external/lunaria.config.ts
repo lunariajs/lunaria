@@ -1,5 +1,4 @@
-import { html } from '@lunariajs/core';
-import { defineConfig } from '@lunariajs/core/config';
+import { defineConfig, html } from '@lunariajs/core';
 
 export default defineConfig({
 	repository: {

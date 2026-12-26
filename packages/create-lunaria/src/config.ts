@@ -24,7 +24,7 @@ export function createConfigFile({
 	localization: Localization | undefined;
 }) {
 	return [
-		'import { defineConfig } from "@lunariajs/core/config";',
+		'import { defineConfig } from "@lunariajs/core";',
 		...formats.map((format) => `import ${format.name} from ${JSON.stringify(format.package)};`),
 		'',
 		'export default defineConfig({',
