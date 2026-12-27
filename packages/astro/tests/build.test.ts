@@ -63,7 +63,7 @@ ${styled ? '<style>.notice { color: rebeccapurple; }</style>' : ''}
 		const guide = html('es/guide/index.html');
 		assert.match(
 			guide,
-			/<p class="lunaria-notice notice"[^>]*>This page is <a href="\/lunaria\/es\/src\/content\/en\/guide\.md\/"[^>]*>missing 1 commit from the source content<\/a> since February 1, 2024\.<\/p>/,
+			/<p class="lunaria-notice notice"[^>]*><bdi lang="en"[^>]*>This page is <a href="\/lunaria\/es\/src\/content\/en\/guide\.md\/"[^>]*>missing 1 commit from the source content<\/a> since February 1, 2024\.<\/bdi><\/p>/,
 		);
 
 		// Scoped styles need the scope of the page.

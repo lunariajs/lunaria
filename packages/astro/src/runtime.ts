@@ -28,12 +28,15 @@ export function createNotice(
 
 	if (page.status === 'uncommitted') {
 		// Only shown in the dev server.
-		return [
-			{
-				text: 'This file is not committed yet, so Lunaria leaves it out of the status until it is.',
-				href: undefined,
-			},
-		];
+		return {
+			lang: 'en',
+			parts: [
+				{
+					text: 'This file is not committed yet, so Lunaria leaves it out of the status until it is.',
+					href: undefined,
+				},
+			],
+		};
 	}
 
 	const { text, textLang } = findText(texts, lang, sourceLang, notice);
@@ -50,11 +53,13 @@ export function createNotice(
 	});
 
 	// The text in square brackets is the link.
-	return form
+	const parts = form
 		.replaceAll('{date}', date)
 		.replaceAll('{commits}', page.commits.toLocaleString(languageTag))
 		.split(/\[(.+?)\]/)
 		.map((part, index) => ({ text: part, href: index === 1 ? page.href : undefined }));
+
+	return { lang: languageTag, parts };
 }
 
 function findText(

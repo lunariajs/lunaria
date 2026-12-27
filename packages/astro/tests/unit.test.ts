@@ -30,7 +30,7 @@ describe('readTexts()', () => {
 });
 
 const textOf = (notice: ReturnType<typeof createNotice>) =>
-	notice?.map(({ text }) => text).join('') ?? '';
+	notice?.parts.map(({ text }) => text).join('') ?? '';
 
 describe('createNotice()', () => {
 	const path = 'src/content/docs/pt/guide.md';
@@ -51,12 +51,12 @@ describe('createNotice()', () => {
 	) => createNotice({ pages: { [path]: page }, sourceLang: 'en', texts, ...options }, path, lang);
 
 	it("should write Lunaria's own text, with a link to the changes when there is one", () => {
-		assert.deepEqual(noticeOf(outdated(3, '/lunaria/es/guide.md/'), 'en'), [
+		assert.deepEqual(noticeOf(outdated(3, '/lunaria/es/guide.md/'), 'en')?.parts, [
 			{ text: 'This page is ', href: undefined },
 			{ text: 'missing 3 commits from the source content', href: '/lunaria/es/guide.md/' },
 			{ text: ' since March 4, 2026.', href: undefined },
 		]);
-		assert.deepEqual(noticeOf(outdated(1), 'en'), [
+		assert.deepEqual(noticeOf(outdated(1), 'en')?.parts, [
 			{ text: 'This page is ', href: undefined },
 			{ text: 'missing 1 commit from the source content', href: undefined },
 			{ text: ' since March 4, 2026.', href: undefined },
@@ -65,7 +65,7 @@ describe('createNotice()', () => {
 
 	it('should only link the first part in square brackets', () => {
 		assert.deepEqual(
-			noticeOf(outdated(1, '/lunaria/'), 'en', { notice: '[Behind] since {date} [sic].' }),
+			noticeOf(outdated(1, '/lunaria/'), 'en', { notice: '[Behind] since {date} [sic].' })?.parts,
 			[
 				{ text: '', href: undefined },
 				{ text: 'Behind', href: '/lunaria/' },
@@ -82,7 +82,7 @@ describe('createNotice()', () => {
 				notice: {
 					'pt-BR': 'Desatualizada desde {date}: {commits} commits, {unknown}.',
 				},
-			}),
+			})?.parts,
 			[
 				{
 					text: 'Desatualizada desde 4 de março de 2026: 1.200 commits, {unknown}.',
@@ -131,6 +131,19 @@ describe('createNotice()', () => {
 		);
 	});
 
+	it('should tell the language of the text, which is not always the one of the page', () => {
+		const notice = { ar: 'قديمة منذ {date}.', pt_BR: 'Desde {date}.' };
+
+		assert.equal(noticeOf(outdated(1), 'ar')?.lang, 'en');
+		assert.equal(noticeOf(outdated(1), 'ar', { notice })?.lang, 'ar');
+		assert.equal(noticeOf(outdated(1), 'pt_BR', { notice })?.lang, 'pt-BR');
+		assert.equal(
+			noticeOf(outdated(1), 'ar', { notice: 'Desde {date}.', sourceLang: 'pt' })?.lang,
+			'pt',
+		);
+		assert.equal(noticeOf({ status: 'uncommitted' }, 'ar')?.lang, 'en');
+	});
+
 	it('should tell a dev server that a file is not committed yet', () => {
 		assert.match(textOf(noticeOf({ status: 'uncommitted' }, 'ja')), /not committed yet/);
 	});
@@ -150,12 +163,12 @@ describe('createNotice()', () => {
 		const page = outdated(1, '/lunaria/');
 		const notice = { ja: '{date}から[古くなっています]。' };
 
-		assert.deepEqual(noticeOf(page, 'ja', { notice }), [
+		assert.deepEqual(noticeOf(page, 'ja', { notice })?.parts, [
 			{ text: '2026年3月4日から', href: undefined },
 			{ text: '古くなっています', href: '/lunaria/' },
 			{ text: '。', href: undefined },
 		]);
-		assert.deepEqual(noticeOf(page, 'en', { notice }), [
+		assert.deepEqual(noticeOf(page, 'en', { notice })?.parts, [
 			{ text: 'This page is ', href: undefined },
 			{ text: 'missing 1 commit from the source content', href: '/lunaria/' },
 			{ text: ' since March 4, 2026.', href: undefined },

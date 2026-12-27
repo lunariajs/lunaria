@@ -14,7 +14,9 @@ const notice = getNotice(filePath, lang);
 {
 	notice && (
 		<p class:list={['lunaria-notice', className]} {...attributes}>
-			{notice.map(({ text, href }) => (href ? <a href={href}>{text}</a> : text))}
+			<bdi lang={notice.lang}>
+				{notice.parts.map(({ text, href }) => (href ? <a href={href}>{text}</a> : text))}
+			</bdi>
 		</p>
 	)
 }

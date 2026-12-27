@@ -86,13 +86,13 @@ import LunariaNotice from '${component}';
 
 		assert.match(
 			guide,
-			/<h1 id="_top"[^>]*>Guia<\/h1>\s*<div class="lunaria-notice[^"]*"[^>]*>\s*<p class="sl-flex[^"]*"[^>]*>\s*<svg[^>]*>.*?<\/svg>\s*<span[^>]*>This page is <a href="\/lunaria\/pt-BR\/src\/content\/docs\/guide\.md\/"[^>]*>missing 1 commit from the source content<\/a> since February 1, 2024\.<\/span>\s*<\/p>\s*<\/div>/s,
+			/<h1 id="_top"[^>]*>Guia<\/h1>\s*<div class="lunaria-notice[^"]*"[^>]*>\s*<p class="sl-flex[^"]*"[^>]*>\s*<svg[^>]*>.*?<\/svg>\s*<span[^>]*><bdi lang="en"[^>]*>This page is <a href="\/lunaria\/pt-BR\/src\/content\/docs\/guide\.md\/"[^>]*>missing 1 commit from the source content<\/a> since February 1, 2024\.<\/bdi><\/span>\s*<\/p>\s*<\/div>/s,
 		);
 
 		// This page only has the plain notice.
 		assert.match(
 			html('pt/custom/index.html'),
-			/<p class="lunaria-notice"[^>]*>This page is <a [^>]*>missing 1 commit/,
+			/<p class="lunaria-notice"[^>]*><bdi lang="en"[^>]*>This page is <a [^>]*>missing 1 commit/,
 		);
 
 		assert.doesNotMatch(html('guide/index.html'), /class="lunaria-notice/);
@@ -111,7 +111,7 @@ import LunariaNotice from '${component}';
 
 		assert.match(
 			readFileSync(join(site, 'dist', 'pt', 'guide', 'index.html'), 'utf8'),
-			/>Desatualizada desde 1 de fevereiro de 2024\. <a [^>]*>Ver o que mudou<\/a>\./,
+			/<bdi lang="pt-BR"[^>]*>Desatualizada desde 1 de fevereiro de 2024\. <a [^>]*>Ver o que mudou<\/a>\./,
 		);
 	});
 

@@ -18,7 +18,9 @@ const notice = getNotice(filePath, lang);
 			<ContentNotice
 				icon="warning"
 				label={
-					<>{notice.map(({ text, href }) => (href ? <a href={href}>{text}</a> : text))}</>
+					<bdi lang={notice.lang}>
+						{notice.parts.map(({ text, href }) => (href ? <a href={href}>{text}</a> : text))}
+					</bdi>
 				}
 			/>
 		</div>
