@@ -84,11 +84,6 @@ if (editor && bar) {
 	const unlocalized = bar.dataset.new === undefined ? undefined : countUnlocalized(opening);
 	const still = bar.querySelector<HTMLElement>('[data-still]');
 
-	// Some mobile browsers don't support `field-sizing`.
-	const growsByHand = CSS.supports('field-sizing', 'content')
-		? undefined
-		: matchMedia('(max-width: 600px), (max-height: 500px) and (pointer: coarse)');
-
 	// Used to know if the file changed after the draft.
 	let draftFrom = opening;
 
@@ -124,11 +119,6 @@ if (editor && bar) {
 		if (still?.firstElementChild) {
 			still.style.display = stillCount > 0 ? '' : 'none';
 			still.firstElementChild.textContent = formatText(still.dataset.still, { count: stillCount });
-		}
-
-		if (growsByHand?.matches) {
-			editor.style.height = 'auto';
-			editor.style.height = `${editor.scrollHeight}px`;
 		}
 	};
 

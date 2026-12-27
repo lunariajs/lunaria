@@ -1628,8 +1628,7 @@
 	}
 
 	.ln-panes-fixed .ln-textarea {
-		field-sizing: content;
-		min-height: 40dvh;
+		height: 60dvh;
 	}
 }
 
