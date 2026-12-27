@@ -17,6 +17,9 @@ yarn-debug.log*
 yarn-error.log*
 pnpm-debug.log*
 
+# test sites
+lunaria-test-git-*/
+
 # environment variables
 .env
 .env.production

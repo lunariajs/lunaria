@@ -17,8 +17,8 @@ interface FileTree {
 	[name: string]: string | FileTree;
 }
 
-export function makeTestRepo() {
-	const repoPath = realpathSync(mkdtempSync(join(tmpdir(), 'lunaria-test-git-')));
+export function makeTestRepo(parentPath = tmpdir()) {
+	const repoPath = realpathSync(mkdtempSync(join(parentPath, 'lunaria-test-git-')));
 
 	function runInRepo(command: string, args: string[], env: NodeJS.ProcessEnv = {}) {
 		const result = spawnSync(command, args, {
@@ -113,7 +113,8 @@ export async function withTestRepo<T>(
 }
 
 export function makeTestSite(packagePath: string) {
-	const repo = makeTestRepo();
+	// Astro fails to build a site in `/tmp` that shares no parent folder with its packages.
+	const repo = makeTestRepo(process.platform === 'win32' ? tmpdir() : packagePath);
 	const packages = join(packagePath, 'node_modules');
 	const { dependencies, devDependencies } = JSON.parse(
 		readFileSync(join(packagePath, 'package.json'), 'utf8'),
