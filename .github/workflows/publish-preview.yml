@@ -9,10 +9,7 @@ on:
       - .github/workflows/publish-preview.yml
       - .github/actions/setup/**
   push:
-    branches:
-      - '**'
-    tags:
-      - '!**'
+    branches: [main]
     paths:
       - packages/**
       - .github/workflows/publish-preview.yml
