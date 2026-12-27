@@ -27,7 +27,7 @@ jobs:
           persist-credentials: false
 
       - name: Install pnpm, Node.js and dependencies
-        uses: ./.github/actions/setup
+        uses: $/.github/actions/setup
 
       - name: Build packages
         run: pnpm turbo build --filter="./packages/*" --filter="./packages/formats/*"

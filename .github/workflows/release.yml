@@ -27,7 +27,7 @@ jobs:
           persist-credentials: false
 
       - name: Install pnpm, Node.js and dependencies
-        uses: ./.github/actions/setup
+        uses: $/.github/actions/setup
         with:
           node-version: 24.24.0
           cache: false
