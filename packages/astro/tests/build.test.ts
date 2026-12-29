@@ -1,12 +1,12 @@
 import { strict as assert } from 'node:assert';
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readFileSync, rmSync } from 'node:fs';
 import { join, relative, sep } from 'node:path';
 import { after, describe, it } from 'node:test';
 import { setTimeout as delay } from 'node:timers/promises';
 import { pathToFileURL } from 'node:url';
 import { type AstroIntegration, build, dev } from 'astro';
 import { makeTestSite } from '../../../test-utils/index.ts';
-import lunaria from '../src/index.ts';
+import lunaria, { type LunariaAstroOptions } from '../src/index.ts';
 
 describe('Astro integration', () => {
 	const repo = makeTestSite(join(import.meta.dirname, '..'));
@@ -115,6 +115,34 @@ ${styled ? '<style>.notice { color: rebeccapurple; }</style>' : ''}
 		}
 
 		assert.ok(existsSync(join(site, 'dist', 'client', 'lunaria', 'index.html')));
+	});
+
+	it('should only need the full history for the dashboard', async () => {
+		// Git reads the commits without parents from this file.
+		repo.writeFile('.git/shallow', repo.runInRepo('git', ['rev-parse', 'HEAD']));
+
+		const buildSite = (options: LunariaAstroOptions) =>
+			build({
+				root: site,
+				configFile: false,
+				logLevel: 'silent',
+				integrations: [lunaria(options)],
+			});
+
+		const cwd = process.cwd();
+		process.chdir(site);
+		try {
+			await buildSite({ route: false });
+			assert.doesNotMatch(
+				readFileSync(join(site, 'dist', 'es', 'guide', 'index.html'), 'utf8'),
+				/lunaria-notice/,
+			);
+
+			await assert.rejects(buildSite({}), /shallow clone/);
+		} finally {
+			process.chdir(cwd);
+			rmSync(repo.getFilePath('.git/shallow'));
+		}
 	});
 
 	it("should follow Astro's options for the end of the dashboard's links", async () => {

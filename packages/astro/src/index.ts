@@ -54,7 +54,14 @@ export default function lunaria(options: LunariaAstroOptions = {}): AstroIntegra
 	return {
 		name: '@lunariajs/astro',
 		hooks: {
-			'astro:config:setup': ({ command, config, updateConfig, addWatchFile, createCodegenDir }) => {
+			'astro:config:setup': ({
+				command,
+				config,
+				updateConfig,
+				addWatchFile,
+				createCodegenDir,
+				logger,
+			}) => {
 				const root = fileURLToPath(config.root);
 				const dev = command === 'dev';
 
@@ -79,7 +86,16 @@ export default function lunaria(options: LunariaAstroOptions = {}): AstroIntegra
 								load: async (id) => {
 									if (id !== `\0${MODULE_ID}`) return;
 
-									const { lunaria, pages } = await read();
+									const result = await read().catch((error: NodeJS.ErrnoException) => {
+										if (error.code !== 'SHALLOW_REPOSITORY') throw error;
+
+										logger.warn(
+											"Outdated pages won't show a notice in a shallow clone. Run `git fetch --unshallow` or set `fetch-depth: 0` in `actions/checkout` to get the full Git history.",
+										);
+									});
+									if (!result) return 'export const getNotice = () => undefined;';
+
+									const { lunaria, pages } = result;
 									const { sourceLocale, locales } = lunaria.config;
 									const sourceLang = sourceLocale.lang;
 									const texts = readTexts([sourceLocale, ...locales].map(({ lang }) => lang));

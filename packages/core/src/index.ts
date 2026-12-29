@@ -228,7 +228,10 @@ export async function createLunaria(opts?: LunariaOptions) {
 		await cloneRepository(git, config, logger);
 	} else {
 		// Some hosting platforms don't allow fetching the rest of the history.
-		if (await git.isShallowRepository()) throw new Error(ShallowRepositoryFound);
+		if (await git.isShallowRepository()) {
+			// The Astro integration checks the code.
+			throw Object.assign(new Error(ShallowRepositoryFound), { code: 'SHALLOW_REPOSITORY' });
+		}
 
 		// Netlify and Vercel clone without the file contents.
 		const platform = ['Netlify', 'Vercel'].find((name) => process.env[name.toUpperCase()]);
