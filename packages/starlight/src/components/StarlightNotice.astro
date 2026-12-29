@@ -14,7 +14,7 @@ const notice = getNotice(filePath, lang);
 
 {
 	notice && (
-		<div class:list={['lunaria-notice', className]} {...attributes}>
+		<div class:list={['lunaria-notice', className]} data-pagefind-ignore {...attributes}>
 			<ContentNotice
 				icon="warning"
 				label={

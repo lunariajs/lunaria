@@ -86,7 +86,7 @@ import LunariaNotice from '${component}';
 
 		assert.match(
 			guide,
-			/<h1 id="_top"[^>]*>Guia<\/h1>\s*<div class="lunaria-notice[^"]*"[^>]*>\s*<p class="sl-flex[^"]*"[^>]*>\s*<svg[^>]*>.*?<\/svg>\s*<span[^>]*><bdi lang="en"[^>]*>This page is <a href="\/lunaria\/pt-BR\/src\/content\/docs\/guide\.md\/"[^>]*>missing 1 commit from the source content<\/a> since February 1, 2024\.<\/bdi><\/span>\s*<\/p>\s*<\/div>/s,
+			/<h1 id="_top"[^>]*>Guia<\/h1>\s*<div class="lunaria-notice[^"]*" data-pagefind-ignore[^>]*>\s*<p class="sl-flex[^"]*"[^>]*>\s*<svg[^>]*>.*?<\/svg>\s*<span[^>]*><bdi lang="en"[^>]*>This page is <a href="\/lunaria\/pt-BR\/src\/content\/docs\/guide\.md\/"[^>]*>missing 1 commit from the source content<\/a> since February 1, 2024\.<\/bdi><\/span>\s*<\/p>\s*<\/div>/s,
 		);
 
 		// This page only has the plain notice.
