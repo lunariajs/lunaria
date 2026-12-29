@@ -1,24 +1,23 @@
 import starlight from '@astrojs/starlight';
+import lunaria from '@lunariajs/starlight';
 import { defineConfig } from 'astro/config';
-
-const locales = {
-	root: {
-		label: 'English',
-		lang: 'en',
-	},
-	pt: {
-		label: 'Português',
-		lang: 'pt-BR',
-	},
-};
 
 // https://astro.build/config
 export default defineConfig({
 	integrations: [
 		starlight({
-			plugins: [],
+			plugins: [lunaria()],
 			title: 'My Docs',
-			locales,
+			locales: {
+				root: {
+					label: 'English',
+					lang: 'en',
+				},
+				pt: {
+					label: 'Português',
+					lang: 'pt-BR',
+				},
+			},
 			social: [{ icon: 'github', label: 'GitHub', href: 'https://github.com/withastro/starlight' }],
 			sidebar: [
 				{

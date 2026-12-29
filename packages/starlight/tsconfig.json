@@ -1,0 +1,13 @@
+{
+  "extends": "@total-typescript/tsconfig/tsc/no-dom/library",
+  "include": ["src"],
+  "exclude": ["src/components"],
+  "compilerOptions": {
+    "rootDir": "src",
+    "outDir": "dist",
+    "sourceMap": false,
+    "types": ["node"],
+    "erasableSyntaxOnly": true,
+    "rewriteRelativeImportExtensions": true
+  }
+}

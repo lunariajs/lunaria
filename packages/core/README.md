@@ -23,30 +23,18 @@ yarn add @lunariajs/core
 
 Start using `@lunariajs/core` by setting up your own `lunaria.config.mjs` file and adding a script to your `package.json` file.
 
-The example below contains all of the **required** options to generate a dashboard tracking the status of both the Portuguese and Spanish translations of a site:
+The example below contains all of the **required** options to generate a dashboard tracking the status of both the Portuguese and Spanish localizations of a site:
 
 ```js
 // lunaria.config.mjs
-import { defineConfig } from '@lunariajs/core/config';
+import { defineConfig } from '@lunariajs/core';
 
 export default defineConfig({
   repository: {
     name: 'me/cool-docs',
   },
-  sourceLocale: {
-    label: 'English',
-    lang: 'en',
-  },
-  locales: [
-    {
-      label: 'Português',
-      lang: 'pt',
-    },
-    {
-      label: 'Spanish',
-      lang: 'es',
-    },
-  ],
+  sourceLocale: 'en',
+  locales: ['pt', 'es'],
   files: [
     {
       include: ['content/en/**/*.md'],

@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="6 6 188 188" fill="none">
+<title>Lunaria</title>
+<circle cx="100" cy="100" r="88" fill="#8C52EC"/>
+<path d="M153.15 29.87A88 88 0 0 0 29.87 153.15A88 88 0 0 0 153.15 29.87Z" fill="#B98AFB"/>
+<rect x="86" y="72" width="22" height="40" rx="11" fill="#150A2B"/>
+<rect x="126" y="72" width="22" height="40" rx="11" fill="#150A2B"/>
+<path d="M100 126Q115 139 130 126" stroke="#150A2B" stroke-width="12" stroke-linecap="round"/>
+</svg>

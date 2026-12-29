@@ -1,4 +1,4 @@
-import { defineConfig } from '@lunariajs/core/config';
+import { defineConfig, html } from '@lunariajs/core';
 
 export default defineConfig({
 	repository: {
@@ -111,9 +111,9 @@ export default defineConfig({
 			type: 'dictionary',
 		},
 		{
-			include: ['src/i18n/en/nav.ts'],
-			pattern: 'src/i18n/@lang/@path',
-			type: 'universal',
+			include: ['src/content/nav/en.ts'],
+			pattern: 'src/content/nav/@tag.ts',
+			type: 'dictionary',
 		},
 		{
 			include: ['src/content/docs/en/**/*.(md|mdx)'],
@@ -122,7 +122,45 @@ export default defineConfig({
 		},
 	],
 	external: true,
+	dashboard: {
+		title: 'Astro Docs',
+		description:
+			'Translation progress tracker for the Astro Docs site. See how much has been translated in your language and get involved!',
+		site: 'https://i18n.docs.astro.build/',
+		basesToHide: ['src/content/docs/en/', 'src/content/'],
+		logo: {
+			light: 'https://docs.astro.build/assets/full-logo-dark.png',
+			dark: 'https://docs.astro.build/assets/full-logo-light.png',
+			alt: 'Astro Docs',
+			replacesTitle: true,
+		},
+		favicon: ['https://docs.astro.build/favicon.ico', 'https://docs.astro.build/favicon.svg'],
+		customCss: ['./styles.css'],
+		ui: {
+			'overview.title': 'Astro Docs Translation Status',
+		},
+		overrides: {
+			pageTitle: ({ page, defaultContent }) =>
+				page.type === 'overview'
+					? html`<div class="ln-stack">
+							<h1 class="ln-h1">Astro Docs Translation Status</h1>
+							<p class="ln-lead">
+								If you're interested in helping us translate
+								<a href="https://docs.astro.build/">docs.astro.build</a> into one of the languages
+								listed below, you've come to the right place! This auto-updating page always lists
+								all the content that could use your help right now.
+							</p>
+							<p class="ln-lead">
+								Before starting, please read our
+								<a href="https://contribute.docs.astro.build/guides/i18n/">i18n Guide</a> to learn
+								about our translation process and how you can get involved.
+							</p>
+						</div>`
+					: defaultContent,
+		},
+	},
 	tracking: {
 		localizableProperty: 'i18nReady',
+		ignoredKeywords: ['typo', 'en-only', 'broken link', 'i18nReady', 'i18nIgnore'],
 	},
 });

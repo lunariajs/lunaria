@@ -1,0 +1,39 @@
+name: Tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+# New commits cancel the previous run.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions: {}
+
+jobs:
+  test:
+    name: Build and test packages
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - name: Check out code using Git
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # The tests need the full Git history.
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Install pnpm, Node.js and dependencies
+        uses: $/.github/actions/setup
+
+      - name: Build packages
+        run: pnpm turbo build --filter="./packages/*" --filter="./packages/formats/*"
+
+      - name: Type check
+        run: pnpm turbo typecheck --filter="./packages/*" --filter="./packages/formats/*"
+
+      - name: Run tests
+        run: pnpm turbo test --filter="./packages/*" --filter="./packages/formats/*"

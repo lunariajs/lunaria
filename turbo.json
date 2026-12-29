@@ -1,9 +1,10 @@
 {
   "$schema": "https://turbo.build/schema.json",
+  "globalDependencies": ["test-utils/**"],
   "tasks": {
     "build": {
       "dependsOn": ["^build"],
-      "inputs": ["**/*", "!test/**/*"],
+      "inputs": ["**/*", "!tests/**"],
       "outputs": ["dist/**/*"],
       "outputLogs": "new-only"
     },
@@ -11,6 +12,11 @@
       "cache": false,
       "persistent": true
     },
-    "test": {}
+    "test": {
+      "dependsOn": ["^build", "build"]
+    },
+    "typecheck": {
+      "dependsOn": ["^build"]
+    }
   }
 }

@@ -1,0 +1,9 @@
+---
+import Default from '@astrojs/starlight/components/PageTitle.astro';
+import StarlightNotice from './StarlightNotice.astro';
+
+const { entry, lang } = Astro.locals.starlightRoute;
+---
+
+<Default />
+<StarlightNotice filePath={entry.filePath} {lang} />

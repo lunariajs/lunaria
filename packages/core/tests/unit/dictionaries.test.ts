@@ -5,10 +5,9 @@ import { join } from 'node:path';
 import { describe, it } from 'node:test';
 import {
 	findMissingKeys,
-	getMissingDictionaryKeys,
-	loadDictionary,
 	mergeBaseDictionaries,
-} from '../../src/status/status.ts';
+	readDictionary,
+} from '../../src/dictionaries/dictionaries.ts';
 
 describe('findMissingKeys', () => {
 	it('should return all missing keys when no optional keys are set', () => {
@@ -37,6 +36,24 @@ describe('findMissingKeys', () => {
 			['key4', 'key5'],
 			['key4', 'key6'],
 			['key4', 'key8', 'key9'],
+		]);
+	});
+
+	it('should tell missing keys from what every object has', () => {
+		const sourceDict = {
+			constructor: 'Constructor',
+			toString: 'To string',
+			nested: { hasOwnProperty: 'Has own property', valueOf: 'Value of' },
+		};
+
+		assert.deepEqual(findMissingKeys(undefined, sourceDict, { nested: { valueOf: 'Valor' } }), [
+			['constructor'],
+			['toString'],
+			['nested', 'hasOwnProperty'],
+		]);
+		assert.deepEqual(findMissingKeys({ nested: true }, sourceDict, {}), [
+			['constructor'],
+			['toString'],
 		]);
 	});
 
@@ -95,6 +112,19 @@ describe('mergeBaseDictionaries', () => {
 		assert.deepEqual(result, { key1: 'locale1', key2: 'base2', key3: 'base3' });
 	});
 
+	it('should fill in base keys named like what every object has', () => {
+		const result = mergeBaseDictionaries({ key1: 'locale1' }, [
+			{ constructor: 'base constructor', toString: 'base toString', nested: { valueOf: 'base' } },
+		]);
+
+		assert.deepEqual(Object.entries(result), [
+			['key1', 'locale1'],
+			['constructor', 'base constructor'],
+			['toString', 'base toString'],
+			['nested', { valueOf: 'base' }],
+		]);
+	});
+
 	it('should never overwrite keys already present in the locale', () => {
 		const locale = { key1: 'locale1', key2: 'locale2' };
 		const base = { key1: 'base1', key2: 'base2', key3: 'base3' };
@@ -119,8 +149,6 @@ describe('mergeBaseDictionaries', () => {
 		const base1 = { key2: 'base1-key2', key3: 'base1-key3' };
 		const base2 = { key2: 'base2-key2', key4: 'base2-key4' };
 		const result = mergeBaseDictionaries(locale, [base1, base2]);
-		// key2 comes from base1 (first base wins over second base)
-		// key4 comes from base2 (only present in base2)
 		assert.deepEqual(result, {
 			key1: 'locale1',
 			key2: 'base1-key2',
@@ -134,10 +162,8 @@ describe('mergeBaseDictionaries', () => {
 		const locale = { key1: 'locale1' };
 		const base = { key2: 'base2' };
 
-		// Without merge: key2 and key3 are missing.
 		assert.deepEqual(findMissingKeys(undefined, source, locale), [['key2'], ['key3']]);
 
-		// With merge: key2 is covered by the base, only key3 is still missing.
 		const effective = mergeBaseDictionaries(locale, [base]);
 		assert.deepEqual(findMissingKeys(undefined, source, effective), [['key3']]);
 	});
@@ -147,10 +173,8 @@ describe('mergeBaseDictionaries', () => {
 		const locale = { ns: { a: 'localeA' } };
 		const base = { ns: { b: 'baseB' } };
 
-		// Without merge: ns.b is missing.
 		assert.deepEqual(findMissingKeys(undefined, source, locale), [['ns', 'b']]);
 
-		// With merge: ns.b is covered by base, nothing missing.
 		const effective = mergeBaseDictionaries(locale, [base]);
 		assert.deepEqual(findMissingKeys(undefined, source, effective), []);
 	});
@@ -158,15 +182,15 @@ describe('mergeBaseDictionaries', () => {
 	it('should chain: each successive base only fills what prior bases and locale did not cover', () => {
 		const source = { a: 'srcA', b: 'srcB', c: 'srcC', d: 'srcD' };
 		const locale = { a: 'localeA' };
-		const base1 = { b: 'base1B' }; // covers b
-		const base2 = { c: 'base2C' }; // covers c; d still missing
+		const base1 = { b: 'base1B' };
+		const base2 = { c: 'base2C' };
 
 		const effective = mergeBaseDictionaries(locale, [base1, base2]);
 		assert.deepEqual(findMissingKeys(undefined, source, effective), [['d']]);
 	});
 });
 
-describe('loadDictionary', () => {
+describe('readDictionary', () => {
 	it('should load JSON dictionaries', async () => {
 		const dictionary = { hello: 'Hello', nested: { bye: 'Bye' } };
 		const dict = await loadTempDictionary('dictionary.json', JSON.stringify(dictionary));
@@ -205,120 +229,26 @@ describe('loadDictionary', () => {
 		assert.deepEqual(dict, { hello: 'Hello', nested: { bye: 'Bye' } });
 	});
 
-	it('should load gettext PO and POT dictionaries', async () => {
-		const pot = [
-			'msgid ""',
-			'msgstr ""',
-			'',
-			'msgid "Hello"',
-			'msgstr ""',
-			'',
-			'msgid "Untranslated"',
-			'msgstr ""',
-			'',
-			'#, fuzzy',
-			'msgid "Maybe"',
-			'msgstr ""',
-			'',
-			'msgctxt "menu"',
-			'msgid "File"',
-			'msgstr ""',
-			'',
-			'msgid "One file"',
-			'msgid_plural "%d files"',
-			'msgstr[0] ""',
-			'msgstr[1] ""',
-		].join('\n');
-
-		const po = [
-			'msgid ""',
-			'msgstr "Content-Type: text/plain; charset=UTF-8\\n"',
-			'',
-			'msgid "Hello"',
-			'msgstr "Hola"',
-			'',
-			'msgid "Untranslated"',
-			'msgstr ""',
-			'',
-			'#, fuzzy',
-			'msgid "Maybe"',
-			'msgstr "Quiza"',
-			'',
-			'msgctxt "menu"',
-			'msgid "File"',
-			'msgstr "Archivo"',
-			'',
-			'msgid "One file"',
-			'msgid_plural "%d files"',
-			'msgstr[0] "Un archivo"',
-			'msgstr[1] "%d archivos"',
-			'',
-			'msgid "One item"',
-			'msgid_plural "%d items"',
-			'msgstr[0] "Un elemento"',
-			'msgstr[1] ""',
-		].join('\n');
-
-		const sourceDict = await loadTempDictionary('messages.pot', pot);
-		const localeDict = await loadTempDictionary('es.po', po);
-
-		assert.deepEqual(sourceDict, {
-			Hello: 'Hello',
-			Untranslated: 'Untranslated',
-			Maybe: 'Maybe',
-			menu: { File: 'File' },
-			'One file': 'One file',
-		});
-		assert.deepEqual(localeDict, {
-			Hello: 'Hola',
-			menu: { File: 'Archivo' },
-			'One file': 'Un archivo',
-		});
-
-		const missing = findMissingKeys(undefined, sourceDict, localeDict);
-		assert.deepEqual(missing, [['Untranslated'], ['Maybe']]);
+	it('should point to the package of gettext for PO and POT dictionaries', async () => {
+		for (const name of ['es.po', 'messages.pot']) {
+			await assert.rejects(() => loadTempDictionary(name, 'msgid "Hello"\nmsgstr "Hola"\n'), {
+				message: /unsupported file format.*`@lunariajs\/gettext`/,
+			});
+		}
 	});
 
 	it('should throw for unsupported dictionary formats', async () => {
 		await assert.rejects(() => loadTempDictionary('dictionary.txt', 'hello=Hello'), {
-			message: /unsupported file format/,
+			message: /unsupported file format.*`dictionary\.formats`/,
 		});
 	});
-});
 
-describe('getMissingDictionaryKeys', () => {
-	it('should throw for invalid source dictionaries', async () => {
-		await assert.rejects(
-			() =>
-				getMissingDictionaryKeys(
-					{ fsPath: 'source.json', contents: JSON.stringify({ hello: 1 }) },
-					{ fsPath: 'locale.json', contents: JSON.stringify({ hello: 'Hola' }) },
-				),
-			{ message: /source\.json.*invalid structure/ },
-		);
-	});
-
-	it('should throw for invalid locale dictionaries', async () => {
-		await assert.rejects(
-			() =>
-				getMissingDictionaryKeys(
-					{ fsPath: 'source.json', contents: JSON.stringify({ hello: 'Hello' }) },
-					{ fsPath: 'locale.json', contents: JSON.stringify({ hello: false }) },
-				),
-			{ message: /locale\.json.*invalid structure/ },
-		);
-	});
-
-	it('should throw for invalid base dictionaries', async () => {
-		await assert.rejects(
-			() =>
-				getMissingDictionaryKeys(
-					{ fsPath: 'source.json', contents: JSON.stringify({ hello: 'Hello' }) },
-					{ fsPath: 'locale.json', contents: JSON.stringify({}) },
-					[{ fsPath: 'base.json', contents: JSON.stringify({ hello: null }) }],
-				),
-			{ message: /base\.json.*invalid structure/ },
-		);
+	it('should throw for a file that is not a dictionary, naming it', async () => {
+		for (const dictionary of [{ hello: 1 }, { hello: false }, { hello: null }]) {
+			await assert.rejects(readDictionary('locale.json', JSON.stringify(dictionary)), {
+				message: /locale.json.*invalid structure/,
+			});
+		}
 	});
 });
 
@@ -328,7 +258,7 @@ async function loadTempDictionary(fileName: string, contents: string) {
 
 	try {
 		writeFileSync(path, contents);
-		return await loadDictionary(path, contents);
+		return await readDictionary(path, contents);
 	} finally {
 		rmSync(dir, { recursive: true, force: true });
 	}

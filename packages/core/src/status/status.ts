@@ -1,190 +1,214 @@
-import { resolve } from 'node:path';
-import { po } from 'gettext-parser';
-import { createJiti } from 'jiti';
-import * as traverse from 'neotraverse';
-import { parse as parseYaml } from 'yaml';
-import type { OptionalKeys } from '../config/types.ts';
-import { InvalidDictionaryStructure, UnsupportedDictionaryFileFormat } from '../errors/errors.ts';
-import { DictionarySchema } from './schema.ts';
-import type { Dictionary, KeyPath } from './types.ts';
+import { join } from 'node:path';
+import type { LunariaConfig } from '../config/types.ts';
+import {
+	findMissingKeys,
+	getDictionaryKeys,
+	mergeBaseDictionaries,
+	readDictionary,
+	valueAt,
+} from '../dictionaries/dictionaries.ts';
+import { findKeyChanges, findOutdatedKeys, type KeyChange } from '../dictionaries/keys.ts';
+import type { Dictionary, KeyPath } from '../dictionaries/types.ts';
+import { FileNotFound, FilesEntryNotFound } from '../errors/errors.ts';
+import { findLatestTrackedCommit } from '../git/git.ts';
+import type { Lunaria } from '../index.ts';
+import type { LunariaLogger } from '../logger/types.ts';
+import { readTextFile } from '../utils/utils.ts';
+import type { StatusEntry, StatusLocalizationEntry } from './types.ts';
 
-export async function getMissingDictionaryKeys(
-	sourceDictionary: { fsPath: string; contents: string },
-	localeDictionary: { fsPath: string; contents: string },
-	baseDictionaries?: { fsPath: string; contents: string }[],
-	optionalKeys?: OptionalKeys,
-) {
-	const sourceDict = await loadDictionary(sourceDictionary.fsPath, sourceDictionary.contents);
-	const localeDict = await loadDictionary(localeDictionary.fsPath, localeDictionary.contents);
-
-	const parsedSourceDict = DictionarySchema.safeParse(sourceDict);
-	if (parsedSourceDict.error) {
-		throw new Error(InvalidDictionaryStructure.message(sourceDictionary.fsPath));
+export async function readFileStatus(lunaria: Lunaria, logger: LunariaLogger, path: string) {
+	const entry = lunaria.findFilesEntry(path);
+	if (!entry) {
+		logger.debug(FilesEntryNotFound(path));
+		return undefined;
 	}
 
-	const parsedLocaleDict = DictionarySchema.safeParse(localeDict);
-	if (parsedLocaleDict.error) {
-		throw new Error(InvalidDictionaryStructure.message(localeDictionary.fsPath));
+	const { sourceLocale, locales, dictionary } = lunaria.config;
+	const { isSourcePath, toPath } = lunaria.getPathResolver(entry.pattern);
+	const sourcePath = isSourcePath(path) ? path : toPath(path, sourceLocale.lang);
+	const source = await readFile(lunaria, logger, sourcePath, sourceLocale.lang);
+	if (!source) return undefined;
+
+	const sourceDictionary =
+		entry.type === 'dictionary'
+			? await readDictionary(fsPath(lunaria, sourcePath), source.contents, dictionary.formats)
+			: undefined;
+	const bases = new Map<string, Promise<{ path: string; fileDictionary: Dictionary }>>();
+	const sourceKeys = sourceDictionary ? getDictionaryKeys(sourceDictionary) : [];
+
+	// Many locales can share the same base.
+	let keyChanges: Promise<Map<string, KeyChange>> | undefined;
+	const outdatedInFile = new Map<string, Promise<Set<string>>>();
+
+	// No Git process should outlive an error.
+	const results = await Promise.allSettled(
+		locales.map(async ({ lang }): Promise<StatusLocalizationEntry> => {
+			const localePath = toPath(sourcePath, lang);
+			const localization = await readFile(lunaria, logger, localePath, lang);
+			if (!localization) return { lang, path: localePath, status: 'missing' };
+
+			if (entry.type !== 'dictionary' || !sourceDictionary) {
+				const isOutdated = lunaria.git.isLaterCommit(
+					source.git.latestTrackedCommit,
+					localization.git.latestTrackedCommit,
+				);
+
+				return {
+					...localization,
+					status: isOutdated ? 'outdated' : 'up-to-date',
+					type: 'universal',
+				};
+			}
+
+			const baseFiles = await Promise.all(
+				(entry.merge?.[lang] ?? []).map((baseLang) => {
+					const path = toPath(sourcePath, baseLang);
+					const baseFsPath = fsPath(lunaria, path);
+					const base =
+						bases.get(baseLang) ??
+						readContents(lunaria, path).then(async (contents) => {
+							if (contents === undefined) throw new Error(FileNotFound(path));
+
+							return {
+								path,
+								fileDictionary: await readDictionary(baseFsPath, contents, dictionary.formats),
+							};
+						});
+
+					bases.set(baseLang, base);
+					return base;
+				}),
+			);
+
+			const localeDictionary = await readDictionary(
+				fsPath(lunaria, localePath),
+				localization.contents,
+				dictionary.formats,
+			);
+
+			const missingKeys = findMissingKeys(
+				entry.optionalKeys,
+				sourceDictionary,
+				mergeBaseDictionaries(
+					localeDictionary,
+					baseFiles.map(({ fileDictionary }) => fileDictionary),
+				),
+			);
+
+			// The text can come from a base dictionary.
+			const files = [{ path: localePath, fileDictionary: localeDictionary }, ...baseFiles];
+
+			// In gettext, the source text is the key, so a change creates a new key.
+			keyChanges ??= sourceKeys.some(({ key, text }) => key.at(-1) !== text)
+				? findKeyChanges(
+						lunaria.git,
+						lunaria.config,
+						sourcePath,
+						sourceKeys.map(({ key }) => key),
+					)
+				: Promise.resolve(new Map());
+			const outdatedKeys: KeyPath[] = [];
+
+			for (const { key } of sourceKeys) {
+				const file = files.find(
+					({ fileDictionary }) => typeof valueAt(fileDictionary, key) === 'string',
+				);
+				if (!file) continue;
+
+				const outdated =
+					outdatedInFile.get(file.path) ??
+					findOutdatedKeys(lunaria.git, lunaria.config, file.path, await keyChanges);
+				outdatedInFile.set(file.path, outdated);
+
+				if ((await outdated).has(JSON.stringify(key))) outdatedKeys.push(key);
+			}
+
+			return {
+				...localization,
+				status: outdatedKeys.length > 0 || missingKeys.length > 0 ? 'outdated' : 'up-to-date',
+				type: 'dictionary',
+				missingKeys,
+				outdatedKeys,
+			};
+		}),
+	);
+
+	const localizations = results.map((result) => {
+		if (result.status === 'rejected') throw result.reason;
+		return result.value;
+	});
+
+	const status: StatusEntry = { ...entry, source, localizations };
+
+	return { status, keyChanges: await keyChanges };
+}
+
+async function readFile(lunaria: Lunaria, logger: LunariaLogger, path: string, lang: string) {
+	const isSource = lang === lunaria.config.sourceLocale.lang;
+	const contents = await readContents(lunaria, path);
+
+	if (contents === undefined) {
+		if (isSource) logger.debug(FileNotFound(path));
+		return undefined;
 	}
 
-	const effectiveLocaleDict =
-		baseDictionaries && baseDictionaries.length > 0
-			? mergeBaseDictionaries(
-					parsedLocaleDict.data,
-					await Promise.all(
-						baseDictionaries.map(async (base) => {
-							const baseDict = await loadDictionary(base.fsPath, base.contents);
-							const parsedBaseDict = DictionarySchema.safeParse(baseDict);
-
-							if (parsedBaseDict.error) {
-								throw new Error(InvalidDictionaryStructure.message(base.fsPath));
-							}
-
-							return parsedBaseDict.data;
-						}),
-					),
-				)
-			: parsedLocaleDict.data;
-
-	return findMissingKeys(optionalKeys, parsedSourceDict.data, effectiveLocaleDict);
-}
-
-/**
- * Builds an effective locale dictionary by merging base dictionaries into the locale dictionary.
- * The locale's own keys always take precedence; base dictionaries (in order) fill in the rest.
- * Each base dictionary fills gaps not covered by the locale or by earlier base dictionaries.
- *
- * Used to implement the `merge` field on dictionary file entries, where keys present in a base
- * locale's `lang` count as covered for the target locale. A key is only considered missing if it
- * is absent from the target locale **and** from every base locale in the list.
- *
- * @example
- * // Keys present in `es` are treated as already covered for `es-419`:
- * merge: { 'es-419': ['es'] }
- */
-export function mergeBaseDictionaries(localeDict: Dictionary, baseDicts: Dictionary[]): Dictionary {
-	return baseDicts.reduce<Dictionary>((acc, base) => deepMergeUnder(acc, base), { ...localeDict });
-}
-
-/**
- * Deep-merges `base` into `target`, adding only keys absent from `target`.
- * Keys already present in `target` (at any depth) are never overwritten.
- */
-function deepMergeUnder(target: Dictionary, base: Dictionary): Dictionary {
-	const result: Dictionary = { ...target };
-
-	for (const key of Object.keys(base)) {
-		const baseVal = base[key];
-		const targetVal = target[key];
-
-		if (!(key in target) && baseVal !== undefined) {
-			// Key entirely absent from target — take from base.
-			result[key] = baseVal;
-		} else if (
-			typeof targetVal === 'object' &&
-			targetVal !== null &&
-			typeof baseVal === 'object' &&
-			baseVal !== null
-		) {
-			// Both are nested dicts — recurse.
-			result[key] = deepMergeUnder(targetVal, baseVal);
-		}
-		// Otherwise target already has a string value — leave it.
+	// Only source files need to be localizable.
+	if (isSource && !isLocalizable(lunaria.config, path, contents)) {
+		logger.debug(
+			`The file \`${path}\` is being tracked but is not localizable. The frontmatter property \`${lunaria.config.tracking.localizableProperty}\` needs to be \`true\` to get a status for this file.`,
+		);
+		return undefined;
 	}
 
-	return result;
-}
+	const commits = await lunaria.git.getFileCommits(path);
+	const [latestCommit] = commits;
 
-export function findMissingKeys(
-	optionalKeys: OptionalKeys | undefined,
-	sourceDict: Dictionary,
-	localeDict: Dictionary,
-) {
-	// In case there's no optional keys, we make it so that the traversed object is empty instead of undefined.
-	const optionalKeysDict = optionalKeys ?? {};
+	if (!latestCommit) {
+		logger.warn(
+			`The file \`${path}\` is tracked but not committed yet, so it is left out of the status until it is.${isSource ? '' : ' Until then, its locale counts it as missing.'}`,
+		);
+		return undefined;
+	}
 
-	const hasOptionalParent = (path: KeyPath) => {
-		// is upmost parent
-		if (path.length === 1) return traverse.get(optionalKeysDict, path) === true;
-
-		// not upmost parent
-		if (traverse.get(optionalKeysDict, path) === true) return true;
-
-		// check if parent of parent is optional
-		return hasOptionalParent([...path].slice(0, -1));
+	return {
+		path,
+		contents,
+		lang,
+		git: {
+			latestCommit,
+			// Uses the latest commit if all are ignored.
+			latestTrackedCommit:
+				findLatestTrackedCommit(lunaria.config.tracking, path, commits) ?? latestCommit,
+		},
 	};
-
-	const missingKeys = (traverse.paths(sourceDict) as KeyPath[])
-		.map((path) => {
-			// Ignore non-leafs
-			if (typeof traverse.get(sourceDict, path) === 'object') return undefined;
-			// Key is missing
-			if (!traverse.has(localeDict, path)) {
-				// but parent is optional
-				if (path.length > 1 && hasOptionalParent(path)) return undefined;
-				// but leaf is optional
-				if (traverse.get(optionalKeysDict, path) === true) return undefined;
-				// and is NOT optional
-				return path;
-			}
-			// Key is not missing
-			return undefined;
-		})
-		.filter((key) => key !== undefined);
-
-	return missingKeys;
 }
 
-export async function loadDictionary(path: string, contents: string) {
-	/** Regex to match ESM and CJS JavaScript/TypeScript files. */
-	if (/\.(c|m)?(ts|js)$/.test(path)) {
-		const resolvedPath = resolve(path);
-		const jiti = createJiti(import.meta.url);
+/** Returns `undefined` if the file doesn't exist. */
+function readContents(lunaria: Lunaria, path: string): Promise<string | undefined> {
+	const { git } = lunaria;
+	if (git.commit) return git.getFileContentsAt(path, git.commit).catch(() => undefined);
 
-		return await jiti.import(resolvedPath, { default: true });
-	}
-
-	/** Regex to match YAML files. */
-	if (/\.(yml|yaml)$/.test(path)) {
-		return parseYaml(contents);
-	}
-
-	/** Regex to match JSON files. */
-	if (/\.json$/.test(path)) {
-		return JSON.parse(contents);
-	}
-
-	if (/\.pot?$/.test(path)) {
-		return parsePoFile(contents, path);
-	}
-
-	throw new Error(UnsupportedDictionaryFileFormat.message(path));
+	return readTextFile(fsPath(lunaria, path)).catch((error: NodeJS.ErrnoException) => {
+		if (error.code === 'ENOENT') return undefined;
+		throw error;
+	});
 }
 
-function parsePoFile(contents: string, path: string): Dictionary {
-	const parsed = po.parse(contents);
-	const isTemplate = path.endsWith('.pot');
-	const dict: Dictionary = {};
+function isLocalizable({ tracking }: LunariaConfig, path: string, contents: string) {
+	const { localizableProperty } = tracking;
+	if (!localizableProperty || !/\.(md|markdown|mdx|mdoc)$/.test(path)) return true;
 
-	for (const [context, entries] of Object.entries(parsed.translations)) {
-		for (const [msgid, entry] of Object.entries(entries)) {
-			if (msgid === '') continue;
+	const [, frontmatter = ''] = /^---\r?\n([\s\S]*?)\r?\n---/.exec(contents) ?? [];
 
-			const isFuzzy = entry.comments?.flag?.includes('fuzzy') ?? false;
-			const allFormsTranslated = entry.msgstr.length > 0 && entry.msgstr.every((s) => s !== '');
+	return frontmatter
+		.split(/\r?\n/)
+		.some(
+			(line) =>
+				line.startsWith(`${localizableProperty}:`) &&
+				/^\s*true\s*(#.*)?$/.test(line.slice(localizableProperty.length + 1)),
+		);
+}
 
-			if (!isTemplate && (isFuzzy || !allFormsTranslated)) continue;
-
-			const value = isTemplate ? msgid : (entry.msgstr[0] as string);
-
-			if (context === '') {
-				dict[msgid] = value;
-			} else {
-				if (!dict[context]) dict[context] = {};
-				(dict[context] as Dictionary)[msgid] = value;
-			}
-		}
-	}
-
-	return dict;
+export function fsPath({ config, git }: Lunaria, path: string) {
+	return config.external ? join(git.cwd, path) : path;
 }

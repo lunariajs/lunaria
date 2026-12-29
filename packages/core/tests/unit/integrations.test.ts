@@ -1,14 +1,12 @@
 import { strict as assert } from 'node:assert';
 import { describe, it } from 'node:test';
-import { consola } from 'consola';
-import { validateFinalConfig } from '../../src/config/config.ts';
+import { stripVTControlCharacters } from 'node:util';
+import { validateFinalConfig, validateInitialConfig } from '../../src/config/config.ts';
 import type { LunariaUserConfig } from '../../src/config/types.ts';
 import { runSetupHook } from '../../src/integrations/integrations.ts';
-import type {
-	CompleteLunariaUserConfig,
-	LunariaIntegration,
-} from '../../src/integrations/types.ts';
-import { sampleValidConfig } from '../utils.ts';
+import type { LunariaIntegration } from '../../src/integrations/types.ts';
+import { createLogger } from '../../src/logger/logger.ts';
+import { type CompleteLunariaUserConfig, sampleValidConfig } from '../utils.ts';
 
 describe('Integration setup hook', async () => {
 	it("should throw if it tries to update the config's `integrations` field", async () => {
@@ -24,7 +22,7 @@ describe('Integration setup hook', async () => {
 						...sampleValidConfig,
 						integrations: [sampleIntegration],
 					},
-					consola,
+					createLogger({ level: 'silent', label: 'test' }),
 				),
 			{
 				name: 'Error',
@@ -59,7 +57,7 @@ describe('Integration setup hook', async () => {
 			hooks: { setup: ({ updateConfig }) => updateConfig(addedConfigFields) },
 		};
 
-		// Here we ignore `integrations` since it causes an nasty non-reference equality error.
+		// `integrations` is left out since it causes a non-reference equality error.
 		const { integrations, ...resultingConfig } = await runSetupHook(
 			{
 				repository: {
@@ -67,7 +65,7 @@ describe('Integration setup hook', async () => {
 				},
 				integrations: [sampleIntegration],
 			},
-			consola,
+			createLogger({ level: 'silent', label: 'test' }),
 		);
 
 		const { integrations: _, ...expectedConfig } = validateFinalConfig({
@@ -113,9 +111,58 @@ describe('Integration setup hook', async () => {
 				...sampleValidConfig,
 				integrations: [sampleIntegration],
 			},
-			consola,
+			createLogger({ level: 'silent', label: 'test' }),
 		);
 
 		assert.deepEqual(resultingConfig, expectedConfig);
+	});
+
+	it('should give and take locales written as only their language', async () => {
+		const labels: string[] = [];
+		const sampleIntegration: LunariaIntegration = {
+			name: '@lunariajs/test',
+			hooks: {
+				setup: ({ config, updateConfig }) => {
+					// These are always objects here.
+					labels.push(...(config.locales ?? []).map((locale) => locale.label));
+					updateConfig({ locales: [...(config.locales ?? []), 'ja'] });
+				},
+			},
+		};
+
+		const { locales } = await runSetupHook(
+			validateInitialConfig({
+				...sampleValidConfig,
+				locales: ['es'],
+				integrations: [sampleIntegration],
+			}),
+			createLogger({ level: 'silent', label: 'test' }),
+		);
+
+		assert.deepEqual(labels, ['Español']);
+		assert.deepEqual(locales, [
+			{ label: 'Español', lang: 'es' },
+			{ label: '日本語', lang: 'ja' },
+		]);
+	});
+
+	it('should give each integration a logger labeled with its name', async (t) => {
+		let stdout = '';
+		t.mock.method(process.stdout, 'write', (chunk: string) => {
+			stdout += chunk;
+			return true;
+		});
+
+		await runSetupHook(
+			{
+				...sampleValidConfig,
+				integrations: [
+					{ name: '@lunariajs/test', hooks: { setup: ({ logger }) => logger.info('hi') } },
+				],
+			},
+			createLogger({ label: 'lunaria' }),
+		);
+
+		assert.equal(stripVTControlCharacters(stdout), '[@lunariajs/test] hi\n');
 	});
 });

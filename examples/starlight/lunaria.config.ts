@@ -1,44 +1,25 @@
-import { defineConfig } from '@lunariajs/core/config';
+import { defineConfig } from '@lunariajs/core';
 
 export default defineConfig({
 	repository: {
-		name: 'yanthomasdev/lunaria',
+		name: 'lunariajs/lunaria',
 		rootDir: 'examples/starlight',
 	},
-	sourceLocale: {
-		label: 'English',
-		lang: 'en',
-	},
-	locales: [
-		{
-			label: 'Português',
-			lang: 'pt',
-		},
-	],
+	sourceLocale: { lang: 'en', parameters: { folder: '' } },
+	locales: [{ label: 'Português', lang: 'pt-BR', parameters: { folder: 'pt' } }],
 	files: [
 		{
-			include: ['src/content/docs/**/*.(md|mdx)'],
-			exclude: ['src/content/docs/pt/**/*.(md|mdx)'],
+			include: ['src/content/docs/**/*.{md,mdx}'],
+			exclude: ['src/content/docs/pt/**'],
 			pattern: {
 				source: 'src/content/docs/@path',
-				locales: 'src/content/docs/@lang/@path',
+				locales: 'src/content/docs/@folder/@path',
 			},
 			type: 'universal',
 		},
 		{
 			include: ['src/content/i18n/en.yml'],
-			pattern: {
-				source: 'src/content/i18n/@lang.yml',
-				locales: 'src/content/i18n/@lang.yml',
-			},
-			type: 'dictionary',
-		},
-		{
-			include: ['src/content/i18n/en.ts'],
-			pattern: {
-				source: 'src/content/i18n/@lang.ts',
-				locales: 'src/content/i18n/@lang.ts',
-			},
+			pattern: 'src/content/i18n/@lang.yml',
 			type: 'dictionary',
 		},
 	],
@@ -48,13 +29,6 @@ export default defineConfig({
 	},
 	tracking: {
 		localizableProperty: 'i18nReady',
-		ignoredKeywords: [
-			'lunaria-ignore',
-			'typo',
-			'en-only',
-			'broken link',
-			'i18nReady',
-			'i18nIgnore',
-		],
+		ignoredKeywords: ['typo', 'en-only', 'broken link', 'i18nReady', 'i18nIgnore'],
 	},
 });

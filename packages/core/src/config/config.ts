@@ -1,74 +1,72 @@
-import { resolve } from 'node:path';
+import { existsSync } from 'node:fs';
+import { extname, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { createJiti } from 'jiti';
+import type { z } from 'zod';
 import { ConfigNotFound, ConfigValidationError } from '../errors/errors.ts';
-import { LunariaPreSetupSchema } from '../integrations/schema.ts';
-import type { CompleteLunariaUserConfig } from '../integrations/types.ts';
-import { exists, parseWithFriendlyErrors } from '../utils/utils.ts';
-import { LunariaConfigSchema } from './schema.ts';
+import { errorMap } from '../errors/zod-map.ts';
+import { LunariaConfigSchema, LunariaPreSetupSchema } from './schema.ts';
 import type { LunariaUserConfig } from './types.ts';
 
-/**
- * Paths to search for the Lunaria config file,
- * sorted by how likely they're to appear.
- */
-const configPaths = Object.freeze([
+// Sorted by how common they are.
+const configPaths = [
 	'lunaria.config.mjs',
 	'lunaria.config.js',
 	'lunaria.config.ts',
 	'lunaria.config.mts',
-	'lunaria.config.cjs',
-	'lunaria.config.cts',
-]);
+];
 
 /**
- * Finds the first `lunaria.config.*` file in the current working directory and returns its path.
- * When a custom path is specified, it is used instead as long as the file exists.
+ * Read the full Lunaria configuration reference at
+ * https://lunaria.dev/reference/configuration/
  */
-export async function findConfigPath(customPath?: string) {
-	for (const path of customPath ? [customPath] : configPaths) {
-		const resolvedPath = resolve(path);
-		if (await exists(resolvedPath)) {
-			return resolvedPath;
-		}
-	}
-
-	return undefined;
+export function defineConfig(config: LunariaUserConfig): LunariaUserConfig {
+	return config;
 }
 
-/** Checks if a path is one of the `lunaria.config.*` files found automatically in the current working directory. */
-export function isDefaultConfigPath(path: string) {
-	return configPaths.some((configPath) => resolve(configPath) === resolve(path));
+export function findConfigPath(customPath?: string) {
+	const paths = customPath ? [customPath] : configPaths;
+
+	return paths.map((path) => resolve(path)).find((path) => existsSync(path));
 }
 
-/**
- * Loads a CJS/ESM `lunaria.config.*` file from the root of the current working directory,
- * or from the specified path.
- */
 export async function loadConfig(customPath?: string) {
-	const path = await findConfigPath(customPath);
+	const path = findConfigPath(customPath);
 	if (!path) {
-		throw new Error(customPath ? ConfigNotFound.message(customPath) : ConfigNotFound.message());
+		throw new Error(ConfigNotFound(customPath));
 	}
 
-	const jiti = createJiti(import.meta.url);
-	const mod = await jiti.import(path, { default: true });
-	if (mod instanceof Error) {
-		throw mod;
+	const jiti = createJiti(import.meta.url, {
+		// Bun would use its own JSX settings.
+		tryNative: false,
+		// Dev servers load the configuration again after a change.
+		moduleCache: false,
+		jsx: { runtime: 'automatic', importSource: '@lunariajs/core', throwIfNamespace: false },
+		alias: {
+			'@lunariajs/core/jsx-runtime': fileURLToPath(
+				new URL(`../jsx/jsx-runtime${extname(import.meta.url)}`, import.meta.url),
+			),
+		},
+	});
+
+	return validateInitialConfig(await jiti.import(path, { default: true }));
+}
+
+export function validateInitialConfig(config: unknown) {
+	return parseWithFriendlyErrors(LunariaPreSetupSchema, config);
+}
+
+export function validateFinalConfig(config: unknown) {
+	return parseWithFriendlyErrors(LunariaConfigSchema, config);
+}
+
+function parseWithFriendlyErrors<T extends z.ZodType>(schema: T, input: unknown): z.output<T> {
+	const parsedConfig = schema.safeParse(input, { error: errorMap, reportInput: true });
+
+	if (!parsedConfig.success) {
+		const issues = parsedConfig.error.issues.map((i) => `- ${i.message}`).join('\n');
+		throw new Error(ConfigValidationError(issues));
 	}
 
-	return validateInitialConfig(mod as LunariaUserConfig);
-}
-
-/** Validates the Lunaria config before the integrations' setup hook have run. */
-export function validateInitialConfig(config: LunariaUserConfig) {
-	return parseWithFriendlyErrors(LunariaPreSetupSchema, config, (issues) =>
-		ConfigValidationError.message(issues),
-	);
-}
-
-/** Validates the Lunaria config after all the integrations' setup hook have run. */
-export function validateFinalConfig(config: CompleteLunariaUserConfig) {
-	return parseWithFriendlyErrors(LunariaConfigSchema, config, (issues) =>
-		ConfigValidationError.message(issues),
-	);
+	return parsedConfig.data;
 }

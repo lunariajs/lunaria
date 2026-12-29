@@ -1,13 +1,10 @@
 import { strict as assert } from 'node:assert';
 import { describe, it } from 'node:test';
-import type { LunariaConfig } from '../../src/config/types.ts';
+import type { Locale, LunariaConfig } from '../../src/config/types.ts';
 import { createPathResolver } from '../../src/files/paths.ts';
 
 describe('Path resolver', () => {
 	it('should replace placeholders with their parameters', () => {
-		/**
-		 * Case 1
-		 */
 		const firstPattern = {
 			source: 'src/content/docs/@path',
 			locales: 'src/content/i18n/@lang/@path',
@@ -18,14 +15,9 @@ describe('Path resolver', () => {
 			{ label: 'Portuguese', lang: 'pt' },
 		]);
 
-		// Checks if the patterns are correctly converted in a double-string pattern.
 		assert.equal(firstResolver.sourcePattern, 'src/content/docs/:path(.*)');
-		// Also checks if the pattern for when `@lang/` (@lang but directory) is correctly converted.
 		assert.equal(firstResolver.localesPattern, 'src/content/i18n/:lang(es|pt)/:path(.*)');
 
-		/**
-		 * Case 2
-		 */
 		const secondPattern = 'pages/:path+.@lang.mdx';
 
 		const secondResolver = createPathResolver(secondPattern, { label: 'English', lang: 'en' }, [
@@ -33,8 +25,6 @@ describe('Path resolver', () => {
 			{ label: 'Portuguese', lang: 'pt' },
 		]);
 
-		// Checks if the pattern is correctly converted in a single-string pattern.
-		// Also checks if the pattern for when `@lang` is correctly converted.
 		assert.equal(secondResolver.sourcePattern, 'pages/:path+.:lang(en).mdx');
 		assert.equal(secondResolver.localesPattern, 'pages/:path+.:lang(es|pt).mdx');
 	});
@@ -144,7 +134,6 @@ describe('Path resolver', () => {
 		assert.equal(isSourcePath('docs/ES/intro.md'), true);
 		assert.equal(toPath('docs/ES/intro.md', 'es'), 'docs/es/ES/intro.md');
 
-		// The same goes for the static parts of the pattern.
 		assert.equal(isSourcePath('DOCS/intro.md'), false);
 		assert.equal(isLocalesPath('DOCS/es/intro.md'), false);
 		assert.throws(() => toPath('DOCS/es/intro.md', 'en'));
@@ -163,7 +152,6 @@ describe('Path resolver', () => {
 		assert.equal(isLocalesPath('src/es/what?.md'), true);
 		assert.equal(toPath('src/en/c#.md', 'es'), 'src/es/c#.md');
 
-		// The path has to match entirely, without anything trailing it.
 		assert.equal(isSourcePath('src/en/c#.md/'), false);
 		assert.equal(isSourcePath('src/en/c#.md#'), false);
 	});
@@ -189,7 +177,7 @@ describe('Path resolver', () => {
 	});
 
 	it('should only accept parameters named exactly like a placeholder', () => {
-		const locales = [{ label: 'Spanish', lang: 'es' }];
+		const locales: [Locale] = [{ label: 'Spanish', lang: 'es' }];
 
 		assert.throws(
 			() => createPathResolver('docs/:pathname', { label: 'English', lang: 'en' }, locales),
@@ -203,7 +191,7 @@ describe('Path resolver', () => {
 
 	it('should report invalid patterns where they were written', () => {
 		const sourceLocale = { label: 'English', lang: 'en' };
-		const locales = [{ label: 'Spanish', lang: 'es' }];
+		const locales: [Locale] = [{ label: 'Spanish', lang: 'es' }];
 
 		// Positions point to the pattern as written, before `@lang` is replaced.
 		assert.throws(
@@ -215,7 +203,6 @@ describe('Path resolver', () => {
 			},
 		);
 
-		// Errors caused by a placeholder point to its start.
 		assert.throws(
 			() => createPathResolver('docs/@lang/a-@path+', sourceLocale, locales),
 			(error: Error) => {
@@ -280,7 +267,7 @@ describe('Path resolver', () => {
 
 	it('should require the same parameters in the source and locales patterns', () => {
 		const sourceLocale = { label: 'English', lang: 'en', parameters: { tag: 'en' } };
-		const locales = [{ label: 'Spanish', lang: 'es', parameters: { tag: 'es' } }];
+		const locales: [Locale] = [{ label: 'Spanish', lang: 'es', parameters: { tag: 'es' } }];
 
 		assert.throws(
 			() =>
@@ -370,7 +357,6 @@ describe('Path resolver', () => {
 		assert.equal(tagResolver.toPath('src/i18n/en-US.yml', 'zh-cn'), 'src/i18n/zh-CN.yml');
 		assert.equal(tagResolver.toPath('src/i18n/zh-CN.yml', 'en'), 'src/i18n/en-US.yml');
 
-		// The shorter placeholders keep working alongside the longer ones.
 		const mixedResolver = createPathResolver(
 			'@pathPrefix/@lang/@langTag/@path',
 			sourceLocale,

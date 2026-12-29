@@ -1,8 +1,10 @@
 import { strict as assert } from 'node:assert';
 import { describe, it } from 'node:test';
+import { setTimeout as delay } from 'node:timers/promises';
+import { withTestRepo } from '../../../../test-utils/index.ts';
 import { createLunaria } from '../../src/index.ts';
 import type { LunariaIntegration } from '../../src/integrations/types.ts';
-import { getLocalization, sampleValidConfig, withTestRepo } from '../utils.ts';
+import { getLocalization, sampleValidConfig } from '../utils.ts';
 
 describe('Integrations', () => {
 	it('should run setup integrations before creating status', async () => {
@@ -40,7 +42,6 @@ describe('Integrations', () => {
 					repository: { name: 'lunaria/test' },
 					integrations: [integration],
 				},
-				force: true,
 				logLevel: 'silent',
 			});
 			const status = await lunaria.getFileStatus('src/content/en/setup.mdx');
@@ -66,7 +67,7 @@ describe('Integrations', () => {
 				name: '@lunariajs/test',
 				hooks: {
 					setup: async ({ updateConfig }) => {
-						await new Promise((resolve) => setTimeout(resolve, 10));
+						await delay(10);
 						updateConfig({ locales: [{ label: 'Spanish', lang: 'es' }] });
 					},
 				},
@@ -74,7 +75,6 @@ describe('Integrations', () => {
 
 			const lunaria = await createLunaria({
 				config: { ...sampleValidConfig, locales: undefined, integrations: [integration] },
-				force: true,
 				logLevel: 'silent',
 			});
 			const status = await lunaria.getFileStatus('src/content/en/setup.mdx');

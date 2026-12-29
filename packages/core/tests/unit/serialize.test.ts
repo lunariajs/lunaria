@@ -1,6 +1,6 @@
 import { strict as assert } from 'node:assert';
 import { describe, it } from 'node:test';
-import { serializeStatus } from '../../src/status/serialize.ts';
+import { serializeStatus } from '../../src/cli/build/serialize.ts';
 import type { LunariaStatus } from '../../src/status/types.ts';
 
 const commit = {
@@ -9,7 +9,6 @@ const commit = {
 	body: '',
 	date: new Date('2024-01-01T00:00:00.000Z'),
 	hash: 'abc123',
-	refs: '',
 };
 
 const git = { latestCommit: commit, latestTrackedCommit: commit };

@@ -1,0 +1,34 @@
+---
+import { getNotice } from 'virtual:lunaria/notice';
+import ContentNotice from '@astrojs/starlight/components/ContentNotice.astro';
+import type { HTMLAttributes } from 'astro/types';
+
+interface Props extends HTMLAttributes<'div'> {
+	filePath: string;
+	lang: string;
+}
+
+const { filePath, lang, class: className, ...attributes } = Astro.props;
+const notice = getNotice(filePath, lang);
+---
+
+{
+	notice && (
+		<div class:list={['lunaria-notice', className]} data-pagefind-ignore {...attributes}>
+			<ContentNotice
+				icon="warning"
+				label={
+					<bdi lang={notice.lang}>
+						{notice.parts.map(({ text, href }) => (href ? <a href={href}>{text}</a> : text))}
+					</bdi>
+				}
+			/>
+		</div>
+	)
+}
+
+<style>
+	.lunaria-notice :global(a) {
+		color: inherit;
+	}
+</style>

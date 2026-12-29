@@ -1,0 +1,27 @@
+name: Setup
+description: Installs PNPM, Node.js and the dependencies of the repository.
+
+inputs:
+  node-version:
+    description: The version of Node.js to install. Defaults to the one in `.nvmrc`.
+  cache:
+    description: Whether to cache the PNPM store. Publishing turns it off, so what is published comes from a clean install.
+    default: 'true'
+
+runs:
+  using: composite
+  steps:
+    - name: Set up pnpm
+      uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+
+    - name: Set up Node.js
+      uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+      with:
+        node-version: ${{ inputs.node-version }}
+        node-version-file: .nvmrc
+        cache: ${{ inputs.cache == 'true' && 'pnpm' || '' }}
+        package-manager-cache: ${{ inputs.cache }}
+
+    - name: Install dependencies
+      shell: bash
+      run: pnpm install --frozen-lockfile

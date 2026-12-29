@@ -1,0 +1,62 @@
+{
+  "name": "@lunariajs/starlight",
+  "version": "0.1.1",
+  "description": "Lunaria's localization status and dashboard in your Starlight site",
+  "keywords": [
+    "i18n",
+    "l10n",
+    "translation",
+    "localization",
+    "starlight",
+    "starlight-plugin",
+    "withastro",
+    "lunaria"
+  ],
+  "bugs": "https://github.com/lunariajs/lunaria/issues",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/lunariajs/lunaria.git",
+    "directory": "packages/starlight"
+  },
+  "license": "MIT",
+  "author": "Yan Thomas",
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./components/LunariaNotice.astro": "./src/components/LunariaNotice.ts",
+    "./components/StarlightNotice.astro": "./src/components/StarlightNotice.astro"
+  },
+  "types": "./dist/index.d.ts",
+  "files": [
+    "dist",
+    "src/components",
+    "!dist/**/*.map",
+    "README.md"
+  ],
+  "scripts": {
+    "build": "tsc",
+    "dev": "tsc --watch",
+    "test": "node --test \"tests/**/*.test.ts\"",
+    "typecheck": "tsc --noEmit && tsc --noEmit -p tests/tsconfig.json"
+  },
+  "dependencies": {
+    "@lunariajs/astro": "workspace:^"
+  },
+  "devDependencies": {
+    "@astrojs/starlight": "^0.43.4",
+    "@lunariajs/core": "workspace:^",
+    "@types/node": "^26.6.12",
+    "astro": "^7.5.3",
+    "typescript": "^6.0.3"
+  },
+  "peerDependencies": {
+    "@astrojs/starlight": ">=0.42.0",
+    "@lunariajs/core": "workspace:^"
+  },
+  "engines": {
+    "node": ">=22.12"
+  }
+}

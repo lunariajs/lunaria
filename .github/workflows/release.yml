@@ -20,29 +20,23 @@ jobs:
       id-token: write
     steps:
       - name: Check out code using Git
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           # This makes Actions fetch all Git history so that Changesets can generate changelogs with the correct commits
           fetch-depth: 0
           persist-credentials: false
 
-      - name: Setup PNPM
-        uses: pnpm/action-setup@v6
-
-      - name: Setup Node
-        uses: actions/setup-node@v7
+      - name: Install pnpm, Node.js and dependencies
+        uses: $/.github/actions/setup
         with:
-          node-version: 24.21.0
-          cache: 'pnpm'
+          node-version: 24.24.0
+          cache: false
 
-      - name: Install Dependencies
-        run: pnpm i
+      - name: Build packages
+        run: pnpm turbo build --filter="./packages/*" --filter="./packages/formats/*"
 
-      - name: Build Packages
-        run: pnpm run build
-
-      - name: Create Release Pull Request
-        uses: changesets/action@v2
+      - name: Create release pull request
+        uses: changesets/action@8e7ff653316c02f4d48119ea3c54515d9625d65a # v2.2.0
         with:
           version-script: pnpm run version
           publish-script: pnpm changeset publish

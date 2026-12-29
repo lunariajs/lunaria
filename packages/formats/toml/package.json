@@ -1,0 +1,53 @@
+{
+  "name": "@lunariajs/toml",
+  "version": "0.0.0",
+  "description": "TOML dictionaries for Lunaria",
+  "keywords": [
+    "i18n",
+    "l10n",
+    "translation",
+    "localization",
+    "toml",
+    "lunaria"
+  ],
+  "bugs": "https://github.com/lunariajs/lunaria/issues",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/lunariajs/lunaria.git",
+    "directory": "packages/formats/toml"
+  },
+  "license": "MIT",
+  "author": "Yan Thomas",
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "types": "./dist/index.d.ts",
+  "files": [
+    "dist",
+    "!dist/**/*.map",
+    "README.md"
+  ],
+  "scripts": {
+    "build": "tsc",
+    "dev": "tsc --watch",
+    "test": "node --test \"tests/**/*.test.ts\"",
+    "typecheck": "tsc --noEmit && tsc --noEmit -p tests/tsconfig.json"
+  },
+  "devDependencies": {
+    "@lunariajs/core": "workspace:^",
+    "@types/node": "^26.6.12"
+  },
+  "peerDependencies": {
+    "@lunariajs/core": "workspace:^"
+  },
+  "engines": {
+    "node": ">=22.12"
+  },
+  "dependencies": {
+    "smol-toml": "^1.9.1"
+  }
+}

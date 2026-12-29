@@ -3,10 +3,10 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, it } from 'node:test';
 import { pathToFileURL } from 'node:url';
-import { consola } from 'consola';
+import { withTestRepo } from '../../../../test-utils/index.ts';
 import { validateFinalConfig } from '../../src/config/config.ts';
-import { LunariaGitInstance } from '../../src/status/git.ts';
-import { createConfigFile, runCli, sampleValidConfig, withTestRepo } from '../utils.ts';
+import { LunariaGitInstance } from '../../src/git/git.ts';
+import { createConfigFile, runCli, sampleValidConfig } from '../utils.ts';
 
 describe('Shallow repositories', () => {
 	it('should refuse to compute the status until the full history is available', async () => {
@@ -36,18 +36,18 @@ describe('Shallow repositories', () => {
 			repo.writeFile('shallow-clone/lunaria.config.mjs', createConfigFile(sampleValidConfig));
 
 			process.chdir(clonePath);
-			const git = new LunariaGitInstance(validateFinalConfig(sampleValidConfig), consola, {});
+			const git = new LunariaGitInstance(validateFinalConfig(sampleValidConfig));
 			assert.equal(await git.isShallowRepository(), true);
 
-			const shallowRun = runCli(clonePath, ['build', '--force']);
+			const shallowRun = runCli(clonePath, ['build']);
 			assert.notEqual(shallowRun.status, 0);
 			assert.ok(shallowRun.stderr.includes('shallow clone'), shallowRun.stderr);
 			assert.ok(shallowRun.stderr.includes('fetch-depth: 0'), shallowRun.stderr);
 
-			await git.simpleGit.fetch(['--quiet', '--unshallow']);
+			await git.run(['fetch', '--quiet', '--unshallow']);
 			assert.equal(await git.isShallowRepository(), false);
 
-			const fullRun = runCli(clonePath, ['build', '--force']);
+			const fullRun = runCli(clonePath, ['build']);
 			assert.equal(fullRun.status, 0, fullRun.stderr + fullRun.stdout);
 
 			const [entry] = JSON.parse(

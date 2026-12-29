@@ -1,0 +1,10 @@
+{
+  "$schema": "https://turbo.build/schema.json",
+  "extends": ["//"],
+  "tasks": {
+    "build": {
+      // The build reads the repository's Git history, which isn't part of the cache key.
+      "cache": false
+    }
+  }
+}

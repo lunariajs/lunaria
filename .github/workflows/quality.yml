@@ -1,19 +1,32 @@
-name: Code Quality
+name: Code quality
+
 on:
   push:
+    branches: [main]
   pull_request:
+
+# New commits cancel the previous run.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions: {}
 
 jobs:
   quality:
+    name: Check formatting and lint code
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
     steps:
       - name: Check out code using Git
-        uses: actions/checkout@v7
-
-      - name: Setup Biome
-        uses: biomejs/setup-biome@v2
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          version: latest
+          persist-credentials: false
+
+      # Uses the Biome version from the lockfile.
+      - name: Set up Biome
+        uses: biomejs/setup-biome@77af1e9ce0cc32955e83b0c3e30c28ae3b81cab7 # v2.8.0
 
       - name: Run Biome
         run: biome ci

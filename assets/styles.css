@@ -1,0 +1,36 @@
+:root {
+	--ln-color-bg-subtle: #f8f6fb;
+	--ln-color-surface-2: #efecf4;
+	--ln-color-border: #e3dfea;
+	--ln-color-border-strong: #cbc5d6;
+	--ln-color-border-input: #8a8497;
+	--ln-color-text: #1c1826;
+	--ln-color-text-muted: #4b4658;
+	--ln-color-text-subtle: #676173;
+
+	--ln-color-accent: #6a2fd0;
+	--ln-color-accent-low: #ede4fd;
+	--ln-color-accent-high: #5b21b6;
+	--ln-color-info: #5b21b6;
+	--ln-color-info-low: #f3ecff;
+}
+
+:root[data-theme="dark"] {
+	--ln-color-bg: #14121b;
+	--ln-color-bg-subtle: #14121b;
+	--ln-color-surface: #1c1a25;
+	--ln-color-surface-2: #26232f;
+	--ln-color-border: #2e2b39;
+	--ln-color-border-strong: #454154;
+	--ln-color-border-input: #6f6a80;
+	--ln-color-text: #ffffff;
+	--ln-color-text-muted: #cdc8d8;
+	--ln-color-text-subtle: #a09bad;
+
+	--ln-color-accent: #b98afb;
+	--ln-color-accent-low: #2e1065;
+	--ln-color-accent-high: #d9bdff;
+	--ln-color-on-accent: #14121b;
+	--ln-color-info: #c9a8ff;
+	--ln-color-info-low: #1f1242;
+}

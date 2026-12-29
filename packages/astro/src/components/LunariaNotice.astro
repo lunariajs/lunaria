@@ -1,0 +1,22 @@
+---
+import { getNotice } from 'virtual:lunaria/notice';
+import type { HTMLAttributes } from 'astro/types';
+
+interface Props extends HTMLAttributes<'p'> {
+	filePath: string;
+	lang: string;
+}
+
+const { filePath, lang, class: className, ...attributes } = Astro.props;
+const notice = getNotice(filePath, lang);
+---
+
+{
+	notice && (
+		<p class:list={['lunaria-notice', className]} {...attributes}>
+			<bdi lang={notice.lang}>
+				{notice.parts.map(({ text, href }) => (href ? <a href={href}>{text}</a> : text))}
+			</bdi>
+		</p>
+	)
+}

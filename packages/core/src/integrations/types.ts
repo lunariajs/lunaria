@@ -1,21 +1,18 @@
-import type { ConsolaInstance } from 'consola';
-import type { File, Locale, LunariaUserConfig } from '../config/types.ts';
+import type { Locale, LunariaUserConfig } from '../config/types.ts';
+import type { LunariaLogger } from '../logger/types.ts';
+
+export interface LunariaSetupConfig extends Omit<LunariaUserConfig, 'sourceLocale' | 'locales'> {
+	sourceLocale?: Locale;
+	locales?: Locale[];
+}
 
 export interface LunariaIntegration {
 	name: string;
 	hooks: {
 		setup?: (options: {
-			config: LunariaUserConfig;
+			config: LunariaSetupConfig;
 			updateConfig: (config: Partial<LunariaUserConfig>) => void;
-			logger: ConsolaInstance;
+			logger: LunariaLogger;
 		}) => void | Promise<void>;
 	};
-}
-
-// This type exists to ensure it's a Lunaria user config that has all necessary fields.
-// We use this to improve types for the Lunaria config during the setup hook.
-export interface CompleteLunariaUserConfig extends LunariaUserConfig {
-	sourceLocale: Locale;
-	locales: [Locale, ...Locale[]];
-	files: [File, ...File[]];
 }
