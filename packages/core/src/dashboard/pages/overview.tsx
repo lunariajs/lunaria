@@ -123,7 +123,6 @@ export function recentChangesCard({
 	}
 
 	const { t, date } = createTranslator(options.ui);
-	const fileHref = (lang: string, path: string) => root + pageHref(filePagePath(lang, path), home);
 
 	return (
 		<section aria-labelledby="recent-h" class="ln-section">
@@ -134,30 +133,13 @@ export function recentChangesCard({
 				{recentChanges.map(({ entry, outdatedIn }) => {
 					const path = collapsePath(entry.source.path, options.basesToHide);
 					const change = entry.source.git.latestTrackedCommit;
-					// Links to the first locale that needs changes.
-					const { lang } =
-						entry.localizations.find(({ lang }) => lang === outdatedIn[0]) ??
-						entry.localizations.find(({ status }) => status === 'missing') ??
-						entry.localizations[0] ??
-						{};
-					const label = locales.find((locale) => locale.lang === lang)?.label;
 
 					return (
 						<div class="ln-recent">
 							<div class="ln-stack" style="gap: 3px; min-width: 0;">
-								{lang ? (
-									<a
-										class="ln-quiet ln-path"
-										href={fileHref(lang, entry.source.path)}
-										aria-label={`${path}, ${label}`}
-									>
-										<bdi>{path}</bdi>
-									</a>
-								) : (
-									<span class="ln-path">
-										<bdi>{path}</bdi>
-									</span>
-								)}
+								<span class="ln-path">
+									<bdi>{path}</bdi>
+								</span>
 								<span class="ln-meta">
 									<bdi>{change.message}</bdi>&nbsp;<span aria-hidden="true">·</span>{' '}
 									<span class="num" style="white-space: nowrap;">
@@ -174,7 +156,7 @@ export function recentChangesCard({
 										return (
 											<a
 												class="ln-tag"
-												href={fileHref(lang, entry.source.path)}
+												href={root + pageHref(filePagePath(lang, entry.source.path), home)}
 												title={locale?.label}
 											>
 												<span class="ln-sr">{path}, </span>

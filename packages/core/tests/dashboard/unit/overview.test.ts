@@ -174,11 +174,7 @@ describe('Overview page', () => {
 	it('should list recent source changes with the locales they made outdated', () => {
 		const page = render(status, { basesToHide: ['src/content/en/'] });
 
-		assert.ok(
-			page.includes(
-				'<a class="ln-quiet ln-path" href="ja/src/content/en/a.mdx/" aria-label="a.mdx, Japanese"><bdi>a.mdx</bdi></a>',
-			),
-		);
+		assert.ok(page.includes('<span class="ln-path"><bdi>a.mdx</bdi></span>'));
 		assert.ok(
 			page.includes(
 				'<bdi>Rewrite &lt;the&gt; intro</bdi>\u00a0<span aria-hidden="true">·</span> <span class="num" style="white-space: nowrap;">Nov 10, 2026</span>',
@@ -211,7 +207,7 @@ describe('Overview page', () => {
 		assert.ok(!page.includes('data-more'));
 	});
 
-	it('should open a change that made nothing outdated in a locale that misses the file', () => {
+	it('should not link a change that made nothing outdated', () => {
 		const page = render([
 			makeEntry({
 				path: 'src/content/en/a.mdx',
@@ -219,13 +215,8 @@ describe('Overview page', () => {
 			}),
 		]);
 
-		assert.ok(page.includes('<a class="ln-quiet ln-path" href="ja/src/content/en/a.mdx/"'));
-	});
-
-	it('should name a change of a file with no localizations without a link', () => {
-		const page = render([makeEntry({ path: 'src/content/en/a.mdx', localizations: {} })]);
-
 		assert.ok(page.includes('<span class="ln-path"><bdi>src/content/en/a.mdx</bdi></span>'));
+		assert.ok(!page.includes('/src/content/en/a.mdx/"'));
 	});
 
 	it('should leave out the recent changes when nothing is tracked', () => {

@@ -46,7 +46,7 @@ describe('Dashboard build', () => {
 		assert.ok(page.includes('<title>Localization status | Example Docs</title>'));
 		assert.ok(page.includes('3 source files, tracked in 2 locales'));
 		assert.ok(page.includes('aria-label="Español: 1 up to date, 1 outdated, 1 missing of 3"'));
-		assert.ok(page.includes('>guides/a b.mdx</bdi></a>'));
+		assert.ok(page.includes('>guides/a b.mdx</bdi></span>'));
 		assert.ok(page.includes('Add &lt;docs&gt;'));
 		assert.match(page, /from <span class="ln-mono">main@[0-9a-f]{7,}<\/span>/);
 		// Absolute links would break in a subfolder.
